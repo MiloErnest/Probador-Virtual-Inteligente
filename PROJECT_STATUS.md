@@ -69,11 +69,24 @@ teléfono: no cargaba nada.
 - Las nueve pantallas, a 375 px de ancho: ninguna se desborda.
 - De paso: la descripción de `index.html` aún hablaba del probador con cámara.
 
-**Lo que falta para instalarla en un teléfono: `https`.** Por la red local va
-por `http`, y el teléfono la abre como página web (funciona entera, pero no se
-instala). Hace falta publicarla, o un túnel con `https`. No se ha hecho: es
-instalar o contratar algo, y lo decide el usuario. Tampoco se ha probado con un
-teléfono físico; las comprobaciones son desde este equipo.
+**El `https` para instalarla: `.\tunel.ps1`** (mismo día). Con el permiso del
+usuario se instaló `cloudflared` 2026.11.0 (Cloudflare, Apache 2.0, por winget,
+hash verificado). El script compila, sirve la versión compilada en
+`127.0.0.1:4173` y abre un túnel rápido de Cloudflare, gratis y sin cuenta;
+escribe la dirección y al terminar cierra los dos procesos. Solo `vite preview`
+admite los nombres `*.trycloudflare.com`: el servidor de desarrollo no se
+expone. Comprobado por el túnel: página, manifiesto, service worker, API e
+imágenes, 200; abierta en el navegador por `https`, el service worker se activa
+y controla la página. El backend ve la dirección real de quien entra, no la del
+túnel. Dos cosas que costaron: `vite preview` escuchaba solo en `[::1]` y el
+túnel llama a `127.0.0.1` (502; ahora `host: '127.0.0.1'`), y una dirección
+nueva tarda hasta un minuto en existir en DNS.
+
+**Sin probar todavía en un teléfono físico**: todo se comprobó desde este
+equipo. Mientras el túnel está abierto, la aplicación es pública para quien
+tenga la dirección: registrar una cuenta no da IA de pago (hace falta verificar
+el correo, y sin SMTP el enlace solo sale en el registro del servidor), pero sí
+podría gastar la cuota gratuita del probador.
 
 **3D y móvil: recomendación, sin decidir.** Pendiente de preguntarle al profesor
 qué entiende por cada cosa. Lo que se le propuso al usuario: el 3D al servicio

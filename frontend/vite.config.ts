@@ -40,8 +40,17 @@ export default defineConfig({
   // `vite preview` sirve la versión compilada, que es la única que registra el
   // service worker: es donde se comprueba que la aplicación se instala.
   preview: {
+    // IPv4 explícito: con «localhost», Node escucha solo en [::1] y el túnel,
+    // que llama a 127.0.0.1, recibía «conexión rechazada» (502). El navegador
+    // de este equipo llega igual por http://localhost:4173.
+    host: '127.0.0.1',
     port: 4173,
     strictPort: true,
     proxy: API_DEL_BACKEND,
+    // El túnel https para instalarla en un teléfono (`.\tunel.ps1`) llega con
+    // un nombre *.trycloudflare.com, y Vite rechaza los nombres que no conoce.
+    // Solo en `preview` —la versión compilada—: el servidor de desarrollo no
+    // se expone a internet.
+    allowedHosts: ['.trycloudflare.com'],
   },
 })

@@ -100,7 +100,9 @@ teléfono. Desde el celular, misma Wi-Fi: `.\start-frontend.ps1 -Red`.
 **La PWA** (`frontend/public/`: manifiesto, íconos, `sw.js`): el service
 worker solo se registra en la versión compilada y NUNCA guarda `/api` ni
 `/media`. Si cambia lo que guarda, subir `VERSION` en `sw.js`. Instalarla en un
-teléfono exige `https`: está sin publicar.
+teléfono exige `https`: `.\tunel.ps1` abre un túnel temporal de Cloudflare
+sobre `vite preview` (nunca sobre el servidor de desarrollo). `vite preview`
+escucha en `127.0.0.1`, no en `localhost`: Node elegía `[::1]` y el túnel daba 502.
 
 A mano, en dos terminales:
 

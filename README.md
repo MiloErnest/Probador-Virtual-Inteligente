@@ -337,8 +337,22 @@ archivo» ya ofrece la cámara para fotografiar una tela o una prenda.
 completa) exige `https`, y por la red local va por `http`: el teléfono la abre
 como página web. La parte instalable (manifiesto, iconos, service worker y
 página sin conexión) está hecha y comprobada en este equipo con la versión
-compilada (`npm run build`, luego `npm run preview`). Falta publicarla con
-`https` para instalarla en un teléfono.
+compilada (`npm run build`, luego `npm run preview`).
+
+Para **instalarla de verdad en un teléfono**, con el backend arrancado:
+
+```powershell
+.\tunel.ps1
+```
+
+Compila el frontend, lo sirve y abre un túnel gratuito de Cloudflare con
+`https`; escribe la dirección (`https://...trycloudflare.com`), que se abre en
+el teléfono desde cualquier red, no solo la Wi-Fi de casa. En Android, Chrome
+ofrece «Instalar aplicación»; en iPhone, Safari > Compartir > «Añadir a
+pantalla de inicio». Al pulsar Enter se cierra todo y la dirección deja de
+existir. Necesita `cloudflared` (`winget install --id Cloudflare.cloudflared
+--exact`). **Mientras está abierto, cualquiera con la dirección puede entrar**:
+ciérralo al terminar.
 
 ---
 
