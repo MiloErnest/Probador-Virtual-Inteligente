@@ -71,8 +71,20 @@ export async function fetchFabricsToTry(signal?: AbortSignal) {
 }
 
 /** El mosaico que saldría de la foto. No guarda nada. */
-export function previewMyFabric(pattern: OwnFabricPattern, file: File, signal?: AbortSignal) {
-  return api.postForm<FabricPreview>('/my-fabrics/preview', { file }, { pattern }, { signal })
+/**
+ * `whiteBackground`, solo en estampados: el fondo es blanco o crudo y se toma
+ * como referencia de blanco. Corrige la foto oscura que sale gris (#56).
+ */
+export function previewMyFabric(
+  pattern: OwnFabricPattern,
+  file: File,
+  options: { whiteBackground?: boolean; signal?: AbortSignal } = {},
+) {
+  const fields: Record<string, string> = { pattern }
+  if (options.whiteBackground) fields.white_background = 'true'
+  return api.postForm<FabricPreview>('/my-fabrics/preview', { file }, fields, {
+    signal: options.signal,
+  })
 }
 
 export function createMyFabric(
@@ -82,12 +94,14 @@ export function createMyFabric(
     file: File
     composition?: string
     defaultRepeat?: number
+    whiteBackground?: boolean
   },
   signal?: AbortSignal,
 ) {
   const fields: Record<string, string | number> = { name: input.name, pattern: input.pattern }
   if (input.composition) fields.composition = input.composition
   if (input.defaultRepeat) fields.default_repeat = input.defaultRepeat
+  if (input.whiteBackground) fields.white_background = 'true'
   return api.postForm<OwnFabricCreated>('/my-fabrics', { file: input.file }, fields, { signal })
 }
 

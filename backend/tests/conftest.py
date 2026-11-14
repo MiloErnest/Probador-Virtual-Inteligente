@@ -45,7 +45,13 @@ from sqlalchemy import create_engine, event, text
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.api.deps import get_correo, get_sketch_runner, get_trial_runner, get_try_on_runner
+from app.api.deps import (
+    get_correo,
+    get_limite_de_login,
+    get_sketch_runner,
+    get_trial_runner,
+    get_try_on_runner,
+)
 from app.core.config import settings
 from app.core.database import get_session
 from app.main import app
@@ -57,6 +63,7 @@ from app.repositories.person_photo import PersonPhotoRepository
 from app.repositories.try_on import TryOnRepository
 from app.services.fabric_trial import FabricTrialService
 from app.services.garment_upload import GarmentUploadService
+from app.services.limite_intentos import LimiteDeIntentos
 from app.services.storage import LocalStorage, Storage, get_storage
 from app.services.try_on import TryOnService
 from app.textil import boceto_ia
@@ -83,6 +90,20 @@ def sin_gastar_dinero(monkeypatch):
     # veces al día la agotaría antes de que nadie la usara.
     monkeypatch.setattr(settings, "VTO_PROVIDER", "none")
     monkeypatch.setattr(settings, "HF_TOKEN", "")
+
+
+@pytest.fixture(autouse=True)
+def sin_tocar_la_base_real(monkeypatch):
+    """El arranque de la aplicación no toca la base de desarrollo en un test.
+
+    `TestClient(app)` ejecuta el `lifespan`, y desde el 14/11/2026 el arranque
+    da por fallido lo que quedó a medias. Lo hace con `SessionLocal`, que
+    apunta a la base REAL: sin esto, cada test marcaría como fallidas las
+    pruebas que el usuario tuviera en marcha en ese momento.
+    """
+    from app.services import trial_jobs
+
+    monkeypatch.setattr(trial_jobs, "recuperar_al_arrancar", lambda: None)
 
 
 TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL", "").strip()
@@ -234,6 +255,11 @@ def client(db_session: Session, storage: Storage) -> Generator[TestClient, None,
     # ahí `register_and_login` saca el enlace para verificar la cuenta.
     BUZON.clear()
     app.dependency_overrides[get_correo] = lambda: CorreoDePrueba()
+
+    # Un contador de intentos de login nuevo por test: si no, los fallos de
+    # un test bloquearían el acceso en el siguiente.
+    limite = LimiteDeIntentos(settings.LOGIN_VENTANA_SEGUNDOS)
+    app.dependency_overrides[get_limite_de_login] = lambda: limite
 
     with TestClient(app) as test_client:
         yield test_client

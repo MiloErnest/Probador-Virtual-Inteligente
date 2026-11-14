@@ -145,6 +145,14 @@ class Settings(BaseSettings):
     # todos. Se cuenta por usuario y día natural.
     AI_TRIALS_PER_USER_PER_DAY: int = 20
 
+    # --- Límite de intentos de inicio de sesión (limitación #8) ---
+    #
+    # Fallos permitidos en la ventana: desde una dirección contra una cuenta,
+    # y desde una dirección contra cualquiera. Ver app/services/limite_intentos.py.
+    LOGIN_MAX_FALLOS: int = 5
+    LOGIN_MAX_FALLOS_POR_IP: int = 20
+    LOGIN_VENTANA_SEGUNDOS: int = 15 * 60
+
     # --- Probador: la persona de la foto con la prenda puesta ---
     #
     # "fashn" = FASHN VTON 1.5 en su Space de Hugging Face. GRATUITO, con la

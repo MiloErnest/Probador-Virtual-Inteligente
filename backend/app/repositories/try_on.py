@@ -1,8 +1,9 @@
 """Acceso a datos de las pruebas sobre persona."""
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
+from app.models.fabric_trial import TrialStatus
 from app.models.try_on import TryOn
 
 
@@ -56,3 +57,18 @@ class TryOnRepository:
     def delete(self, prueba: TryOn) -> None:
         self.session.delete(prueba)
         self.session.commit()
+
+    def marcar_interrumpidas(self, mensaje: str) -> int:
+        """Da por fallidas las que se quedaron a medias. Devuelve cuántas.
+
+        Solo se llama al arrancar el proceso: entonces no hay ningún trabajo
+        en marcha, así que lo que siga pendiente o procesando no va a terminar
+        nunca (limitación #15).
+        """
+        resultado = self.session.execute(
+            update(TryOn)
+            .where(TryOn.status.in_([TrialStatus.PENDING, TrialStatus.PROCESSING]))
+            .values(status=TrialStatus.FAILED, error_message=mensaje)
+        )
+        self.session.commit()
+        return int(resultado.rowcount or 0)

@@ -12,12 +12,14 @@ Regla 11 del proyecto: nada de infraestructura por si acaso. Una cola son tres
 piezas más —intermediario, trabajador, supervisión— para un problema que hoy no
 existe: un proceso y unos pocos usuarios.
 
-Su límite está asumido y anotado: si el proceso se para mientras una prueba
-está en `processing`, esa prueba se queda ahí para siempre. No hay reintentos.
-Con el motor determinista son 500 ms de ventana; con el generativo son treinta
-segundos, que ya es una ventana real — pero `status` está modelado desde el
-principio, así que meter una cola el día que haga falta no obliga a rehacer la
-tabla.
+Su límite está asumido: si el proceso se para mientras una prueba está en
+marcha, esa prueba no termina. No hay reintentos —repetir una generación a
+ciegas podría gastar dos veces la cuota o el dinero—. Hasta el 14/11/2026 se
+quedaba además en `processing` PARA SIEMPRE y la pantalla esperaba sin fin;
+ahora, al arrancar, `recuperar_al_arrancar` la da por fallida con un mensaje
+que dice qué hacer. Con un solo proceso eso es exacto: al arrancar no hay
+ningún trabajo en marcha. Con varios procesos habría que distinguir de quién
+es cada trabajo, y entonces sí tocaría una cola.
 """
 
 import logging
@@ -82,3 +84,43 @@ def run_sketch_job(upload_id: int) -> None:
             ).generar(upload_id)
     except Exception:  # noqa: BLE001
         logger.exception("Falló la generación de la prenda del boceto %s", upload_id)
+
+
+#: Lo que ve el usuario en una prueba que se cortó por un reinicio.
+MENSAJE_INTERRUMPIDA = (
+    "Se interrumpió porque el servidor se reinició mientras se generaba. "
+    "No se completó: vuelve a lanzarla."
+)
+
+
+def recuperar_interrumpidos(session) -> dict[str, int]:  # noqa: ANN001
+    """Da por fallido todo lo que quedó a medias. Devuelve cuántos de cada tipo."""
+    from app.repositories.try_on import TryOnRepository
+
+    return {
+        "pruebas de tela": FabricTrialRepository(session).marcar_interrumpidas(
+            MENSAJE_INTERRUMPIDA
+        ),
+        "prendas de boceto": GarmentUploadRepository(session).marcar_interrumpidas(
+            MENSAJE_INTERRUMPIDA
+        ),
+        "pruebas sobre persona": TryOnRepository(session).marcar_interrumpidas(
+            MENSAJE_INTERRUMPIDA
+        ),
+    }
+
+
+def recuperar_al_arrancar() -> None:
+    """Lo llama el arranque de la aplicación. Nunca lanza: la base puede estar caída."""
+    try:
+        with SessionLocal() as session:
+            cuentas = recuperar_interrumpidos(session)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("No se pudieron revisar los trabajos interrumpidos: %s", exc)
+        return
+    hechas = {tipo: n for tipo, n in cuentas.items() if n}
+    if hechas:
+        logger.warning(
+            "Trabajos interrumpidos por el reinicio, marcados como fallidos: %s",
+            ", ".join(f"{n} {tipo}" for tipo, n in hechas.items()),
+        )

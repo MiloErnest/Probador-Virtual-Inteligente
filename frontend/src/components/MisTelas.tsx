@@ -6,7 +6,8 @@
  * De la foto sale el mosaico que se estampa sobre la prenda, y una foto mala
  * da un mosaico malo. Por eso «Guardar» no se activa hasta haber visto la
  * vista previa: el mosaico repetido 2 × 2, para que una costura se vea, su
- * junta medida y los avisos sobre la foto. Cambiar la foto o el tipo la anula.
+ * junta medida y los avisos sobre la foto. Cambiar la foto, el tipo o el fondo
+ * blanco la anula: lo que se guarda es exactamente lo que se vio.
  *
  * Nada de esto usa IA generativa: el mosaico lo calcula el motor, gratis.
  */
@@ -42,6 +43,10 @@ export default function MisTelas() {
   const [composicion, setComposicion] = useState('')
   const [repeticion, setRepeticion] = useState(6)
   const [archivo, setArchivo] = useState<File | null>(null)
+  // Solo cuenta en un estampado: el motor no sabe si un fondo gris es gris o
+  // blanco a la sombra; lo sabe quien tiene la tela delante (#56).
+  const [fondoBlanco, setFondoBlanco] = useState(false)
+  const conFondoBlanco = tipo === 'print' && fondoBlanco
   const [vista, setVista] = useState<FabricPreview | null>(null)
   const [ocupado, setOcupado] = useState<'vista' | 'guardar' | null>(null)
   const [fallo, setFallo] = useState<string | null>(null)
@@ -58,7 +63,7 @@ export default function MisTelas() {
     setFallo(null)
     setOcupado('vista')
     try {
-      setVista(await previewMyFabric(tipo, archivo))
+      setVista(await previewMyFabric(tipo, archivo, { whiteBackground: conFondoBlanco }))
     } catch (causa) {
       setVista(null)
       setFallo(causa instanceof Error ? causa.message : 'No se pudo calcular el mosaico.')
@@ -79,11 +84,13 @@ export default function MisTelas() {
         file: archivo,
         composition: composicion.trim() || undefined,
         defaultRepeat: repeticion,
+        whiteBackground: conFondoBlanco,
       })
       setHecho(`«${creada.name}» ya está entre tus telas. Elígela al probar una prenda.`)
       setNombre('')
       setComposicion('')
       setRepeticion(6)
+      setFondoBlanco(false)
       setArchivo(null)
       setVista(null)
       if (entradaRef.current) entradaRef.current.value = ''
@@ -162,6 +169,27 @@ export default function MisTelas() {
               ))}
             </div>
           </fieldset>
+
+          {tipo === 'print' && (
+            <label className="flex items-start gap-3 text-sm">
+              <input
+                type="checkbox"
+                checked={fondoBlanco}
+                onChange={(e) => {
+                  setFondoBlanco(e.target.checked)
+                  anularVista()
+                }}
+                className="mt-0.5 h-4 w-4 accent-ink"
+              />
+              <span>
+                <span className="font-medium">El fondo de la tela es blanco o crudo</span>
+                <span className="block text-xs leading-relaxed text-ink-60">
+                  Si la foto salió oscura y el mosaico se ve gris, márcalo: el fondo se toma
+                  como blanco y los colores se corrigen con él.
+                </span>
+              </span>
+            </label>
+          )}
 
           <div className="space-y-1.5">
             <label htmlFor="tela-foto" className="block text-sm font-medium">

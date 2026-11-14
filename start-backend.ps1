@@ -1,4 +1,4 @@
-# Arranca el backend (FastAPI + uvicorn).
+﻿# Arranca el backend (FastAPI + uvicorn).
 #
 # Ejecutar desde CUALQUIER carpeta:
 #     powershell -File C:\ruta\al\proyecto\start-backend.ps1
@@ -43,8 +43,22 @@ Set-Location $backendDir
 # Aviso -- no accion. Aplicar migraciones automaticamente al arrancar seria
 # volver al problema que Alembic vino a resolver: cambiar el esquema sin que
 # nadie lo haya decidido. Aqui solo se dice que falta hacerlo.
+#
+# Con 'Stop', Windows PowerShell 5.1 convierte en error FATAL cualquier línea
+# que un programa escriba en stderr, aunque se redirija a $null. Si la base no
+# respondía, Python escribía su traza y el script moría aquí sin arrancar nada
+# (medido el 14/11/2026). Solo para esta comprobación se relaja.
+$ErrorActionPreference = 'Continue'
 $revision = & $venvPython -c "from app.core.database import get_schema_revision; print(get_schema_revision() or '')" 2>$null
-if ($LASTEXITCODE -eq 0 -and [string]::IsNullOrWhiteSpace($revision)) {
+$codigo = $LASTEXITCODE
+$ErrorActionPreference = 'Stop'
+
+if ($codigo -ne 0) {
+    Write-Host "AVISO: no se pudo conectar a la base de datos." -ForegroundColor Yellow
+    Write-Host "       ¿Está arrancado el servicio de PostgreSQL? El backend arranca igual;" -ForegroundColor Yellow
+    Write-Host "       /api/health dirá database=down hasta que responda." -ForegroundColor Yellow
+    Write-Host ""
+} elseif ([string]::IsNullOrWhiteSpace($revision)) {
     Write-Host "AVISO: la base de datos no tiene migraciones aplicadas." -ForegroundColor Yellow
     Write-Host "       Ejecuta en otra terminal, dentro de backend:  alembic upgrade head" -ForegroundColor Yellow
     Write-Host ""

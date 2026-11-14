@@ -19,13 +19,14 @@ hay lista de revocación. Lo que sí garantiza es que el navegador ya no lo
 manda.
 """
 
-from fastapi import APIRouter, BackgroundTasks, HTTPException, Response, status
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response, status
 
 from app.api.deps import (
     COOKIE_DE_SESION,
     AuthServiceDep,
     CorreoDep,
     CurrentUserDep,
+    LimiteDeLoginDep,
     UserServiceDep,
 )
 from app.core.config import settings
@@ -34,6 +35,7 @@ from app.schemas.common import MessageResponse
 from app.schemas.user import UserRead, VerifyEmailRequest
 from app.services.correo import enviar_verificacion
 from app.services.exceptions import AuthenticationError, ValidationError
+from app.services.limite_intentos import clave_de_cuenta, clave_de_ip
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -46,18 +48,47 @@ router = APIRouter(prefix="/auth", tags=["auth"])
         "Deja la sesión en una cookie `httpOnly` para el navegador y devuelve "
         "también el token, para usarlo con `Authorization: Bearer`."
     ),
-    responses={401: {"description": "Credenciales incorrectas"}},
+    responses={
+        401: {"description": "Credenciales incorrectas"},
+        429: {"description": "Demasiados intentos fallidos; esperar"},
+    },
 )
-def login(payload: LoginRequest, service: AuthServiceDep, response: Response) -> TokenResponse:
+def login(
+    payload: LoginRequest,
+    service: AuthServiceDep,
+    limite: LimiteDeLoginDep,
+    request: Request,
+    response: Response,
+) -> TokenResponse:
+    ip = request.client.host if request.client else "desconocida"
+    cuenta, origen = clave_de_cuenta(ip, payload.email), clave_de_ip(ip)
+
+    # Se mira ANTES de comprobar la contraseña: pasado el límite, ni se prueba.
+    espera = max(
+        limite.espera(cuenta, settings.LOGIN_MAX_FALLOS),
+        limite.espera(origen, settings.LOGIN_MAX_FALLOS_POR_IP),
+    )
+    if espera:
+        minutos = max(1, round(espera / 60))
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            f"Demasiados intentos fallidos. Vuelve a intentarlo dentro de {minutos} min.",
+            headers={"Retry-After": str(espera)},
+        )
+
     try:
         user = service.authenticate(payload.email, payload.password)
     except AuthenticationError as exc:
+        # Cuenta igual exista o no el correo: el límite no delata cuentas.
+        limite.fallo(cuenta)
+        limite.fallo(origen)
         raise HTTPException(
             status.HTTP_401_UNAUTHORIZED,
             str(exc),
             headers={"WWW-Authenticate": "Bearer"},
         ) from exc
 
+    limite.olvidar(cuenta)
     access_token, expires_in = service.issue_token(user)
     response.set_cookie(
         COOKIE_DE_SESION,

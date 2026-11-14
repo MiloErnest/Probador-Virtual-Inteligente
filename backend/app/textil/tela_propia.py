@@ -107,11 +107,19 @@ class TelaDigitalizada:
         return self.junta >= JUNTA_MAXIMA
 
 
-def digitalizar(foto: Image.Image, tipo: str) -> TelaDigitalizada:
+def digitalizar(foto: Image.Image, tipo: str, *, fondo_blanco: bool = False) -> TelaDigitalizada:
     """Convierte la foto de una tela en su mosaico repetible.
 
     Lanza `ErrorDeMotor` si la foto no da para sacar nada; si da, pero no es
     buena, devuelve el mosaico con sus avisos: el usuario lo ve y decide.
+
+    `fondo_blanco` (limitación #56): el usuario dice que el fondo del estampado
+    es blanco o crudo, y ese fondo se toma como referencia de blanco. Es lo que
+    corrige una foto subexpuesta —el floral real salía gris—, y solo lo puede
+    decir quien tiene la tela delante: el motor no sabe si un fondo gris es
+    gris o blanco a la sombra. Solo afecta a los estampados: una raya ya se
+    expone con su propia franja blanca, y en una lisa no hay otro color con el
+    que comparar.
     """
     if tipo not in TIPOS:
         raise ErrorDeMotor(
@@ -133,7 +141,7 @@ def digitalizar(foto: Image.Image, tipo: str) -> TelaDigitalizada:
     elif tipo == "stripes":
         mosaico = _raya(recorte)
     else:
-        mosaico = dig.muestra_estampada(recorte)
+        mosaico = dig.muestra_estampada(recorte, fondo_blanco=fondo_blanco)
 
     junta = float(medir_junta(mosaico))
     if junta >= JUNTA_MAXIMA:

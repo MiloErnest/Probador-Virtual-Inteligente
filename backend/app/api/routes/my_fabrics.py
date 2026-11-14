@@ -50,11 +50,20 @@ async def preview_my_fabric(
     service: FabricServiceDep,
     current_user: CurrentUserDep,
     pattern: FabricPattern = Form(..., description="solid, stripes o print"),
+    white_background: bool = Form(
+        False,
+        description="Solo estampados: el fondo es blanco o crudo y sirve de referencia de blanco",
+    ),
     file: UploadFile = File(..., description="JPEG, PNG o WebP"),
 ) -> FabricPreview:
     contenido = await file.read()
     try:
-        return service.preview_own(content=contenido, max_bytes=settings.max_upload_bytes, tipo=pattern)
+        return service.preview_own(
+            content=contenido,
+            max_bytes=settings.max_upload_bytes,
+            tipo=pattern,
+            fondo_blanco=white_background,
+        )
     except ValidationError as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
 
@@ -72,6 +81,10 @@ async def create_my_fabric(
     pattern: FabricPattern = Form(..., description="solid, stripes o print"),
     composition: str | None = Form(None, max_length=160),
     default_repeat: int = Form(6, ge=1, le=40),
+    white_background: bool = Form(
+        False,
+        description="Solo estampados: el fondo es blanco o crudo y sirve de referencia de blanco",
+    ),
     file: UploadFile = File(..., description="JPEG, PNG o WebP"),
 ) -> OwnFabricCreated:
     contenido = await file.read()
@@ -84,6 +97,7 @@ async def create_my_fabric(
             max_bytes=settings.max_upload_bytes,
             composition=composition,
             default_repeat=default_repeat,
+            fondo_blanco=white_background,
         )
     except ConflictError as exc:
         raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc

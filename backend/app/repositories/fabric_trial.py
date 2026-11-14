@@ -2,7 +2,7 @@
 
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.models.fabric_trial import FabricTrial, TrialMethod, TrialStatus
@@ -86,3 +86,18 @@ class FabricTrialRepository:
     def delete(self, trial: FabricTrial) -> None:
         self.session.delete(trial)
         self.session.commit()
+
+    def marcar_interrumpidas(self, mensaje: str) -> int:
+        """Da por fallidas las que se quedaron a medias. Devuelve cuántas.
+
+        Solo se llama al arrancar el proceso: entonces no hay ningún trabajo
+        en marcha, así que lo que siga pendiente o procesando no va a terminar
+        nunca (limitación #15).
+        """
+        resultado = self.session.execute(
+            update(FabricTrial)
+            .where(FabricTrial.status.in_([TrialStatus.PENDING, TrialStatus.PROCESSING]))
+            .values(status=TrialStatus.FAILED, error_message=mensaje)
+        )
+        self.session.commit()
+        return int(resultado.rowcount or 0)

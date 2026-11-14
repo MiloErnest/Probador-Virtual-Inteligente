@@ -14,6 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from app.api.routes import api_router
 from app.core.config import settings
 from app.core.database import get_schema_revision
+from app.services import trial_jobs
 from app.services.storage import LocalStorage, get_storage
 
 logger = logging.getLogger("app")
@@ -49,6 +50,9 @@ async def lifespan(_: FastAPI):
             )
         else:
             logger.info("Base de datos en la revisión %s.", revision)
+            # Lo que se quedó a medias en el proceso anterior no va a terminar:
+            # se da por fallido para que la pantalla deje de esperarlo.
+            trial_jobs.recuperar_al_arrancar()
 
     yield
 

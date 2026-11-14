@@ -25,6 +25,7 @@ from app.services.correo import Correo, correo_configurado
 from app.services.exceptions import AuthenticationError
 from app.services.fabric import FabricService
 from app.services.fabric_trial import FabricTrialService
+from app.services.limite_intentos import LimiteDeIntentos
 from app.services.garment_upload import GarmentUploadService
 from app.services.storage import Storage, get_storage
 from app.services.trial_jobs import run_sketch_job, run_trial_job, run_try_on_job
@@ -116,7 +117,21 @@ def get_try_on_runner() -> Callable[[int], None]:
     return run_try_on_job
 
 
+#: Uno para todo el proceso: los fallos se cuentan entre peticiones.
+_LIMITE_DE_LOGIN: LimiteDeIntentos | None = None
+
+
+def get_limite_de_login() -> LimiteDeIntentos:
+    global _LIMITE_DE_LOGIN  # noqa: PLW0603
+    if _LIMITE_DE_LOGIN is None:
+        from app.core.config import settings
+
+        _LIMITE_DE_LOGIN = LimiteDeIntentos(settings.LOGIN_VENTANA_SEGUNDOS)
+    return _LIMITE_DE_LOGIN
+
+
 UserServiceDep = Annotated[UserService, Depends(get_user_service)]
+LimiteDeLoginDep = Annotated[LimiteDeIntentos, Depends(get_limite_de_login)]
 CorreoDep = Annotated[Correo, Depends(get_correo)]
 AuthServiceDep = Annotated[AuthService, Depends(get_auth_service)]
 FabricServiceDep = Annotated[FabricService, Depends(get_fabric_service)]

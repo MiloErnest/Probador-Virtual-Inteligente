@@ -3,7 +3,52 @@
 > Documento vivo. Se actualiza al cerrar cada etapa.
 
 **Etapa actual:** prueba virtual de telas, bocetos convertidos en prenda con IA, y el probador sobre la foto de una persona.
-**Última actualización:** 2026-11-12
+**Última actualización:** 2026-11-14
+
+---
+
+## Qué pasó el 2026-11-14: revisión y arreglos que no cuestan nada
+
+El usuario pidió revisar el proyecto y «mejorar todo lo que se pueda», y contó
+que el profesor quiere modelado 3D y una app móvil. Antes de lo nuevo, se
+cerraron cuatro limitaciones conocidas, cada una con sus pruebas:
+
+- **#15, lo que se queda a medias al reiniciar.** Si el proceso se paraba con
+  una prueba en marcha, la fila se quedaba en `processing` para siempre y la
+  pantalla esperaba sin fin. Ahora, al arrancar, `trial_jobs.recuperar_al_arrancar`
+  da por fallidas las pruebas de tela, las prendas de boceto y las pruebas sobre
+  persona que estaban pendientes o en marcha, con un mensaje que dice que hay que
+  volver a lanzarlas. No se reintentan: repetir a ciegas podría gastar dos veces.
+  Con un proceso es exacto (al arrancar no hay nada en marcha). En los tests se
+  desactiva (`sin_tocar_la_base_real` en `conftest.py`): el `lifespan` corre con
+  `TestClient` y usa la base REAL.
+- **`start-backend.ps1` moría si PostgreSQL no respondía.** Medido: con
+  `$ErrorActionPreference = 'Stop'`, Windows PowerShell 5.1 convierte en error
+  fatal cualquier línea en stderr de un programa, aunque vaya a `$null`. Ahora
+  avisa («¿Está arrancado el servicio de PostgreSQL?») y arranca igual. Y los
+  dos scripts llevan BOM: sin él, PowerShell 5.1 los leía como ANSI y todas las
+  tildes de sus mensajes salían rotas.
+- **#8, límite de intentos en el login.** 5 fallos desde una dirección contra
+  una cuenta, o 20 contra cualquiera, en 15 minutos → 429 con `Retry-After`
+  (`app/services/limite_intentos.py`, en memoria: un proceso, regla 11). No
+  bloquea la cuenta para todos —eso permitiría a un tercero dejar a alguien
+  fuera— y los fallos cuentan igual exista o no el correo. Verificado contra el
+  servidor real.
+- **#56, la foto de tela oscura salía gris.** Casilla «El fondo de la tela es
+  blanco o crudo» en Mis telas, solo para estampados (`white_background` en la
+  API). Medido con la foto real del floral: el fondo del mosaico pasa de 163 a
+  240 sobre 255, con la junta igual (0,86 → 0,84).
+
+186 pruebas (10 nuevas: `test_reinicio.py`, `test_limite_login.py` y tres en
+`test_mis_telas.py`). La casilla se comprobó en el navegador.
+
+**3D y móvil: recomendación, sin decidir.** Pendiente de preguntarle al profesor
+qué entiende por cada cosa. Lo que se le propuso al usuario: el 3D al servicio
+de la TELA (material por tela con relieve y brillo sacados de su mosaico, a
+escala real, en un visor three.js sobre prendas base; y como investigación, la
+caída simulada tipo ensayo de Cusick con el gramaje), no del probador. Y el
+móvil como PWA —la misma aplicación, instalable—, que exige publicarla con
+HTTPS; Capacitor solo si piden un APK. Nada de reescribir en React Native.
 
 ---
 
@@ -421,7 +466,7 @@ siendo el catálogo del probador con cámara.
 - [x] Prendas del usuario: subir, listar, ver, borrar. Todo filtrado por token.
 - [x] Pruebas: crear (202 + sondeo), listar, filtrar por prenda, borrar.
 - [x] Techo de gasto por usuario y ventana móvil de 24 h.
-- [x] **103 pruebas automatizadas, en verde.** Y **no pueden gastar dinero ni
+- [x] **186 pruebas automatizadas, en verde** (14/11/2026). Y **no pueden gastar dinero ni
       cuota**: un fixture `autouse` fuerza `AI_PROVIDER="none"` y
       `VTO_PROVIDER="none"`.
 - [x] Fotos de persona: subir (enderezada, a 2048 px y sin metadatos), listar,
@@ -448,6 +493,8 @@ siendo el catálogo del probador con cámara.
       traducido. En móvil, sin desbordamiento lateral. El 10/11/2026 no se
       tocó la pantalla: los avisos nuevos llegan por el mismo campo.
 - [x] Build de producción verificado: 222 KB (sin MediaPipe).
+- [x] Mis telas (`/telas`): una tela del taller desde una foto, con vista previa,
+      junta medida, avisos y fondo blanco de referencia.
 
 ---
 
@@ -520,7 +567,7 @@ Dos cosas que solo se ven con un dibujo real:
 | 37 | ~~**Los mosaicos fotográficos solo están hechos para 3 de las 12 telas**~~ **RESUELTO**: el usuario los generó todos. Y el script tenía un fallo grave, ya corregido: borraba la foto de catálogo. Texto original: (tafetán, denim y vichy). Las otras nueve siguen siendo procedurales. | Medio | `python -m scripts.telas_fotograficas --aplicar`. Son 9 llamadas, ~27.000 tokens, una sola vez. |
 | 38 | **La síntesis del mosaico no siempre acierta el ligamento.** El tafetán volvió con una trama más gruesa de lo que es una seda de 90 g. | Medio | La ficha ya le da gramaje y ligamento; falta iterar el texto de `_instruccion` y medir. O fotografiar el rollo real, que sigue siendo mejor. |
 | 35 | ~~**La sombra proyectada de una prenda entra en el recorte y se pinta.**~~ **RESUELTO, y no era una sombra.** Medido, el manchón tiene brillo 235 y el fondo 223: es MÁS claro. Era el degradado del ciclorama, no una sombra. | — | El fondo se modela con una superficie cuadrática ajustada al marco, de forma robusta, en vez de con un color de las esquinas. Cobertura de la camiseta 0,613 → 0,520; el boceto no se mueve. |
-| 36 | **En el croquis, la tela invade el escote y los hombros desnudos.** Sigue abierto. La exclusión de figura acierta con el pelo, la cara y los brazos, pero el pecho descubierto queda dentro del recorte. | Medio | Se probó detectar la piel pálida por TONO (10–45°, saturación 0,06 frente a 0,023 del corpiño): agujereaba la falda, cuyo sombreado tiene zonas cálidas. Exigir que estuviera unida a la figura tampoco: el brazo baja pegado al vestido. Hace falta un modelo aprendido de análisis de personas, o que el usuario retoque la máscara. |
+| 36 | ~~**En el croquis, la tela invade el escote y los hombros desnudos.**~~ **YA NO APLICA**: la tela no se pinta sobre el dibujo desde el 2026-10-01. La exclusión de figura acierta con el pelo, la cara y los brazos, pero el pecho descubierto queda dentro del recorte. | Medio | Se probó detectar la piel pálida por TONO (10–45°, saturación 0,06 frente a 0,023 del corpiño): agujereaba la falda, cuyo sombreado tiene zonas cálidas. Exigir que estuviera unida a la figura tampoco: el brazo baja pegado al vestido. Hace falta un modelo aprendido de análisis de personas, o que el usuario retoque la máscara. |
 | 30 | **El camino generativo no conserva el diseño** — pero su SALIDA ya sí, por el bloqueo estructural. Medido **siete** veces, la última devolvió la espalda de la camiseta: los dos modelos, con `input_fidelity=high`, una camisa y un vestido, y las dos últimas **partiendo del retexturizado ya correcto y pidiendo solo pulir**. Rediseña igual. Es una limitación del modelo, no de la integración. | Alto | Por eso la IA es opt-in y el camino por defecto es determinista. La interfaz lo advierte. Si aparece un modelo que sí lo conserve, es cambiar `OPENAI_IMAGE_MODEL`. |
 | 34 | ~~**En un croquis de moda, el recorte pinta también a la modelo.**~~ **RESUELTO.** La máscara es «todo lo que no es fondo», y en un dibujo de figurín eso incluye la cara, el pelo y los brazos, que salen del color de la tela. Se vio con el boceto del usuario. | — | Se separa por saturación: el lápiz es acromático (0,02) y la figura no (0,10+). Con salvaguarda: si lo detectado pasa del 30% del recorte es una prenda de color, no una persona, y no se quita nada. Medido: el croquis pierde un 4,3%; la fotografía de camiseta, 0,0%. |
 | 31 | **El retexturizado no cambia cómo CAE la tela.** Si la foto es de un vestido fluido, una lona rígida caerá como el vestido: los pliegues son los de la foto. | Medio | Es el límite de la técnica. Simular el tejido es otro problema y bastante mayor. Se dice en la portada. |
@@ -536,14 +583,14 @@ Dos cosas que solo se ven con un dibujo real:
 | 27 | **Una prenda casi del color del fondo no se puede recortar**, y no es cuestión de ajustar el umbral. Medido: fondo (217,218,212) contra tela en sombra (217,217,217). | Alto | Se detecta y se avisa. La solución es una fotografía sobre fondo que contraste. |
 | 24 | ~~El probador con cámara no se ha probado con una persona real.~~ **RETIRADO**: la cámara se sustituyó por el probador por fotos. | — | — |
 | 25 | ~~El probador con cámara no tiene oclusión.~~ **RETIRADO** con la cámara. En el probador por fotos, una mano delante de la prenda conserva sus píxeles originales. | — | — |
-| 15 | **`BackgroundTasks` no sobrevive a un reinicio.** Si el proceso se para mientras una prueba está en `processing`, se queda ahí. Con el motor determinista son 500 ms de ventana; con el generativo, 45 s. | Medio | `status` está modelado, así que meter una cola no obliga a rehacer la tabla. |
+| 15 | **`BackgroundTasks` no sobrevive a un reinicio.** Lo que estaba en marcha no termina. ~~Y se quedaba en `processing` para siempre.~~ **Desde el 14/11/2026** el arranque lo da por fallido con un mensaje para volver a lanzarlo. | Bajo | Con varios procesos haría falta una cola. |
 | 4 | ~~Los tests usan SQLite, no PostgreSQL.~~ **RESUELTO el 12/11/2026 (Ep2-Hu9)**: con `TEST_DATABASE_URL` corren contra PostgreSQL, en el esquema `pruebas_automaticas` construido con `alembic upgrade head`; las 161 pasan (~195 s). Por defecto sigue siendo SQLite, con las claves ajenas activadas. | — | Ver CLAUDE.md, «Ejecutar pruebas». |
 | 5 | **El proyecto está dentro de OneDrive.** | Medio | Mover a `C:\dev\` o excluir `node_modules` y `.venv`. |
 | 20 | **Las imágenes de Docker nunca se han construido.** | Medio | `docker compose --profile full up -d --build`. |
-| 8 | Sin límite de peticiones. **Incluye el login.** | Medio | Antes de exponer la aplicación públicamente. |
+| 8 | ~~Sin límite en el login.~~ **RESUELTO el 14/11/2026**: 5 fallos por dirección y cuenta, 20 por dirección, en 15 min. Lo que sigue: el resto de la API no tiene límite, y detrás de un proxy (el nginx de Docker) todas las peticiones llegan con la dirección del proxy: habría que arrancar uvicorn con `--forwarded-allow-ips`. | Bajo | Antes de exponerla públicamente. |
 | 10 | ~~**El token se guarda en `localStorage`.**~~ **RESUELTO el 12/11/2026 (Ep5-Hu6)**: la sesión del navegador va en una cookie `httpOnly`, SameSite=Lax y `Secure` en producción; «Salir» la borra desde el servidor. Lo que sigue: el JWT no se revoca (si alguien lo copió, vale hasta que caduca). | Bajo | Lista de revocación si algún día hace falta. |
 | 11 | **Cualquier usuario registrado puede dar de alta y editar telas DEL CATÁLOGO** por `/api/fabrics`. No existe la figura de administrador. Las telas propias de cada taller (`/api/my-fabrics`, 12/11/2026) sí son privadas, y por el camino del catálogo no se ven ni se tocan. | Bajo | Columna `is_admin` (historia Ep12-Hu3). |
-| 56 | **Una foto de tela subexpuesta da un mosaico gris.** El motor quita la luz desigual, pero no corrige el balance de blancos de una sola foto: no sabe qué es blanco en ella. | Bajo | Se ve en la vista previa antes de guardar. Una opción «el fondo es blanco o crudo» que use `muestra_estampada(fondo_blanco=True)`. |
+| 56 | ~~**Una foto de tela subexpuesta da un mosaico gris.**~~ **RESUELTO el 14/11/2026 para estampados**: casilla «El fondo de la tela es blanco o crudo». En una lisa sigue sin haber referencia de blanco. | Bajo | — |
 | 14 | ~~**El registro no verifica que el buzón exista.**~~ **RESUELTO el 12/11/2026 (Ep5-Hu7)**, con una condición: sin `SMTP_HOST` en `backend/.env` el correo no sale, y el enlace queda en el registro del servidor. Para enviarlo de verdad hay que configurar una cuenta (Gmail con contraseña de aplicación vale). | Medio | Configurar el SMTP. Las cuentas de Google, cuando exista Ep5-Hu5, entrarán ya verificadas. |
 
 ---
@@ -573,7 +620,7 @@ Dos cosas que solo se ven con un dibujo real:
 | **Un fixture `autouse` que apaga la IA en los tests** | Confiar en no ejecutar esos tests | La suite lee el `.env` real. Con `AI_PROVIDER=openai` puesto —que es lo normal mientras se trabaja en esa parte— 71 tests × decenas de ejecuciones al día generarían imágenes facturadas. |
 | **Claves ajenas activadas en SQLite** | Dejar el valor por defecto | SQLite las trae desactivadas, así que los tests no validaban ninguna restricción de integridad. Se descubrió porque borrar una prenda dejaba sus pruebas vivas solo en los tests. |
 | **Un reintento, y solo uno** | Ninguno, o varios | Si la API rechaza `input_fidelity` con un 400, se reintenta sin él. Un 400 se rechaza antes de generar imagen, así que es gratis; y una lista de qué modelo admite qué caducaría con el siguiente modelo. |
-| **`gpt-image-1-mini` por defecto** | El modelo completo | Cuesta un 64% menos en tokens (7.880 contra 12.935) y **no conserva mejor el diseño**. Pagar más por lo mismo no tiene defensa. |
+| ~~`gpt-image-1-mini` por defecto~~ **SUSTITUIDA**: hoy `gpt-image-2.5-sunburst` (ver CLAUDE.md, «La IA», defecto 1) | El modelo completo | Se eligió por coste, y resultó ser el único que rechaza `input_fidelity`: todas las llamadas salían sin fidelidad sin que se notara. |
 | **202 al crear una prueba** | 200 síncrono | El motor determinista tarda medio segundo y el generativo cuarenta y cinco. Con dos contratos distintos, el frontend tendría que saber qué motor va a correr antes de pedirlo. |
 
 ### Anteriores, todavía vigentes
@@ -586,7 +633,7 @@ Dos cosas que solo se ven con un dibujo real:
 | `PyJWT` sobre `python-jose` | Mantenimiento irregular e historial de CVEs. |
 | HS256 fijado en código | Un algoritmo configurable se puede degradar a `none`. |
 | 404 en recursos ajenos | Un 403 confirma que el recurso existe. |
-| Token en `localStorage` | En memoria, cada recarga cierra la sesión. Riesgo asumido (#10). |
+| ~~Token en `localStorage`~~ Cookie `httpOnly` desde el 12/11/2026 (Ep5-Hu6) | Un script inyectado no puede leerla. Ver #10. |
 | `image_key` en BD, `image_url` en la API | Migrar a S3/R2 no obliga a reescribir filas. |
 | Enums como `VARCHAR` sin CHECK | Añadir un valor a un ENUM nativo exige `ALTER TYPE`. |
 | `bcrypt` directo | passlib 1.7.4 falla con bcrypt ≥ 4.1. |
@@ -623,9 +670,7 @@ Lo que queda de él, por orden:
 2. **Acabados sin IA generativa, gratis**: mapas de relieve y de brillo por
    tela, calculados desde su mosaico —como los configuradores profesionales—.
    El usuario descartó pagar Fal.ai o Replicate.
-3. **Rematar el escote en el croquis** (limitación #36). El analizador de
-   personas del probador está entrenado con fotos; habría que medir si
-   reconoce la piel de una figura dibujada antes de usarlo ahí.
+3. ~~Rematar el escote en el croquis~~ (ya no aplica: ver #36).
 4. **Fotografiar telas reales.** Un cuadrado limpio de cada rollo mejora el
    resultado más que cualquier ajuste del motor, y es gratis. Desde el
    12/11/2026 lo puede hacer el propio usuario desde «Mis telas».
@@ -635,3 +680,6 @@ Lo que queda de él, por orden:
    no se mide nada. Un botón de «pedir esta tela» con su referencia sería el
    primer paso, y cierra el círculo del producto.
 7. **Acceso con Google**, que el usuario ya pidió. De paso resuelve la #14.
+8. **3D y móvil, cuando el profesor diga qué espera** (ver 14/11/2026). Orden
+   propuesto: probador (medir Leffa, licencia MIT, con el vestido de noche) →
+   PWA y publicación con HTTPS → material 3D por tela y visor → caída simulada.

@@ -38,7 +38,7 @@ qué falta, errores conocidos, decisiones técnicas y próximos pasos.
 
 ## Entorno de desarrollo — restricciones reales
 
-Estas cuatro cosas han roto comandos repetidamente. No son hipotéticas.
+Estas cinco cosas han roto comandos repetidamente. No son hipotéticas.
 
 **1. Windows PowerShell 5.1. El operador `&&` NO existe.**
 Falla con `El token '&&' no es un separador de instrucciones válido`. Escribe
@@ -62,6 +62,13 @@ ruta absoluta, o los scripts de arranque.
 **4. El proyecto vive dentro de OneDrive.**
 `node_modules` y `.venv` provocan sincronización. No ha dado problemas todavía,
 pero es sospechoso número uno ante builds lentos o bloqueos de archivo.
+
+**5. Los `.ps1` van en UTF-8 CON BOM, y `'Stop'` mata con cualquier stderr.**
+Sin BOM, PowerShell 5.1 los lee como ANSI y las tildes salen rotas. Y con
+`$ErrorActionPreference = 'Stop'`, un programa que escribe en stderr detiene el
+script aunque se redirija a `$null` (así moría `start-backend.ps1` con la base
+caída). Para llamar a un programa que puede fallar, poner `'Continue'` antes y
+mirar `$LASTEXITCODE`.
 
 **Nota para el asistente:** los heredocs de Bash con archivos largos (más de
 unos pocos KB) se rompen en este entorno con `unexpected EOF while looking for
@@ -105,13 +112,18 @@ Base `vfit`, rol de aplicación `vfit` / `vfit_dev_password`. Son las mismas
 credenciales que `docker-compose.yml`, a propósito.
 
 Ejecutar pruebas: `pytest` desde `backend/` con el venv activo. Usan SQLite en
-memoria — **no necesitan PostgreSQL levantado**. Son 176: las del contrato de la
+memoria — **no necesitan PostgreSQL levantado**. Son 186: las del contrato de la
 API; en `tests/test_motor.py`, las propiedades medidas del motor — cada una
 es un caso que falló de verdad antes de arreglarse—; en `tests/test_mis_telas.py`,
 una por criterio de aceptación de Ep6-Hu7 a Hu11; y en
 `tests/test_probador.py`, la garantía del probador con un modelo que inventa
 fondo, como el de verdad, y los defectos medidos el 10 y el 12/11/2026 con sus
 salidas reales.
+
+**El arranque toca la base real, y en los tests no.** Desde el 14/11/2026 el
+`lifespan` da por fallido lo que quedó a medias (`trial_jobs.recuperar_al_arrancar`),
+y `TestClient` ejecuta el `lifespan`: el fixture `sin_tocar_la_base_real` lo
+desactiva. Cualquier cosa nueva que el arranque haga en la base necesita lo mismo.
 
 **También contra PostgreSQL** (Ep2-Hu9), con la base levantada:
 
@@ -768,6 +780,11 @@ pasa `correo_verificado=current_user.email_verified` y traduce el error a 403.
 Un camino nuevo que genere con IA tiene que llamarla. En los tests,
 `register_and_login` verifica la cuenta con el enlace del correo capturado en
 `BUZON`; `verificar=False` la deja recién creada.
+
+**El login tiene límite de intentos** (14/11/2026): 5 fallos por dirección y
+cuenta, 20 por dirección, en 15 min → 429 (`app/services/limite_intentos.py`,
+en memoria). Los tests reciben un contador nuevo cada uno (`conftest.py`); si
+uno prueba muchos fallos seguidos, no contamina al siguiente.
 
 Tres reglas al añadir endpoints:
 

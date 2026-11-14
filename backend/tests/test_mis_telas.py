@@ -352,3 +352,60 @@ def test_hu11_las_telas_del_catalogo_no_se_editan_ni_borran_como_mias(
 def test_hu11_una_tela_mia_no_se_toca_por_el_camino_del_catalogo(auth_client: TestClient) -> None:
     tela = _subir(auth_client, "Mía de verdad", foto_lisa())
     assert auth_client.patch(f"/api/fabrics/{tela['id']}", json={"active": False}).status_code == 404
+
+
+# --- Limitación #56: una foto subexpuesta, con el fondo blanco de referencia --
+
+
+def _subexpuesta() -> bytes:
+    """El estampado de las pruebas, con el 60% de la luz: el fondo crudo sale gris."""
+    with Image.open(io.BytesIO(foto_estampada())) as imagen:
+        px = np.asarray(imagen.convert("RGB"), dtype=np.float32) * 0.6
+    return _png(px)
+
+
+def _fondo_del_mosaico(vista: dict) -> np.ndarray:
+    import base64
+
+    datos = base64.b64decode(vista["mosaic_data_url"].split(",", 1)[1])
+    with Image.open(io.BytesIO(datos)) as mosaico:
+        px = np.asarray(mosaico.convert("RGB"), dtype=np.float32).reshape(-1, 3)
+    return np.percentile(px, 85, axis=0)
+
+
+def test_56_con_el_fondo_blanco_de_referencia_la_foto_oscura_no_sale_gris(
+    auth_client: TestClient,
+) -> None:
+    def vista(blanco: bool) -> dict:
+        respuesta = auth_client.post(
+            "/api/my-fabrics/preview",
+            data={"pattern": "print", "white_background": str(blanco).lower()},
+            files={"file": ("t.png", _subexpuesta(), "image/png")},
+        )
+        assert respuesta.status_code == 200, respuesta.text
+        return respuesta.json()
+
+    tal_cual, corregida = vista(False), vista(True)
+    assert _fondo_del_mosaico(tal_cual).mean() < 160, "sin la opción, el fondo sale gris"
+    assert _fondo_del_mosaico(corregida).mean() > 220, "con ella, vuelve a ser claro"
+    assert corregida["seam"] < corregida["seam_limit"], "y se sigue repitiendo sin junta"
+
+
+def test_56_la_tela_se_guarda_con_el_fondo_corregido(auth_client: TestClient) -> None:
+    sin = _subir(auth_client, "Floral oscuro", _subexpuesta(), tipo="print")
+    con = _subir(
+        auth_client, "Floral corregido", _subexpuesta(), tipo="print", white_background="true"
+    )
+    brillo = lambda tela: sum(int(tela["color_hex"][i : i + 2], 16) for i in (1, 3, 5))  # noqa: E731
+    assert brillo(con) > brillo(sin) + 120
+
+
+def test_56_en_una_lisa_la_opcion_no_cambia_nada(auth_client: TestClient) -> None:
+    def color(blanco: bool) -> str:
+        return auth_client.post(
+            "/api/my-fabrics/preview",
+            data={"pattern": "solid", "white_background": str(blanco).lower()},
+            files={"file": ("t.png", foto_lisa(), "image/png")},
+        ).json()["color_hex"]
+
+    assert color(True) == color(False)

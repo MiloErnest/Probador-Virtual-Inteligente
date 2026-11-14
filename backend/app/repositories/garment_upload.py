@@ -2,7 +2,7 @@
 
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.models.garment_upload import GarmentKind, GarmentStatus, GarmentUpload
@@ -106,3 +106,18 @@ class GarmentUploadRepository:
     def delete(self, upload: GarmentUpload) -> None:
         self.session.delete(upload)
         self.session.commit()
+
+    def marcar_interrumpidas(self, mensaje: str) -> int:
+        """Da por fallidas las que se quedaron a medias. Devuelve cuántas.
+
+        Solo se llama al arrancar el proceso: entonces no hay ningún trabajo
+        en marcha, así que lo que siga pendiente o procesando no va a terminar
+        nunca (limitación #15).
+        """
+        resultado = self.session.execute(
+            update(GarmentUpload)
+            .where(GarmentUpload.status.in_([GarmentStatus.PENDING, GarmentStatus.PROCESSING]))
+            .values(status=GarmentStatus.FAILED, error_message=mensaje)
+        )
+        self.session.commit()
+        return int(resultado.rowcount or 0)

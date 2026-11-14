@@ -1,4 +1,4 @@
-# Arranca el frontend (Vite).
+﻿# Arranca el frontend (Vite).
 #
 # Ejecutar desde CUALQUIER carpeta:
 #     powershell -File C:\ruta\al\proyecto\start-frontend.ps1

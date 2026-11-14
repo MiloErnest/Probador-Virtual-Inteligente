@@ -182,9 +182,13 @@ class FabricService:
 
     # --- Las telas del propio taller ---------------------------------------
 
-    def preview_own(self, *, content: bytes, max_bytes: int, tipo: FabricPattern) -> FabricPreview:
+    def preview_own(
+        self, *, content: bytes, max_bytes: int, tipo: FabricPattern, fondo_blanco: bool = False
+    ) -> FabricPreview:
         """Calcula el mosaico de una foto sin guardar nada (Ep6-Hu9 y Hu10)."""
-        hecha = self._digitalizar(content, max_bytes=max_bytes, tipo=tipo)[1]
+        hecha = self._digitalizar(
+            content, max_bytes=max_bytes, tipo=tipo, fondo_blanco=fondo_blanco
+        )[1]
         buffer = io.BytesIO()
         hecha.mosaico.save(buffer, format="JPEG", quality=88)
         return FabricPreview(
@@ -206,6 +210,7 @@ class FabricService:
         max_bytes: int,
         composition: str | None = None,
         default_repeat: int = 6,
+        fondo_blanco: bool = False,
     ) -> OwnFabricCreated:
         """Da de alta una tela del taller a partir de su foto (Ep6-Hu7).
 
@@ -219,7 +224,9 @@ class FabricService:
         if self.repository.get_by_name_for_owner(nombre, owner_id) is not None:
             raise ConflictError(f"Ya tienes una tela llamada «{nombre}».")
 
-        foto, hecha = self._digitalizar(content, max_bytes=max_bytes, tipo=tipo)
+        foto, hecha = self._digitalizar(
+            content, max_bytes=max_bytes, tipo=tipo, fondo_blanco=fondo_blanco
+        )
 
         # La foto se vuelve a codificar desde los píxeles: así no se guarda nada
         # de lo que el móvil escribe en los metadatos, como la ubicación.
@@ -312,7 +319,7 @@ class FabricService:
         return tela
 
     def _digitalizar(
-        self, content: bytes, *, max_bytes: int, tipo: FabricPattern
+        self, content: bytes, *, max_bytes: int, tipo: FabricPattern, fondo_blanco: bool = False
     ) -> tuple[Image.Image, tela_propia.TelaDigitalizada]:
         validate_image(content, max_bytes=max_bytes)
         if tipo.value not in tela_propia.TIPOS:
@@ -328,6 +335,6 @@ class FabricService:
         # segundos en el desenfoque de la luz, y el mosaico sale a 1024 px igual.
         foto.thumbnail((LADO_DE_LA_FOTO, LADO_DE_LA_FOTO), Image.Resampling.LANCZOS)
         try:
-            return foto, tela_propia.digitalizar(foto, tipo.value)
+            return foto, tela_propia.digitalizar(foto, tipo.value, fondo_blanco=fondo_blanco)
         except ErrorDeMotor as exc:
             raise ValidationError(str(exc)) from exc
