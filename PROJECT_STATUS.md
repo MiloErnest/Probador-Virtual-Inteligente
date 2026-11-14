@@ -42,6 +42,39 @@ cerraron cuatro limitaciones conocidas, cada una con sus pruebas:
 186 pruebas (10 nuevas: `test_reinicio.py`, `test_limite_login.py` y tres en
 `test_mis_telas.py`). La casilla se comprobó en el navegador.
 
+### La aplicación en el celular (PWA), el mismo día
+
+Lo que de verdad impedía usarla desde un teléfono no era la falta de PWA: el
+frontend llamaba a `http://localhost:8000` y el backend devolvía las imágenes
+como `http://localhost:8000/media/...`. Para el teléfono, «localhost» es el
+teléfono: no cargaba nada.
+
+- **Un solo origen.** El servidor de Vite (`dev` y `preview`) reenvía `/api` y
+  `/media` al backend; `VITE_API_BASE_URL` y `PUBLIC_BASE_URL` quedan vacíos
+  (rutas relativas). Con `xfwd`, el backend ve la dirección real de quien
+  pide; sin eso, el límite de intentos del login metería a todos en la del
+  proxy. Comprobado: una `X-Forwarded-For` falsa no la cambia. El reenvío va a
+  `127.0.0.1`: Node resuelve `localhost` a IPv6 y uvicorn solo escucha en IPv4.
+- **`.\start-frontend.ps1 -Red`** escucha en la red local y escribe la
+  dirección para el teléfono (sin las redes virtuales de Hyper-V). Comprobado
+  por la dirección de la Wi-Fi: página, manifiesto, API e imágenes, 200.
+- **Instalable**: `manifest.webmanifest`, íconos con el isotipo del tafetán
+  (192, 512 y «maskable» con margen para Android), `sw.js` y
+  `sin-conexion.html`. El service worker solo se registra en la versión
+  compilada, y NUNCA guarda `/api` ni `/media` (la sesión y las fotos de cada
+  usuario); la página va siempre primero a la red. Comprobado con
+  `vite preview`: cumple los requisitos de instalación de Chrome, la caché solo
+  tiene la página sin conexión y un ícono, y con el servidor apagado sale esa
+  página.
+- Las nueve pantallas, a 375 px de ancho: ninguna se desborda.
+- De paso: la descripción de `index.html` aún hablaba del probador con cámara.
+
+**Lo que falta para instalarla en un teléfono: `https`.** Por la red local va
+por `http`, y el teléfono la abre como página web (funciona entera, pero no se
+instala). Hace falta publicarla, o un túnel con `https`. No se ha hecho: es
+instalar o contratar algo, y lo decide el usuario. Tampoco se ha probado con un
+teléfono físico; las comprobaciones son desde este equipo.
+
 **3D y móvil: recomendación, sin decidir.** Pendiente de preguntarle al profesor
 qué entiende por cada cosa. Lo que se le propuso al usuario: el 3D al servicio
 de la TELA (material por tela con relieve y brillo sacados de su mosaico, a
@@ -680,6 +713,9 @@ Lo que queda de él, por orden:
    no se mide nada. Un botón de «pedir esta tela» con su referencia sería el
    primer paso, y cierra el círculo del producto.
 7. **Acceso con Google**, que el usuario ya pidió. De paso resuelve la #14.
-8. **3D y móvil, cuando el profesor diga qué espera** (ver 14/11/2026). Orden
-   propuesto: probador (medir Leffa, licencia MIT, con el vestido de noche) →
-   PWA y publicación con HTTPS → material 3D por tela y visor → caída simulada.
+8. **3D y móvil, cuando el profesor diga qué espera** (ver 14/11/2026). La PWA
+   está hecha; falta publicarla con `https` para instalarla. Leffa (licencia
+   MIT, con el vestido de noche) está preparado en
+   `Trello-TRAMA\diagnostico-probador\leffa_experimento.py` y espera cuota: su
+   Space reserva 180 s de GPU por llamada, ~1 al día con la cuenta gratuita.
+   Después: material 3D por tela y visor → caída simulada.

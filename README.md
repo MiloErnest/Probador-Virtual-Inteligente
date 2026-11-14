@@ -318,6 +318,28 @@ npm run dev
 
 Aplicación: <http://localhost:5173>
 
+### 5b. En el celular
+
+El frontend pide la API y las imágenes a su propio servidor, que las reenvía al
+backend: un solo origen. Por eso funciona desde un teléfono conectado a la
+**misma red Wi-Fi** que el equipo. Arranca el frontend así:
+
+```powershell
+.\start-frontend.ps1 -Red
+```
+
+El script escribe la dirección que hay que abrir en el teléfono (algo como
+`http://192.168.x.x:5173`). La primera vez, Windows pregunta si deja pasar a
+Node.js: permítelo solo en **redes privadas**. Desde el teléfono, «Seleccionar
+archivo» ya ofrece la cámara para fotografiar una tela o una prenda.
+
+**Instalarla como aplicación** (icono en la pantalla de inicio, a pantalla
+completa) exige `https`, y por la red local va por `http`: el teléfono la abre
+como página web. La parte instalable (manifiesto, iconos, service worker y
+página sin conexión) está hecha y comprobada en este equipo con la versión
+compilada (`npm run build`, luego `npm run preview`). Falta publicarla con
+`https` para instalarla en un teléfono.
+
 ---
 
 ## 6. Pruebas

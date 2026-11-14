@@ -2,6 +2,26 @@ import { fileURLToPath, URL } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
+/**
+ * UN SOLO ORIGEN: la página, la API y las imágenes salen del mismo sitio.
+ *
+ * El frontend pide `/api/...` y `/media/...` a su propio servidor, y este los
+ * reenvía al backend. Sin esto, la página apuntaba a http://localhost:8000, y
+ * desde un teléfono «localhost» es el teléfono: no cargaba nada.
+ *
+ * `xfwd` añade `X-Forwarded-For` con la dirección real de quien pide. Uvicorn
+ * se fía de esa cabecera cuando viene de 127.0.0.1, que es este reenvío; sin
+ * ella, el límite de intentos del login vería a todo el mundo como la misma
+ * dirección.
+ */
+// 127.0.0.1 y no localhost: Node resuelve localhost primero a IPv6 (::1), y
+// uvicorn solo escucha en IPv4.
+const BACKEND = process.env.BACKEND_URL ?? 'http://127.0.0.1:8000'
+const API_DEL_BACKEND = {
+  '/api': { target: BACKEND, xfwd: true },
+  '/media': { target: BACKEND, xfwd: true },
+}
+
 export default defineConfig({
   plugins: [react()],
   resolve: {
@@ -15,5 +35,13 @@ export default defineConfig({
   server: {
     port: 5173,
     strictPort: true,
+    proxy: API_DEL_BACKEND,
+  },
+  // `vite preview` sirve la versión compilada, que es la única que registra el
+  // service worker: es donde se comprueba que la aplicación se instala.
+  preview: {
+    port: 4173,
+    strictPort: true,
+    proxy: API_DEL_BACKEND,
   },
 })

@@ -91,6 +91,17 @@ nada, con el compilador de C# que trae Windows:
 El `.exe` no se versiona (binario sin firmar); su código, `lanzador/IniciarProbador.cs`,
 sí. Y NO contradice la regla 10: no empaqueta la aplicación, solo la arranca.
 
+**Un solo origen** (14/11/2026): el frontend pide `/api` y `/media` a su propio
+servidor y Vite los reenvía al backend (`vite.config.ts`, también en
+`preview`). `VITE_API_BASE_URL` y `PUBLIC_BASE_URL` van VACÍOS. No volver a
+poner `http://localhost:8000` en ninguno: desde un teléfono, localhost es el
+teléfono. Desde el celular, misma Wi-Fi: `.\start-frontend.ps1 -Red`.
+
+**La PWA** (`frontend/public/`: manifiesto, íconos, `sw.js`): el service
+worker solo se registra en la versión compilada y NUNCA guarda `/api` ni
+`/media`. Si cambia lo que guarda, subir `VERSION` en `sw.js`. Instalarla en un
+teléfono exige `https`: está sin publicar.
+
 A mano, en dos terminales:
 
 ```powershell

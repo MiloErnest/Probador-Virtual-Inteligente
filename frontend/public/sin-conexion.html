@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0A0A0B" />
+    <title>Sin conexión · Probador Virtual</title>
+    <style>
+      :root { color-scheme: light; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        background: #ffffff;
+        color: #0a0a0b;
+        font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+      }
+      main { max-width: 26rem; padding: 2rem 1.5rem; }
+      img { width: 56px; height: 56px; border-radius: 12px; }
+      h1 { font-family: 'Playfair Display', Georgia, serif; font-weight: 600; font-size: 1.75rem; margin: 1.25rem 0 0.5rem; }
+      p { line-height: 1.6; color: rgba(10, 10, 11, 0.6); margin: 0 0 1.5rem; }
+      button {
+        font: inherit;
+        font-weight: 500;
+        border: 1px solid #0a0a0b;
+        background: #0a0a0b;
+        color: #ffffff;
+        border-radius: 999px;
+        padding: 0.65rem 1.5rem;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/icons/icon-192.png" alt="" />
+      <h1>Sin conexión</h1>
+      <p>
+        El probador necesita llegar al servidor: tus prendas, tus telas y las pruebas se
+        generan allí. Comprueba la conexión del teléfono y vuelve a intentarlo.
+      </p>
+      <button type="button" onclick="location.reload()">Reintentar</button>
+    </main>
+  </body>
+</html>

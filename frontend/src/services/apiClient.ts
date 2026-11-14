@@ -53,7 +53,8 @@ function authHeaders(): Record<string, string> {
 }
 
 function buildUrl(path: string, params?: Record<string, string | number | boolean | undefined>) {
-  const url = new URL(`${API_BASE_URL}${API_PREFIX}${path}`)
+  // Con API_BASE_URL vacío la ruta es relativa: se resuelve contra la página.
+  const url = new URL(`${API_BASE_URL}${API_PREFIX}${path}`, window.location.origin)
   if (params) {
     for (const [key, value] of Object.entries(params)) {
       if (value !== undefined) url.searchParams.set(key, String(value))
@@ -81,8 +82,8 @@ async function parseError(response: Response): Promise<ApiError> {
 async function request<T>(path: string, init: RequestInit, params?: Parameters<typeof buildUrl>[1]): Promise<T> {
   let response: Response
   try {
-    // `include`: la cookie de sesión va del puerto 5173 al 8000, que para el
-    // navegador son orígenes distintos.
+    // `include`: si la API está en otro origen (VITE_API_BASE_URL), la cookie
+    // de sesión tiene que viajar igual. En el mismo origen no cambia nada.
     response = await fetch(buildUrl(path, params), { ...init, credentials: 'include' })
   } catch (cause) {
     if (cause instanceof DOMException && cause.name === 'AbortError') throw cause

@@ -79,7 +79,12 @@ class Settings(BaseSettings):
     # --- Almacenamiento de imágenes ---
     STORAGE_DIR: Path = BACKEND_DIR / "storage"
     MEDIA_URL_PATH: str = "/media"
-    PUBLIC_BASE_URL: str = "http://localhost:8000"
+    #: Delante de las URLs de las imágenes. Vacío: rutas relativas («/media/...»),
+    #: que el navegador pide al mismo origen que la página; el frontend las
+    #: reenvía al backend. Con «http://localhost:8000», un teléfono no cargaba
+    #: ninguna imagen: para él, localhost es el teléfono. Solo se pone un
+    #: dominio si las imágenes se sirven desde otro sitio (un CDN, S3).
+    PUBLIC_BASE_URL: str = ""
     MAX_UPLOAD_MB: int = 8
 
     # --- Motor generativo para bocetos ---
