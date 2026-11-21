@@ -55,6 +55,7 @@ class FabricService:
         pattern: FabricPattern | None = None,
         include_inactive: bool = False,
         only_probable: bool = False,
+        search: str | None = None,
         limit: int = 60,
         offset: int = 0,
     ) -> list[FabricRead]:
@@ -62,6 +63,7 @@ class FabricService:
             pattern=pattern,
             only_active=not include_inactive,
             only_probable=only_probable,
+            search=(search or "").strip() or None,
             limit=limit,
             offset=offset,
         )

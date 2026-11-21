@@ -241,6 +241,36 @@ RADIO_DEL_RELLENO = 5
 #: Menos fondo que esto en la imagen (fracción), y no hay de dónde prolongarlo.
 FONDO_MINIMO = 0.01
 
+#: Islas que no son fondo, rodeadas de fondo y más pequeñas que esto
+#: (fracción de la imagen), pasan a ser fondo: son trozos del fondo que el
+#: modelo reinventó con otro color. Ver `_fondo_de_la_foto`.
+ISLA_EN_EL_FONDO = 0.0015
+
+# --- Los restos de la prenda vieja ------------------------------------------
+
+#: Diferencia de color (la de `UMBRAL_DE_CAMBIO`) por debajo de la cual un
+#: píxel de la prenda vieja sigue IGUAL en la imagen generada: el modelo no lo
+#: tocó. Es la semilla. Medido el 20/11/2026: la manga blanca que dejó en la
+#: prueba 31 y el canto gris de la camiseta vieja en la 36 quedan por debajo;
+#: dentro de una prenda nueva bien puesta no hay nada por debajo de 12 en las
+#: pruebas 30, 32 y 33.
+RESTO_IGUAL = 12.0
+
+#: Y hasta dónde crece desde la semilla: lo que sigue sin cambiar «de verdad»
+#: (por debajo del umbral de cambio) y pegado a ella.
+RESTO_PARECIDO = 22.0
+
+#: Correlación del detalle fino con la foto por encima de la cual es la misma
+#: tela en el mismo sitio. Ver `restos_de_la_vieja`.
+RESTO_CORRELACION = 0.5
+
+#: Restos más pequeños que esto (fracción de la imagen) son motas del canto.
+RESTO_MINIMO = 0.0002
+
+#: Si lo que el modelo no tocó pasa de esta parte de la prenda vieja, no son
+#: restos: la prenda nueva es del mismo color que la vieja. No se quita nada.
+RESTOS_MAXIMO = 0.35
+
 
 @dataclass(frozen=True)
 class Zona:
@@ -266,6 +296,13 @@ class Zona:
     #: Fracción de la imagen en la que la prenda tapaba de lado un brazo al
     #: aire y se ha devuelto el brazo de la foto.
     brazo_devuelto: float = 0.0
+    #: Dónde dejó el modelo la prenda vieja sin cambiar (`True`): esos píxeles
+    #: no se toman de él, se rellenan con lo de alrededor. Ver `restos_de_la_vieja`.
+    restos: np.ndarray | None = None
+
+    @property
+    def restos_fraccion(self) -> float:
+        return float(self.restos.mean()) if self.restos is not None else 0.0
 
 
 def paleta_de(prenda: Image.Image) -> np.ndarray | None:
@@ -318,12 +355,20 @@ def zona_editable(
     persona = persona.astype(np.float32)
     suave_p = cv2.GaussianBlur(persona, (0, 0), 1.2)
     suave_g = cv2.GaussianBlur(generada.astype(np.float32), (0, 0), 1.2)
-    cambio = np.linalg.norm(suave_g - suave_p, axis=2) > UMBRAL_DE_CAMBIO
+    diferencia = np.linalg.norm(suave_g - suave_p, axis=2)
+    cambio = diferencia > UMBRAL_DE_CAMBIO
 
     ropa = list(ROPA[categoria])
     nueva = np.isin(partes_generada, ropa)
-    vieja = np.isin(partes_persona, ropa)
-    vieja |= _prenda_vieja_sin_etiqueta(persona, partes_persona, vieja, lado)
+    etiquetada = np.isin(partes_persona, ropa)
+    vieja = etiquetada | _prenda_vieja_sin_etiqueta(persona, partes_persona, etiquetada, lado)
+
+    # Lo que el modelo dejó de la prenda vieja sin tocar. Se cuenta y se avisa;
+    # no se rellena: ver `restos_de_la_vieja`.
+    # Solo en la prenda que el analizador VE: lo añadido por color junto a ella
+    # puede ser pared (en la 25, el fondo gris junto al cuello), y una pared
+    # que el modelo no toca tiene, claro, los mismos detalles que la foto.
+    restos = restos_de_la_vieja(diferencia, nueva, etiquetada, lado, persona=persona, generada=generada)
 
     # La ropa que no es de la prenda: fuera donde tapaba piel o fondo.
     inventada = _ropa_inventada(suave_g, nueva, paleta, lado)
@@ -350,7 +395,7 @@ def zona_editable(
     alfa = np.clip(np.maximum(alfa, zona.astype(np.float32)), 0.0, 1.0)
 
     relleno, fondo = _fondo_de_la_foto(
-        persona, suave_g, partes_persona, partes_generada, vieja, lado
+        persona, suave_g, partes_persona, partes_generada, vieja, lado, nueva=nueva
     )
 
     pie = max(1, round(0.01 * alto))
@@ -363,7 +408,91 @@ def zona_editable(
         inventado=float(inventada.mean()),
         brazo_devuelto=float(al_aire.mean()),
         prenda_al_pie=float((nueva & ~inventada)[-pie:].mean()),
+        restos=restos if restos.any() else None,
     )
+
+
+def restos_de_la_vieja(
+    diferencia: np.ndarray,
+    nueva: np.ndarray,
+    vieja: np.ndarray,
+    lado: int,
+    *,
+    persona: np.ndarray | None = None,
+    generada: np.ndarray | None = None,
+) -> np.ndarray:
+    """La prenda vieja que el modelo dejó tal cual y el analizador llama prenda nueva.
+
+    Medido el 20/11/2026 en las pruebas guardadas. En la 31 (un vestido sobre
+    una camiseta blanca) el modelo dejó la manga de la camiseta en el hombro,
+    y el analizador la etiquetó «vestido»: entraba en el resultado por ser
+    prenda nueva. En la 36 (una camisa estampada sobre una camiseta ancha
+    gris) dejó el canto gris de la vieja por encima del hombro, y salía como
+    una franja gris pegada a la camisa.
+
+    El color de la prenda nueva no sirve para delatarlo —en la 31 el vestido
+    tiene el fondo blanco, como la camiseta—, pero hay algo que sí: un píxel
+    de prenda nueva bien puesta nunca es IGUAL al de la foto, porque la
+    prenda es otra. Donde lo es, el modelo no ha tocado la vieja. Se parte de
+    lo idéntico (`RESTO_IGUAL`) y se crece por lo que sigue casi igual
+    (`RESTO_PARECIDO`), pegado a ello.
+
+    SE AVISA, NO SE RELLENA. Se probó rellenar la manga con lo de alrededor
+    (Telea sobre la imagen generada): debajo de una manga no hay piel en
+    ninguna de las dos imágenes, y salió un borrón color carne en el hombro,
+    más visible que la manga. Con lo que hay, lo honrado es decir que quedan
+    restos y que otra variante los suele quitar (cada semilla deja otros).
+    """
+    import cv2
+
+    # Cualquier etiqueta: en la 31 el analizador llama «brazo» a casi toda la
+    # manga que quedó, y la regla de siempre la tomaba por piel destapada.
+    dudoso = vieja
+    if persona is not None and generada is not None:
+        # El color igual no basta: en la 25 un vestido azul cubre un short
+        # vaquero azul y daba un 2,5 % de «restos». Lo que delata un resto de
+        # verdad es que conserva los MISMOS pliegues que la foto: la
+        # correlación del detalle fino es 0,92 en la manga de la 31, y en
+        # torno a cero en todas las coincidencias de color (25, 32, 33, 36).
+        dudoso = dudoso & (_mismo_detalle(persona, generada) > RESTO_CORRELACION)
+    semilla = dudoso & (diferencia < RESTO_IGUAL)
+    if not semilla.any():
+        return np.zeros_like(nueva)
+    parecido = dudoso & (diferencia < RESTO_PARECIDO)
+    cuantas, etiquetas, stats, _ = cv2.connectedComponentsWithStats(parecido.astype(np.uint8), 8)
+    con_semilla = np.zeros(cuantas, dtype=bool)
+    con_semilla[np.unique(etiquetas[semilla])] = True
+    con_semilla[0] = False
+    grandes = np.zeros(cuantas, dtype=bool)
+    grandes[1:] = stats[1:, cv2.CC_STAT_AREA] >= RESTO_MINIMO * nueva.size
+    restos = (con_semilla & grandes)[etiquetas]
+    if not restos.any():
+        return restos
+    # La salvaguarda: si «sin tocar» es buena parte de la prenda vieja, no son
+    # restos, es que la nueva es del mismo color (una camiseta blanca por otra).
+    if restos.sum() > RESTOS_MAXIMO * vieja.sum():
+        return np.zeros_like(restos)
+    # Un píxel de margen: el canto de un resto es mitad resto.
+    disco = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
+    return cv2.dilate(restos.astype(np.uint8), disco).astype(bool) & vieja
+
+
+def _mismo_detalle(a: np.ndarray, b: np.ndarray) -> np.ndarray:
+    """Correlación local (de -1 a 1) del detalle fino de dos imágenes.
+
+    El detalle es la imagen menos su versión desenfocada: pliegues, costuras,
+    textura. Donde las dos imágenes tienen el mismo, es la misma tela en el
+    mismo sitio.
+    """
+    import cv2
+
+    def detalle(x: np.ndarray) -> np.ndarray:
+        gris = cv2.cvtColor(np.clip(x, 0, 255).astype(np.uint8), cv2.COLOR_RGB2GRAY).astype(np.float32)
+        return gris - cv2.GaussianBlur(gris, (0, 0), 3)
+
+    da, db = detalle(a), detalle(b)
+    suave = lambda x: cv2.GaussianBlur(x, (0, 0), 6)  # noqa: E731
+    return suave(da * db) / (np.sqrt(suave(da * da) * suave(db * db)) + 1e-3)
 
 
 def _lab(rgb: np.ndarray) -> np.ndarray:
@@ -536,6 +665,7 @@ def _fondo_de_la_foto(
     partes_generada: np.ndarray,
     vieja: np.ndarray,
     lado: int,
+    nueva: np.ndarray | None = None,
 ) -> tuple[np.ndarray, np.ndarray | None]:
     """Dónde la imagen generada enseña fondo, y el fondo de la foto que va ahí.
 
@@ -570,6 +700,14 @@ def _fondo_de_la_foto(
 
     al_fondo = np.linalg.norm(generada - del_modelo, axis=2)
     es_fondo = fuera_en_la_generada & (al_fondo < COLOR_DE_FONDO)
+    if nueva is not None:
+        # Donde estaba la prenda vieja y la imagen generada, fuera de la
+        # figura, no pone ni prenda nueva ni piel, lo que pone es fondo, sea
+        # del color que sea: el modelo lo reinventa (sillas, mesas) y no se
+        # parece al fondo de alrededor. Exigirle el color dejaba pasar esos
+        # trozos junto a la manga (pruebas 33, 34 y 36, Ep11-Hu18).
+        piel_g = np.isin(partes_generada, list(PIEL))
+        es_fondo |= fuera_en_la_generada & vieja & ~nueva & ~piel_g
 
     # Y más parecido al fondo que a la piel de al lado: un hombro claro contra
     # una pared clara queda a menos de `COLOR_DE_FONDO` de la pared, y si el
@@ -577,6 +715,15 @@ def _fondo_de_la_foto(
     piel = cv2.erode(np.isin(partes_generada, list(PIEL)).astype(np.uint8), disco).astype(bool)
     if piel.mean() >= PIEL_MINIMA:
         es_fondo &= al_fondo < np.linalg.norm(generada - _extender(generada, piel), axis=2)
+
+    # Islas sueltas que no pasaron por fondo, rodeadas de fondo: trozos del
+    # fondo que el modelo reinventa (una silla, un reflejo) con otro color que
+    # el de alrededor. Salían como motas claras junto a la manga en las
+    # pruebas 33, 34 y 36. Solo lo pequeño: un tirante está unido a la prenda.
+    cuantas, etiquetas, stats, _ = cv2.connectedComponentsWithStats((~es_fondo).astype(np.uint8), 8)
+    pequenas = np.zeros(cuantas, dtype=bool)
+    pequenas[1:] = stats[1:, cv2.CC_STAT_AREA] < ISLA_EN_EL_FONDO * es_fondo.size
+    es_fondo = es_fondo | (pequenas[etiquetas] & fuera_en_la_generada)
 
     # El último píxel de la prenda, hacia el fondo, es mitad prenda y mitad
     # fondo DEL MODELO: también se cambia, o queda un filo claro.

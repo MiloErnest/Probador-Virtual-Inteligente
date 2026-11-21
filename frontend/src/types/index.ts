@@ -147,6 +147,8 @@ export interface GarmentUpload {
   /** Si la silueta se aparta del dibujo, qué hacer. Nulo si se parece. */
   similarity_warning: string | null
   tokens_used: number | null
+  /** Qué tipo de prenda parece por su forma; nulo si no está claro (Ep11-Hu19). */
+  shape_category: GarmentCategory | null
 
   created_at: string
   updated_at: string
@@ -189,6 +191,9 @@ export interface Trial {
   tokens_used: number | null
   duration_ms: number | null
   notice: string | null
+  /** La elegida (Ep9-Hu7) y su nota (Ep9-Hu8). */
+  is_favorite: boolean
+  notes: string | null
 
   created_at: string
   updated_at: string
@@ -216,6 +221,8 @@ export interface PersonPhoto {
   image_url: string | null
   width: number
   height: number
+  /** Cuándo se autorizó su tratamiento (Ep5-Hu8). */
+  consent_at: string | null
   created_at: string
   updated_at: string
 }
@@ -242,6 +249,10 @@ export interface TryOn {
   duration_ms: number | null
   /** Qué parte de la foto viene del modelo. El resto es la foto original. */
   edited_fraction: number | null
+  /** Lo que el modelo cambió fuera de la prenda y se deshizo: un dato (Ep11-Hu21). */
+  discarded_fraction: number | null
+  /** La zona que viene del modelo, en gris (Ep11-Hu25). */
+  zone_image_url: string | null
 
   created_at: string
   updated_at: string

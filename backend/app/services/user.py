@@ -10,6 +10,7 @@ from app.core.security import (
     create_email_verification_token,
     decode_email_verification_token,
     hash_password,
+    verify_password,
 )
 from app.models.user import User
 from app.repositories.user import UserRepository
@@ -23,8 +24,29 @@ from app.services.exceptions import (
 
 
 class UserService:
-    def __init__(self, repository: UserRepository) -> None:
+    def __init__(self, repository: UserRepository, storage=None) -> None:
         self.repository = repository
+        self.storage = storage
+
+    def delete_account(self, user: User, password: str) -> int:
+        """Borra la cuenta y TODO lo que subió (Ep4-Hu4). Devuelve cuántos archivos.
+
+        La Ley 1581 de 2012 reconoce el derecho a pedir la supresión de los
+        datos; aquí hay fotos de personas. Se pide la contraseña: con la
+        cookie de una sesión abierta y olvidada, cualquiera podría borrarlo
+        todo de un clic.
+        """
+        if not verify_password(password, user.password_hash):
+            raise ValidationError("La contraseña no es correcta.")
+        claves = self.repository.delete_everything(user)
+        borrados = 0
+        for clave in claves:
+            try:
+                self.storage.delete(clave)
+                borrados += 1
+            except FileNotFoundError:
+                pass
+        return borrados
 
     def register(self, data: UserCreate) -> User:
         email = data.email.strip().lower()

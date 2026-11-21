@@ -4,12 +4,13 @@ Es el corazón del producto: aquí es donde una prenda y una tela se convierten
 en una imagen que ayuda a decidir una compra.
 """
 
-from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, status
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, Response, status
 
 from app.api.deps import CurrentUserDep, TrialRunnerDep, TrialServiceDep
 from app.schemas.common import MessageResponse
-from app.schemas.fabric_trial import TrialCreate, TrialRead
+from app.schemas.fabric_trial import TrialCreate, TrialRead, TrialUpdate
 from app.services.exceptions import EmailNotVerifiedError, NotFoundError, ValidationError
+from app.utils.descarga import cabecera_de_descarga, nombre_de_archivo
 
 router = APIRouter(prefix="/trials", tags=["pruebas de tela"])
 
@@ -21,12 +22,46 @@ def list_trials(
     garment_upload_id: int | None = Query(
         None, description="Solo las de una prenda: es la comparación lado a lado"
     ),
+    favorites: bool = Query(False, description="Solo las elegidas (Ep9-Hu7)"),
     limit: int = Query(60, ge=1, le=120),
     offset: int = Query(0, ge=0),
 ) -> list[TrialRead]:
     return service.list(
-        current_user.id, garment_upload_id=garment_upload_id, limit=limit, offset=offset
+        current_user.id,
+        garment_upload_id=garment_upload_id,
+        only_favorites=favorites,
+        limit=limit,
+        offset=offset,
     )
+
+
+@router.get(
+    "/sheet",
+    summary="Lámina de comparación (PNG) para enviar",
+    response_class=Response,
+    responses={200: {"content": {"image/png": {}}}},
+    description=(
+        "Hasta 6 pruebas propias y terminadas en una sola imagen, lado a lado y "
+        "con el nombre de su tela (Ep9-Hu9). `ids` separados por comas."
+    ),
+)
+def trials_sheet(
+    service: TrialServiceDep,
+    current_user: CurrentUserDep,
+    ids: str = Query(..., description="Pruebas, separadas por comas: 12,15,18"),
+) -> Response:
+    try:
+        numeros = [int(v) for v in ids.split(",") if v.strip()]
+    except ValueError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "`ids` son números separados por comas.") from exc
+    try:
+        png = service.lamina(numeros, current_user.id)
+    except NotFoundError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc)) from exc
+    except ValidationError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
+    nombre = nombre_de_archivo("comparacion", fecha=None, extension=".png")
+    return Response(png, media_type="image/png", headers={"Content-Disposition": cabecera_de_descarga(nombre)})
 
 
 @router.get("/{trial_id}", response_model=TrialRead, summary="Una prueba")
@@ -101,6 +136,32 @@ def repeat_trial(
 
     background.add_task(runner, prueba.id)
     return prueba
+
+
+@router.patch("/{trial_id}", response_model=TrialRead, summary="Elegir o anotar una prueba")
+def update_trial(
+    trial_id: int, data: TrialUpdate, service: TrialServiceDep, current_user: CurrentUserDep
+) -> TrialRead:
+    try:
+        return service.update(trial_id, current_user.id, data)
+    except NotFoundError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc)) from exc
+
+
+@router.get(
+    "/{trial_id}/download",
+    summary="Descargar la imagen de una prueba",
+    response_class=Response,
+    responses={200: {"content": {"image/jpeg": {}}}},
+)
+def download_trial(trial_id: int, service: TrialServiceDep, current_user: CurrentUserDep) -> Response:
+    try:
+        datos, nombre = service.descarga(trial_id, current_user.id)
+    except NotFoundError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc)) from exc
+    except ValidationError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
+    return Response(datos, media_type="image/jpeg", headers={"Content-Disposition": cabecera_de_descarga(nombre)})
 
 
 @router.delete(

@@ -4,7 +4,7 @@ Todo exige token y todo va filtrado por el usuario del token: son fotos de
 personas. Un recurso ajeno responde 404, nunca 403.
 """
 
-from fastapi import APIRouter, BackgroundTasks, File, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, Query, Response, UploadFile, status
 
 from app.api.deps import (
     CurrentUserDep,
@@ -36,18 +36,24 @@ def list_photos(service: PersonPhotoServiceDep, current_user: CurrentUserDep) ->
     summary="Subir una foto de una persona",
     description=(
         "Se guarda enderezada, a 2048 px como máximo y **sin metadatos**: la "
-        "ubicación y el modelo del teléfono no llegan al servidor."
+        "ubicación y el modelo del teléfono no llegan al servidor.\n\n"
+        "Exige `consent=true`: la autorización expresa del tratamiento de la foto "
+        "(Ley 1581 de 2012). Se guarda cuándo se dio."
     ),
 )
 async def create_photo(
     service: PersonPhotoServiceDep,
     current_user: CurrentUserDep,
     file: UploadFile = File(..., description="JPEG, PNG o WebP"),
+    consent: bool = Form(False, description="Autorizo el tratamiento de esta foto"),
 ) -> PersonPhotoRead:
     contenido = await file.read()
     try:
         return service.create(
-            user_id=current_user.id, content=contenido, max_bytes=settings.max_upload_bytes
+            user_id=current_user.id,
+            content=contenido,
+            max_bytes=settings.max_upload_bytes,
+            consent=consent,
         )
     except ValidationError as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
@@ -130,3 +136,21 @@ def delete_try_on(
     except NotFoundError as exc:
         raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc)) from exc
     return MessageResponse(message="Prueba borrada.")
+
+
+@router.get(
+    "/{try_on_id}/download",
+    summary="Descargar el resultado de una prueba",
+    response_class=Response,
+    responses={200: {"content": {"image/jpeg": {}}}},
+)
+def download_try_on(try_on_id: int, service: TryOnServiceDep, current_user: CurrentUserDep) -> Response:
+    from app.utils.descarga import cabecera_de_descarga
+
+    try:
+        datos, nombre = service.descarga(try_on_id, current_user.id)
+    except NotFoundError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc)) from exc
+    except ValidationError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
+    return Response(datos, media_type="image/jpeg", headers={"Content-Disposition": cabecera_de_descarga(nombre)})

@@ -45,8 +45,8 @@ bearer_scheme = HTTPBearer(auto_error=False, description="Token devuelto por /ap
 CredentialsDep = Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)]
 
 
-def get_user_service(session: SessionDep) -> UserService:
-    return UserService(UserRepository(session))
+def get_user_service(session: SessionDep, storage: StorageDep) -> UserService:
+    return UserService(UserRepository(session), storage)
 
 
 def get_correo() -> Correo:

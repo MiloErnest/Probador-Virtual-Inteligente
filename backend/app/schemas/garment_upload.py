@@ -2,9 +2,10 @@
 
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.models.garment_upload import GarmentKind, GarmentStatus
+from app.models.try_on import GarmentCategory
 
 
 class GarmentUploadRead(BaseModel):
@@ -35,6 +36,10 @@ class GarmentUploadRead(BaseModel):
     #: que el usuario pruebe diez telas sobre una máscara rota.
     mask_warning: str | None = None
 
+    #: Qué tipo de prenda parece por su forma: «top», «bottom» o «full», o
+    #: nulo si no está claro. El probador la propone (Ep11-Hu19).
+    shape_category: GarmentCategory | None = None
+
     # --- Solo en un boceto ---
     error_message: str | None = None
     #: Coincidencia de la silueta de la prenda con la del dibujo, de 0 a 1.
@@ -45,3 +50,9 @@ class GarmentUploadRead(BaseModel):
 
     created_at: datetime
     updated_at: datetime
+
+
+class GarmentUploadUpdate(BaseModel):
+    """Lo que se puede cambiar de una prenda: su nombre (Ep7-Hu5)."""
+
+    name: str = Field(min_length=1, max_length=160)

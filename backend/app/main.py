@@ -61,9 +61,9 @@ app = FastAPI(
     title=settings.PROJECT_NAME,
     version=settings.VERSION,
     description=(
-        "API del Probador Virtual. Sirve el catálogo de prendas, las cuentas "
-        "de usuario y las imágenes. El probador en sí corre entero en el "
-        "navegador: ninguna imagen de la persona llega hasta aquí."
+        "API del Probador Virtual de Telas: el catálogo de telas, las telas de "
+        "cada taller, las prendas y los bocetos, las pruebas de tela, el probador "
+        "sobre la foto de una persona, las cuentas y las imágenes."
     ),
     lifespan=lifespan,
     docs_url="/docs",
@@ -77,6 +77,29 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+#: Cabeceras de seguridad en TODAS las respuestas, también las imágenes de
+#: /media (Ep5-Hu9). Con el túnel https del 14/11/2026 la aplicación puede
+#: quedar a la vista de Internet:
+#: - nosniff: el navegador no «adivina» que una imagen subida es HTML o script;
+#: - DENY: ninguna web ajena puede meter la API en un marco para engañar clics;
+#: - Referrer-Policy: la dirección completa no viaja a otros sitios;
+#: - Permissions-Policy: la API no necesita cámara, micrófono ni ubicación.
+CABECERAS_DE_SEGURIDAD = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+}
+
+
+@app.middleware("http")
+async def cabeceras_de_seguridad(request, call_next):
+    respuesta = await call_next(request)
+    for nombre, valor in CABECERAS_DE_SEGURIDAD.items():
+        respuesta.headers.setdefault(nombre, valor)
+    return respuesta
+
 
 # Sirve las imágenes subidas en /media/<clave>.
 # Aceptable en desarrollo y en un despliegue de un solo servidor. En

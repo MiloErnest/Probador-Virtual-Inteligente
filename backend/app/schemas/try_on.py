@@ -16,6 +16,8 @@ class PersonPhotoRead(BaseModel):
     image_url: str | None = None
     width: int
     height: int
+    #: Cuándo se autorizó su tratamiento (Ep5-Hu8). Nulo en las anteriores al 20/11/2026.
+    consent_at: datetime | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -63,6 +65,11 @@ class TryOnRead(BaseModel):
     duration_ms: int | None
     #: Qué parte de la foto viene del modelo. El resto es la foto original.
     edited_fraction: float | None = None
+    #: Qué parte de la foto había cambiado el modelo fuera de la prenda y se
+    #: deshizo. Un dato, no un aviso: pasa siempre (Ep11-Hu21).
+    discarded_fraction: float | None = None
+    #: La zona que viene del modelo, en gris, al tamaño de la foto (Ep11-Hu25).
+    zone_image_url: str | None = None
 
     created_at: datetime
     updated_at: datetime

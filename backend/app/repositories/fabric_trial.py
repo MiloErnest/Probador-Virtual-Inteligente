@@ -27,10 +27,13 @@ class FabricTrialRepository:
         user_id: int,
         *,
         garment_upload_id: int | None = None,
+        only_favorites: bool = False,
         limit: int = 60,
         offset: int = 0,
     ) -> list[FabricTrial]:
         stmt = select(FabricTrial).where(FabricTrial.user_id == user_id)
+        if only_favorites:
+            stmt = stmt.where(FabricTrial.is_favorite.is_(True))
         if garment_upload_id is not None:
             # Filtrar por prenda es lo que sostiene la comparación lado a lado:
             # todas las pruebas de un mismo diseño, juntas.

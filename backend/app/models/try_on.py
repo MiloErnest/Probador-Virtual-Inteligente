@@ -101,6 +101,13 @@ class TryOn(Base, TimestampMixin):
     raw_box: Mapped[str | None] = mapped_column(String(64), default=None)
     #: Con qué se llamó al modelo: pasos, modo y semilla.
     model_params: Mapped[str | None] = mapped_column(String(128), default=None)
+    #: Qué parte de la foto había cambiado el modelo FUERA de la prenda, y se
+    #: deshizo. Hasta el 20/11/2026 iba como aviso; pasa en todas las pruebas
+    #: (el modelo regenera el fondo), así que es un dato (Ep11-Hu21).
+    discarded_fraction: Mapped[float | None] = mapped_column(Float, default=None)
+    #: La zona que se tomó del modelo, en gris (blanco = del modelo), al tamaño
+    #: de la foto. Para enseñarla sobre el resultado (Ep11-Hu25).
+    zone_key: Mapped[str | None] = mapped_column(String(512), default=None)
 
     def __repr__(self) -> str:
         return f"<TryOn id={self.id} status={self.status.value} category={self.category.value}>"

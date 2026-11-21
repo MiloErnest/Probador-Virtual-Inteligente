@@ -23,6 +23,7 @@ el usuario borra la que no le convenza. Es lo mismo que hace el probador.
 """
 
 import io
+import logging
 from pathlib import PurePosixPath
 
 from PIL import Image
@@ -38,6 +39,8 @@ from app.services.user import exigir_correo_verificado
 from app.services.storage import FOLDER_MASKS, FOLDER_UPLOADS, Storage
 from app.textil import ErrorDeMotor, boceto_ia, segmentar_prenda
 
+
+log = logging.getLogger(__name__)
 
 class GarmentUploadService:
     def __init__(
@@ -102,6 +105,7 @@ class GarmentUploadService:
             mask_key=self._guardar_mascara(recorte.mascara),
             mask_coverage=recorte.cobertura,
             mask_suspect=recorte.dudoso,
+            shape_category=_forma(recorte.mascara),
             width=imagen.width,
             height=imagen.height,
         )
@@ -174,9 +178,9 @@ class GarmentUploadService:
             upload.status = GarmentStatus.FAILED
             upload.error_message = str(exc)
         except Exception as exc:  # noqa: BLE001
-            # Cualquier otra cosa es un fallo nuestro. Se guarda el tipo para
-            # poder buscarlo en los registros, pero no la traza entera: acaba
-            # en la pantalla del usuario.
+            # Cualquier otra cosa es un fallo nuestro. Al usuario, el tipo; al
+            # registro, la traza entera (Ep12-Hu8): no acaba en su pantalla.
+            log.exception("Fallo inesperado al generar la prenda del boceto %s", upload.id)
             upload.status = GarmentStatus.FAILED
             upload.error_message = f"Error inesperado al generar la prenda ({type(exc).__name__})."
         else:
@@ -193,6 +197,7 @@ class GarmentUploadService:
             upload.mask_key = self._guardar_mascara(resultado.recorte.mascara)
             upload.mask_coverage = resultado.recorte.cobertura
             upload.mask_suspect = resultado.recorte.dudoso
+            upload.shape_category = _forma(resultado.recorte.mascara)
             upload.width, upload.height = resultado.imagen.size
             upload.similarity = round(resultado.parecido, 4)
             upload.provider = resultado.proveedor
@@ -204,6 +209,18 @@ class GarmentUploadService:
                 self.storage.delete(mascara_vieja)
 
         self.repository.save(upload)
+
+    def rename(self, upload_id: int, user_id: int, name: str) -> GarmentUploadRead:
+        """Cambia el nombre de una prenda propia (Ep7-Hu5). Ajena: 404."""
+        upload = self.repository.get_for_user(upload_id, user_id)
+        if upload is None:
+            raise NotFoundError(f"No existe la prenda {upload_id}.")
+        limpio = " ".join(name.split())
+        if not limpio:
+            raise ValidationError("El nombre no puede quedar vacío.")
+        upload.name = limpio[:160]
+        self.repository.save(upload)
+        return self.to_read(upload)
 
     # --- Traducción y reglas auxiliares ---
 
@@ -225,6 +242,7 @@ class GarmentUploadService:
             similarity=upload.similarity,
             similarity_warning=self._aviso_de_parecido(upload),
             tokens_used=upload.tokens_used,
+            shape_category=upload.shape_category,
             created_at=upload.created_at,
             updated_at=upload.updated_at,
         )
@@ -301,3 +319,11 @@ class GarmentUploadService:
             # recorriendo identificadores se podrían contar los diseños ajenos.
             raise NotFoundError(f"No existe la prenda {upload_id}.")
         return upload
+
+
+def _forma(mascara) -> str | None:
+    """La categoría que propone la forma del recorte, para el probador (Ep11-Hu19)."""
+    from app.probador.forma import categoria_por_forma
+
+    categoria = categoria_por_forma(mascara)
+    return categoria.value if categoria else None

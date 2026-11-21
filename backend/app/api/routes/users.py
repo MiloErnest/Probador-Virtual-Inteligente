@@ -10,12 +10,14 @@ justificara. Volverá el día que haya un panel que realmente lo necesite, y
 entonces con el control de acceso que corresponda.
 """
 
-from fastapi import APIRouter, BackgroundTasks, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Response, status
+from pydantic import BaseModel, Field
 
-from app.api.deps import CorreoDep, CurrentUserDep, UserServiceDep
+from app.api.deps import COOKIE_DE_SESION, CorreoDep, CurrentUserDep, UserServiceDep
+from app.core.config import settings
 from app.services.correo import enviar_verificacion
 from app.schemas.user import UserCreate, UserRead
-from app.services.exceptions import ConflictError
+from app.services.exceptions import ConflictError, ValidationError
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -69,3 +71,33 @@ def get_user(user_id: int, current_user: CurrentUserDep) -> UserRead:
     if user_id != current_user.id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, f"No existe el usuario {user_id}.")
     return UserRead.model_validate(current_user)
+
+
+class AccountDelete(BaseModel):
+    password: str = Field(min_length=1, max_length=128)
+
+
+@router.post(
+    "/me/delete",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Borrar mi cuenta y todo lo que subí",
+    description=(
+        "Pide la contraseña. Borra fotos, prendas, bocetos, telas propias y "
+        "pruebas, con sus archivos, y la cuenta. No se puede deshacer (Ep4-Hu4)."
+    ),
+)
+def delete_me(data: AccountDelete, current_user: CurrentUserDep, service: UserServiceDep) -> Response:
+    # POST y no DELETE con cuerpo: algunos proxies descartan el cuerpo de un DELETE.
+    try:
+        service.delete_account(current_user, data.password)
+    except ValidationError as exc:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, str(exc)) from exc
+    respuesta = Response(status_code=status.HTTP_204_NO_CONTENT)
+    respuesta.delete_cookie(
+        COOKIE_DE_SESION,
+        path=settings.API_PREFIX,
+        httponly=True,
+        samesite="lax",
+        secure=settings.ENVIRONMENT == "production",
+    )
+    return respuesta

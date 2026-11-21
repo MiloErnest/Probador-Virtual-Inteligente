@@ -35,7 +35,9 @@ import { useApi } from '@/hooks/useApi'
 import {
   createTrial,
   deleteTrial,
+  downloadUrls,
   repeatTrial,
+  updateTrial,
   fetchFabricsToTry,
   fetchGarmentUpload,
   fetchTrials,
@@ -149,6 +151,17 @@ export default function TrialPage() {
     }
   }
 
+  // Ep9-Hu7 y Hu8: elegir y anotar. La respuesta del servidor sustituye a la
+  // prueba: lo que se ve es lo que quedó guardado.
+  async function actualizar(trialId: number, cambios: { isFavorite?: boolean; notes?: string }) {
+    try {
+      const nueva = await updateTrial(trialId, cambios)
+      setPruebas((actuales) => actuales.map((p) => (p.id === nueva.id ? nueva : p)))
+    } catch (causa) {
+      setFallo(causa instanceof Error ? causa.message : 'No se pudo guardar.')
+    }
+  }
+
   async function borrar(trialId: number) {
     try {
       await deleteTrial(trialId)
@@ -181,6 +194,17 @@ export default function TrialPage() {
   }, [pruebas])
 
   const telasVisibles = useMemo(() => (telas ?? []).filter((t) => t.texture_url && t.active), [telas])
+
+  const [soloElegidas, setSoloElegidas] = useState(false)
+  const elegidas = pruebas.filter((p) => p.is_favorite).length
+  const pruebasVisibles = soloElegidas ? pruebas.filter((p) => p.is_favorite) : pruebas
+  // Ep9-Hu9: la lámina lleva lo que se está comparando, las elegidas primero,
+  // seis como mucho (dos filas de tres).
+  const paraLaLamina = [...pruebasVisibles]
+    .filter((p) => p.status === 'completed')
+    .sort((a, b) => Number(b.is_favorite) - Number(a.is_favorite))
+    .slice(0, 6)
+    .map((p) => p.id)
 
   if (loading) return <LoadingBlock label="Cargando la prenda…" />
 
@@ -298,9 +322,31 @@ export default function TrialPage() {
       )}
 
       <section id="comparar" className="scroll-mt-24 space-y-4">
-        <div className="flex items-baseline justify-between gap-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
           <h2 className="rotulo">Comparar</h2>
-          {enMarcha && <span className="text-xs text-ink-60">Generando…</span>}
+          <div className="flex flex-wrap items-baseline gap-x-5 gap-y-2 text-xs">
+            {enMarcha && <span className="text-ink-60">Generando…</span>}
+            {elegidas > 0 && (
+              <button
+                type="button"
+                aria-pressed={soloElegidas}
+                onClick={() => setSoloElegidas((v) => !v)}
+                className="text-ink underline underline-offset-4"
+              >
+                {soloElegidas ? 'Ver todas' : `Solo las elegidas (${elegidas})`}
+              </button>
+            )}
+            {paraLaLamina.length > 0 && (
+              <a
+                href={downloadUrls.sheet(paraLaLamina)}
+                download
+                title="Una imagen con estas telas lado a lado y su nombre, para enviarla"
+                className="btn-ghost"
+              >
+                Descargar lámina ({paraLaLamina.length})
+              </a>
+            )}
+          </div>
         </div>
 
         {pruebas.length === 0 ? (
@@ -344,7 +390,7 @@ export default function TrialPage() {
             </figure>
             )}
 
-            {pruebas.map((prueba) => (
+            {pruebasVisibles.map((prueba) => (
               <ResultadoDePrueba
                 key={prueba.id}
                 prueba={prueba}
@@ -352,6 +398,7 @@ export default function TrialPage() {
                 masReciente={masRecientes.has(prueba.id)}
                 onRepetir={repetir}
                 onBorrar={borrar}
+                onActualizar={actualizar}
               />
             ))}
           </div>
@@ -367,14 +414,18 @@ function ResultadoDePrueba({
   masReciente,
   onRepetir,
   onBorrar,
+  onActualizar,
 }: {
   prueba: Trial
   tela: Fabric | undefined
   masReciente: boolean
   onRepetir: (id: number) => void
   onBorrar: (id: number) => void
+  onActualizar: (id: number, cambios: { isFavorite?: boolean; notes?: string }) => void
 }) {
   const enCurso = prueba.status === 'pending' || prueba.status === 'processing'
+  const [nota, setNota] = useState(prueba.notes ?? '')
+  const [editandoNota, setEditandoNota] = useState(false)
 
   return (
     <figure className="space-y-2">
@@ -389,6 +440,9 @@ function ResultadoDePrueba({
 
         {masReciente && (
           <span className="pill absolute left-2 top-2 bg-paper/90 backdrop-blur">Más reciente</span>
+        )}
+        {prueba.is_favorite && (
+          <span className="pill absolute right-2 top-2 border-ink bg-ink text-paper">★ Elegida</span>
         )}
 
         {enCurso && (
@@ -439,7 +493,84 @@ function ResultadoDePrueba({
           <p className="text-[11px] leading-relaxed text-ink-80">{prueba.notice}</p>
         )}
 
-        <div className="flex gap-3">
+        {/* Ep9-Hu8: la nota, para no depender de la memoria. */}
+        {editandoNota ? (
+          <form
+            className="space-y-1"
+            onSubmit={(e) => {
+              e.preventDefault()
+              onActualizar(prueba.id, { notes: nota })
+              setEditandoNota(false)
+            }}
+          >
+            <textarea
+              value={nota}
+              onChange={(e) => setNota(e.target.value)}
+              maxLength={500}
+              rows={3}
+              autoFocus
+              aria-label={`Nota de la prueba con ${tela?.name ?? 'esta tela'}`}
+              placeholder="Para quién es, qué le pareció…"
+              className="w-full rounded border border-ink-20 bg-paper p-2 text-[12px] leading-relaxed focus:border-ink focus:outline-none"
+            />
+            <div className="flex items-center gap-3 text-[11px]">
+              <button type="submit" className="text-ink underline underline-offset-4">
+                Guardar nota
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setNota(prueba.notes ?? '')
+                  setEditandoNota(false)
+                }}
+                className="text-ink-60 underline underline-offset-4"
+              >
+                Cancelar
+              </button>
+              <span className="ml-auto text-ink-40">{nota.length}/500</span>
+            </div>
+          </form>
+        ) : (
+          prueba.notes && (
+            <p className="whitespace-pre-line border-l border-ink-20 pl-2 text-[11px] leading-relaxed text-ink-80">
+              {prueba.notes}
+            </p>
+          )
+        )}
+
+        <div className="flex flex-wrap gap-x-3 gap-y-1">
+          {/* Ep9-Hu7: elegirla entre las que se comparan. */}
+          {prueba.status === 'completed' && (
+            <button
+              type="button"
+              aria-pressed={prueba.is_favorite}
+              onClick={() => onActualizar(prueba.id, { isFavorite: !prueba.is_favorite })}
+              className="text-[11px] text-ink underline underline-offset-4"
+            >
+              {prueba.is_favorite ? '★ Quitar de elegidas' : '☆ Elegir'}
+            </button>
+          )}
+          {!editandoNota && (
+            <button
+              type="button"
+              onClick={() => setEditandoNota(true)}
+              className="text-[11px] text-ink underline underline-offset-4"
+            >
+              {prueba.notes ? 'Editar nota' : 'Anotar'}
+            </button>
+          )}
+          {prueba.status === 'completed' && (
+            <a
+              href={downloadUrls.trial(prueba.id)}
+              download
+              className="text-[11px] text-ink underline underline-offset-4"
+            >
+              Descargar
+            </a>
+          )}
+        </div>
+
+        <div className="flex flex-wrap gap-x-3 gap-y-1">
           {/* A la persona va ESTA imagen, la que se está viendo: el probador
               recorta la prenda de ella en vez de volver a generarla. */}
           {prueba.status === 'completed' && (

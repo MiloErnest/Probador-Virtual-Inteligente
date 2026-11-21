@@ -1,5 +1,6 @@
 /** Llamadas a la API agrupadas por recurso. */
 
+import { API_BASE_URL, API_PREFIX } from '@/config'
 import { api } from '@/services/apiClient'
 import type {
   Fabric,
@@ -29,6 +30,8 @@ export function fetchFabrics(
     pattern?: FabricPattern
     /** Solo las que tienen mosaico y por tanto se pueden probar. */
     onlyProbable?: boolean
+    /** Texto que buscar en nombre, referencia, composición y color (Ep6-Hu13). */
+    q?: string
     signal?: AbortSignal
   } = {},
 ) {
@@ -36,6 +39,7 @@ export function fetchFabrics(
     params: {
       pattern: options.pattern,
       only_probable: options.onlyProbable ? true : undefined,
+      q: options.q?.trim() || undefined,
     },
     signal: options.signal,
   })
@@ -151,6 +155,11 @@ export function createGarmentVariant(id: number, signal?: AbortSignal) {
   return api.post<GarmentUpload>(`/garment-uploads/${id}/variants`, undefined, { signal })
 }
 
+/** Cambia el nombre de una prenda (Ep7-Hu5). */
+export function renameGarmentUpload(id: number, name: string, signal?: AbortSignal) {
+  return api.patch<GarmentUpload>(`/garment-uploads/${id}`, { name }, { signal })
+}
+
 export function deleteGarmentUpload(id: number, signal?: AbortSignal) {
   return api.delete<{ message: string }>(`/garment-uploads/${id}`, { signal })
 }
@@ -158,10 +167,13 @@ export function deleteGarmentUpload(id: number, signal?: AbortSignal) {
 // --- Pruebas de tela --------------------------------------------------------
 
 export function fetchTrials(
-  options: { garmentUploadId?: number; signal?: AbortSignal } = {},
+  options: { garmentUploadId?: number; favorites?: boolean; signal?: AbortSignal } = {},
 ) {
   return api.get<Trial[]>('/trials', {
-    params: { garment_upload_id: options.garmentUploadId },
+    params: {
+      garment_upload_id: options.garmentUploadId,
+      favorites: options.favorites ? true : undefined,
+    },
     signal: options.signal,
   })
 }
@@ -202,6 +214,29 @@ export function repeatTrial(id: number, signal?: AbortSignal) {
   return api.post<Trial>(`/trials/${id}/repeat`, undefined, { signal })
 }
 
+/** Elegir (Ep9-Hu7) o anotar (Ep9-Hu8) una prueba. Lo que no se manda no cambia. */
+export function updateTrial(
+  id: number,
+  changes: { isFavorite?: boolean; notes?: string },
+  signal?: AbortSignal,
+) {
+  return api.patch<Trial>(
+    `/trials/${id}`,
+    { is_favorite: changes.isFavorite, notes: changes.notes },
+    { signal },
+  )
+}
+
+/**
+ * Direcciones de descarga. Son GET con la cookie de sesión: un enlace normal
+ * basta, y el servidor manda el nombre del archivo (Ep11-Hu23, Ep9-Hu9).
+ */
+export const downloadUrls = {
+  trial: (id: number) => `${API_BASE_URL}${API_PREFIX}/trials/${id}/download`,
+  tryOn: (id: number) => `${API_BASE_URL}${API_PREFIX}/try-ons/${id}/download`,
+  sheet: (ids: number[]) => `${API_BASE_URL}${API_PREFIX}/trials/sheet?ids=${ids.join(',')}`,
+}
+
 export function deleteTrial(id: number, signal?: AbortSignal) {
   return api.delete<{ message: string }>(`/trials/${id}`, { signal })
 }
@@ -212,9 +247,17 @@ export function fetchPersonPhotos(signal?: AbortSignal) {
   return api.get<PersonPhoto[]>('/person-photos', { signal })
 }
 
-/** Se guarda enderezada y sin metadatos: ni la ubicación ni el teléfono. */
-export function uploadPersonPhoto(file: File, signal?: AbortSignal) {
-  return api.postForm<PersonPhoto>('/person-photos', { file }, {}, { signal })
+/**
+ * Se guarda enderezada y sin metadatos: ni la ubicación ni el teléfono. Exige
+ * la autorización expresa de su tratamiento (Ep5-Hu8, Ley 1581 de 2012).
+ */
+export function uploadPersonPhoto(file: File, consent: boolean, signal?: AbortSignal) {
+  return api.postForm<PersonPhoto>(
+    '/person-photos',
+    { file },
+    { consent: consent ? 'true' : 'false' },
+    { signal },
+  )
 }
 
 /** Borra la foto y todas las pruebas hechas con ella. */
@@ -278,6 +321,11 @@ export function resendVerification() {
 /** Borra la cookie de sesión. La borra el servidor: un script no puede. */
 export function logout() {
   return api.post<void>('/auth/logout', undefined)
+}
+
+/** Borra la cuenta y todo lo que subió (Ep4-Hu4). Pide la contraseña. */
+export function deleteAccount(password: string) {
+  return api.post<void>('/users/me/delete', { password })
 }
 
 /** Quién soy, según la cookie de sesión. Restaura la sesión al cargar. */

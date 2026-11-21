@@ -20,6 +20,7 @@ alto precisamente por eso.
 import enum
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     Enum as SAEnum,
     ForeignKey,
@@ -27,6 +28,7 @@ from sqlalchemy import (
     String,
     Text,
 )
+from sqlalchemy import false
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, TimestampMixin
@@ -117,6 +119,13 @@ class FabricTrial(Base, TimestampMixin):
     #: Milisegundos que tardó el motor. Sirve para justificar por qué el camino
     #: determinista es el principal: es del orden de cien veces más rápido.
     duration_ms: Mapped[int | None] = mapped_column(Integer, default=None)
+
+    #: La prueba que el usuario ha elegido entre las que compara (Ep9-Hu7).
+    is_favorite: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=false(), nullable=False
+    )
+    #: Una nota suya: para quién es, qué le pareció (Ep9-Hu8).
+    notes: Mapped[str | None] = mapped_column(String(500), default=None)
 
     def __repr__(self) -> str:
         return f"<FabricTrial id={self.id} status={self.status.value} method={self.method.value}>"

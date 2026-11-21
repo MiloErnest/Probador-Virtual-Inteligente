@@ -17,7 +17,11 @@ es el contrato que la interfaz ya sabe manejar.
 from __future__ import annotations
 
 import io
+import logging
 import time
+from datetime import datetime, timezone
+
+import numpy as np
 
 from PIL import Image, ImageOps
 
@@ -36,6 +40,8 @@ from app.services.images import validate_image
 from app.services.storage import FOLDER_PEOPLE, FOLDER_TRY_ONS, Storage
 from app.textil import ErrorDeMotor
 
+log = logging.getLogger(__name__)
+
 
 class PersonPhotoService:
     def __init__(
@@ -48,7 +54,17 @@ class PersonPhotoService:
     def list(self, user_id: int) -> list[PersonPhotoRead]:
         return [self.to_read(f) for f in self.repository.list_for_user(user_id)]
 
-    def create(self, *, user_id: int, content: bytes, max_bytes: int) -> PersonPhotoRead:
+    def create(
+        self, *, user_id: int, content: bytes, max_bytes: int, consent: bool = False
+    ) -> PersonPhotoRead:
+        # Ep5-Hu8. La Ley 1581 de 2012 pide que la autorización para tratar
+        # un dato personal sea previa, expresa e informada. Se comprueba ANTES
+        # de abrir la imagen: sin autorización, la foto no se toca.
+        if not consent:
+            raise ValidationError(
+                "Para subir la foto tienes que autorizar su tratamiento: se guarda en "
+                "este servidor y se envía a Hugging Face para vestirte."
+            )
         validate_image(content, max_bytes=max_bytes)
         try:
             imagen = Image.open(io.BytesIO(content))
@@ -75,6 +91,7 @@ class PersonPhotoService:
             image_key=self.storage.save(buffer.getvalue(), folder=FOLDER_PEOPLE, extension=".jpg"),
             width=imagen.width,
             height=imagen.height,
+            consent_at=datetime.now(timezone.utc),
         )
         return self.to_read(foto)
 
@@ -90,7 +107,12 @@ class PersonPhotoService:
             raise NotFoundError(f"No existe la foto {photo_id}.")
         claves = [foto.image_key]
         for prueba in self.try_ons.list_for_photo(foto.id):
-            claves += [prueba.output_image_key, prueba.garment_image_key, prueba.raw_output_key]
+            claves += [
+                prueba.output_image_key,
+                prueba.garment_image_key,
+                prueba.raw_output_key,
+                prueba.zone_key,
+            ]
         self.repository.delete(foto)
         for clave in claves:
             if clave:
@@ -103,6 +125,7 @@ class PersonPhotoService:
             image_url=self.storage.public_url(foto.image_key),
             width=foto.width,
             height=foto.height,
+            consent_at=foto.consent_at,
             created_at=foto.created_at,
             updated_at=foto.updated_at,
         )
@@ -172,9 +195,37 @@ class TryOnService:
             )
         )
 
+    def descarga(self, try_on_id: int, user_id: int) -> tuple[bytes, str]:
+        """El resultado y un nombre que diga qué es (Ep11-Hu23). Ajena: 404."""
+        from app.utils.descarga import nombre_de_archivo
+
+        prueba = self._get_or_fail(try_on_id, user_id)
+        if prueba.status is not TrialStatus.COMPLETED or not prueba.output_image_key:
+            raise ValidationError("Esta prueba todavía no tiene imagen.")
+        prenda = tela = None
+        if prueba.fabric_trial_id is not None:
+            de_tela = self.trials.get_by_id(prueba.fabric_trial_id)
+            if de_tela is not None:
+                prenda = self.uploads.get_by_id(de_tela.garment_upload_id)
+                from app.repositories.fabric import FabricRepository
+
+                fabrica = FabricRepository(self.trials.session).get_by_id(de_tela.fabric_id)
+                tela = fabrica.name if fabrica else None
+        elif prueba.garment_upload_id is not None:
+            prenda = self.uploads.get_by_id(prueba.garment_upload_id)
+        nombre = nombre_de_archivo(
+            "probador", prenda.name if prenda else None, tela, fecha=prueba.created_at, extension=".jpg"
+        )
+        return self.storage.read(prueba.output_image_key), nombre
+
     def delete(self, try_on_id: int, user_id: int) -> None:
         prueba = self._get_or_fail(try_on_id, user_id)
-        claves = [prueba.output_image_key, prueba.garment_image_key, prueba.raw_output_key]
+        claves = [
+            prueba.output_image_key,
+            prueba.garment_image_key,
+            prueba.raw_output_key,
+            prueba.zone_key,
+        ]
         self.repository.delete(prueba)
         for clave in claves:
             if clave:
@@ -214,6 +265,9 @@ class TryOnService:
             prueba.status = TrialStatus.FAILED
             prueba.error_message = str(exc)
         except Exception as exc:  # noqa: BLE001
+            # Ep12-Hu8: al usuario, una frase; al registro, la traza entera.
+            # Antes solo quedaba el tipo del error y no había con qué buscarlo.
+            log.exception("Fallo inesperado en la prueba sobre persona %s", prueba.id)
             prueba.status = TrialStatus.FAILED
             prueba.error_message = f"Error inesperado del probador ({type(exc).__name__})."
         else:
@@ -225,7 +279,9 @@ class TryOnService:
             )
             prueba.provider = vestida.proveedor
             prueba.edited_fraction = round(vestida.editado, 4)
+            prueba.discarded_fraction = round(vestida.descartado, 4)
             prueba.notice = vestida.aviso or None
+            prueba.zone_key = guardar_zona(self.storage, vestida, persona.size)
             # Lo que devolvió el modelo, tal cual: con esto y la caja se puede
             # repetir la composición sin volver a gastar cuota.
             if vestida.cruda is not None and vestida.caja is not None:
@@ -288,6 +344,8 @@ class TryOnService:
             provider=prueba.provider,
             duration_ms=prueba.duration_ms,
             edited_fraction=prueba.edited_fraction,
+            discarded_fraction=prueba.discarded_fraction,
+            zone_image_url=self.storage.public_url(prueba.zone_key),
             created_at=prueba.created_at,
             updated_at=prueba.updated_at,
         )
@@ -297,3 +355,21 @@ class TryOnService:
         if prueba is None:
             raise NotFoundError(f"No existe la prueba {try_on_id}.")
         return prueba
+
+
+def guardar_zona(storage: Storage, vestida, tamano: tuple[int, int]) -> str | None:
+    """La zona que se tomó del modelo, al tamaño de la foto, como PNG en gris (Ep11-Hu25).
+
+    Blanco es lo que viene del modelo; negro, la foto original. Se guarda una
+    vez: enseñarla no exige recalcular nada.
+    """
+    if vestida.alfa is None or vestida.caja is None:
+        return None
+    lienzo = np.zeros((tamano[1], tamano[0]), dtype=np.uint8)
+    x0, y0, x1, y1 = vestida.caja
+    alfa = np.clip(vestida.alfa * 255.0 + 0.5, 0, 255).astype(np.uint8)
+    alfa = alfa[: y1 - y0, : x1 - x0]
+    lienzo[y0 : y0 + alfa.shape[0], x0 : x0 + alfa.shape[1]] = alfa
+    buffer = io.BytesIO()
+    Image.fromarray(lienzo, mode="L").save(buffer, format="PNG", optimize=True)
+    return storage.save(buffer.getvalue(), folder=FOLDER_TRY_ONS, extension=".png")

@@ -28,6 +28,7 @@ import {
   createTryOn,
   deletePersonPhoto,
   deleteTryOn,
+  downloadUrls,
   fetchFabricsToTry,
   fetchGarmentUploads,
   fetchPersonPhotos,
@@ -102,16 +103,29 @@ export default function ProbadorPage() {
     [pruebasTela.data],
   )
 
-  // Al elegir prenda se propone la categoría por su nombre. Es solo una
-  // propuesta: se ve y se cambia con un toque.
-  useEffect(() => {
-    if (!eleccion) return
-    const subida =
-      eleccion.tipo === 'prenda'
-        ? prendaPorId.get(eleccion.id)
-        : prendaPorId.get(conTela.find((p) => p.id === eleccion.id)?.garment_upload_id ?? -1)
-    if (subida) setCategoria(adivinarCategoria(subida.name))
+  const prendaElegida = useMemo(() => {
+    if (!eleccion) return undefined
+    return eleccion.tipo === 'prenda'
+      ? prendaPorId.get(eleccion.id)
+      : prendaPorId.get(conTela.find((p) => p.id === eleccion.id)?.garment_upload_id ?? -1)
   }, [eleccion, prendaPorId, conTela])
+
+  // Al elegir prenda se propone la categoría por su FORMA (Ep11-Hu19): el
+  // servidor la mide en el recorte. El nombre solo decide si la forma no lo
+  // tiene claro: las prendas se llaman como su archivo («d5ac79….jpg»). Es
+  // una propuesta: se ve y se cambia con un toque.
+  useEffect(() => {
+    if (prendaElegida) {
+      setCategoria(prendaElegida.shape_category ?? adivinarCategoria(prendaElegida.name))
+    }
+  }, [prendaElegida])
+
+  // Ep11-Hu20: si la categoría elegida no es la que dice la forma, se avisa
+  // ANTES de gastar una prueba de la cuota. No bloquea.
+  const formaDistinta =
+    prendaElegida?.shape_category && prendaElegida.shape_category !== categoria
+      ? prendaElegida.shape_category
+      : null
 
   const enMarcha = probadas.some((p) => p.status === 'pending' || p.status === 'processing')
 
@@ -292,7 +306,28 @@ export default function ProbadorPage() {
         <p className="text-xs text-ink-60">
           Decide qué ropa de tu foto se cambia: una camisa no toca el pantalón; un vestido
           sustituye las dos.
+          {prendaElegida?.shape_category && !formaDistinta && (
+            <> Propuesta por la forma de la prenda.</>
+          )}
         </p>
+        {formaDistinta && (
+          <div role="alert" className="max-w-2xl border-l-2 border-ink pl-4 text-sm leading-relaxed">
+            <p className="font-medium">
+              Por su forma, esta prenda parece «{CATEGORY_LABELS[formaDistinta]}».
+            </p>
+            <p className="text-ink-80">
+              {AVISO_DE_CATEGORIA[categoria][formaDistinta]} Puedes probarla igual, pero gastará
+              una prueba de tu cuota.{' '}
+              <button
+                type="button"
+                className="underline underline-offset-4"
+                onClick={() => setCategoria(formaDistinta)}
+              >
+                Usar «{CATEGORY_LABELS[formaDistinta]}»
+              </button>
+            </p>
+          </div>
+        )}
       </section>
 
       <div className="flex flex-wrap items-center gap-4 border-t border-ink-10 pt-6">
@@ -335,7 +370,23 @@ export default function ProbadorPage() {
   )
 }
 
-/** Propone la categoría por el nombre de la prenda. Solo una propuesta. */
+/** Qué pasará si se prueba con una categoría que no es la de su forma (Ep11-Hu20). */
+const AVISO_DE_CATEGORIA: Record<GarmentCategory, Partial<Record<GarmentCategory, string>>> = {
+  top: {
+    full: 'Probada como parte de arriba, el modelo solo ve tu torso: el vestido saldrá cortado a la altura de una blusa.',
+    bottom: 'Probada como parte de arriba, el modelo la pondrá en tu torso.',
+  },
+  bottom: {
+    top: 'Probada como parte de abajo, el modelo la pondrá en tus piernas.',
+    full: 'Probada como parte de abajo, el vestido sustituirá solo tu pantalón o tu falda, y tu camiseta se quedará.',
+  },
+  full: {
+    top: 'Probada como vestido, se cambiará también tu pantalón o tu falda, y el modelo puede alargarla.',
+    bottom: 'Probada como vestido, se cambiará también tu camiseta.',
+  },
+}
+
+/** Propone la categoría por el nombre de la prenda, si la forma no lo dice. */
 function adivinarCategoria(nombre: string): GarmentCategory {
   const texto = nombre.toLowerCase()
   if (/vestido|mono\b|enterizo|jumpsuit|dress/.test(texto)) return 'full'
@@ -364,12 +415,15 @@ function ElegirFoto({
 }) {
   const entrada = useRef<HTMLInputElement | null>(null)
   const [subiendo, setSubiendo] = useState(false)
+  // Ep5-Hu8: la autorización es previa y expresa, y se pide cada vez.
+  const [autorizo, setAutorizo] = useState(false)
 
   async function subir(archivo: File | undefined) {
     if (!archivo) return
     setSubiendo(true)
     try {
-      onSubida(await uploadPersonPhoto(archivo))
+      onSubida(await uploadPersonPhoto(archivo, autorizo))
+      setAutorizo(false)
     } catch (causa) {
       onFallo(causa instanceof Error ? causa.message : 'No se pudo subir la foto.')
     } finally {
@@ -388,11 +442,12 @@ function ElegirFoto({
           <button
             type="button"
             onClick={() => entrada.current?.click()}
-            disabled={subiendo}
-            className="flex aspect-[3/4] w-full flex-col items-center justify-center gap-1 rounded border border-dashed border-ink-20 text-center text-xs text-ink-60 transition hover:border-ink hover:text-ink disabled:opacity-50"
+            disabled={subiendo || !autorizo}
+            title={autorizo ? undefined : 'Primero marca la autorización de abajo'}
+            className="flex aspect-[3/4] w-full flex-col items-center justify-center gap-1 rounded border border-dashed border-ink-20 text-center text-xs text-ink-60 transition hover:border-ink hover:text-ink disabled:opacity-40"
           >
             <span className="text-2xl leading-none">+</span>
-            {subiendo ? 'Subiendo…' : 'Subir una foto'}
+            {subiendo ? 'Subiendo…' : autorizo ? 'Subir una foto' : 'Autoriza abajo para subir'}
           </button>
           <input
             ref={entrada}
@@ -431,9 +486,22 @@ function ElegirFoto({
           </li>
         ))}
       </ul>
+      <label className="flex max-w-2xl items-start gap-3 text-xs leading-relaxed text-ink-80">
+        <input
+          type="checkbox"
+          checked={autorizo}
+          onChange={(e) => setAutorizo(e.target.checked)}
+          className="mt-0.5 h-4 w-4 shrink-0 accent-black"
+        />
+        <span>
+          <strong className="font-medium">Autorizo el tratamiento de mi foto</strong> para
+          probarme prendas: se guarda en este servidor sin metadatos, se envía a Hugging Face
+          (FASHN VTON) solo para vestirme, y la puedo borrar cuando quiera con el botón «Borrar»,
+          que borra también sus pruebas. Ley 1581 de 2012.
+        </span>
+      </label>
       <p className="text-xs leading-relaxed text-ink-60">
         De cuerpo entero o de medio cuerpo, con la ropa que te quieras cambiar a la vista.
-        Borrar una foto borra también las pruebas hechas con ella.
       </p>
     </div>
   )
@@ -627,6 +695,9 @@ function ResultadoDePrueba({
   const repetible =
     !enCurso && (probada.fabric_trial_id !== null || probada.garment_upload_id !== null)
 
+  const [verZona, setVerZona] = useState(false)
+  const terminada = probada.status === 'completed' && probada.output_image_url
+
   return (
     <li className="grid gap-4 border-b border-ink-10 pb-8 sm:grid-cols-[1fr_1fr_140px]">
       <figure className="space-y-2">
@@ -640,8 +711,16 @@ function ResultadoDePrueba({
 
       <figure className="space-y-2">
         <div className="relative aspect-[3/4] overflow-hidden rounded border border-ink bg-bone">
-          {probada.output_image_url && (
-            <img src={probada.output_image_url} alt="Con la prenda puesta" className="h-full w-full object-contain" />
+          {terminada && probada.person_image_url ? (
+            <Comparador
+              antes={probada.person_image_url}
+              despues={probada.output_image_url!}
+              zona={verZona ? probada.zone_image_url : null}
+            />
+          ) : (
+            probada.output_image_url && (
+              <img src={probada.output_image_url} alt="Con la prenda puesta" className="h-full w-full object-contain" />
+            )
           )}
           {enCurso && (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-paper/70 backdrop-blur-sm">
@@ -658,7 +737,21 @@ function ResultadoDePrueba({
             </div>
           )}
         </div>
-        <figcaption className="text-xs font-medium">Con la prenda puesta</figcaption>
+        <figcaption className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
+          <span className="font-medium">
+            Con la prenda puesta{terminada ? ' · desliza para comparar' : ''}
+          </span>
+          {terminada && probada.zone_image_url && (
+            <button
+              type="button"
+              aria-pressed={verZona}
+              onClick={() => setVerZona((v) => !v)}
+              className="text-ink-60 underline underline-offset-4 hover:text-ink"
+            >
+              {verZona ? 'Ocultar lo que tomó el modelo' : 'Ver lo que tomó el modelo'}
+            </button>
+          )}
+        </figcaption>
       </figure>
 
       <div className="space-y-3">
@@ -674,6 +767,12 @@ function ResultadoDePrueba({
           {probada.edited_fraction !== null && (
             <p>Del modelo: {(probada.edited_fraction * 100).toFixed(0)}% de la foto. El resto es tu foto.</p>
           )}
+          {probada.discarded_fraction !== null && probada.discarded_fraction >= 0.01 && (
+            <p>
+              Deshecho: el modelo cambió un {(probada.discarded_fraction * 100).toFixed(0)}% fuera de la
+              prenda (fondo, manos); ahí está tu foto original.
+            </p>
+          )}
         </div>
         {probada.notice && <p className="break-words text-[11px] leading-relaxed text-ink-80">{probada.notice}</p>}
         {repetible && (
@@ -683,6 +782,15 @@ function ResultadoDePrueba({
           </p>
         )}
         <div className="flex flex-wrap gap-3">
+          {terminada && (
+            <a
+              href={downloadUrls.tryOn(probada.id)}
+              download
+              className="text-[11px] text-ink underline underline-offset-4"
+            >
+              Descargar
+            </a>
+          )}
           {repetible && (
             <button
               type="button"
@@ -702,5 +810,75 @@ function ResultadoDePrueba({
         </div>
       </div>
     </li>
+  )
+}
+
+/**
+ * La foto y el resultado, uno encima del otro, con una línea que se desliza
+ * (Ep11-Hu22). Los dos tienen el mismo tamaño en píxeles —el resultado ES la
+ * foto con la prenda—, así que con `object-contain` en la misma caja quedan
+ * alineados. Es un `input range`: ratón, dedo y teclado (flechas) sin código
+ * propio para cada uno.
+ *
+ * `zona` (Ep11-Hu25): lo que viene del modelo, rayado encima. Se usa la zona
+ * como MÁSCARA de un rayado en tinta: forma, no color, como el resto de la
+ * interfaz.
+ */
+function Comparador({ antes, despues, zona }: { antes: string; despues: string; zona: string | null }) {
+  const [corte, setCorte] = useState(50)
+  const mascara = zona
+    ? {
+        WebkitMaskImage: `url(${zona})`,
+        maskImage: `url(${zona})`,
+        WebkitMaskSize: 'contain',
+        maskSize: 'contain',
+        WebkitMaskRepeat: 'no-repeat',
+        maskRepeat: 'no-repeat',
+        WebkitMaskPosition: 'center',
+        maskPosition: 'center',
+        maskMode: 'luminance' as const,
+      }
+    : undefined
+  return (
+    <div className="absolute inset-0 select-none">
+      <img src={despues} alt="Con la prenda puesta" className="absolute inset-0 h-full w-full object-contain" />
+      <img
+        src={antes}
+        alt="Tu foto, para comparar"
+        className="absolute inset-0 h-full w-full object-contain"
+        style={{ clipPath: `inset(0 ${100 - corte}% 0 0)` }}
+      />
+      {zona && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            ...mascara,
+            backgroundImage:
+              'repeating-linear-gradient(45deg, rgba(0,0,0,0.75) 0 3px, rgba(255,255,255,0.35) 3px 7px)',
+          }}
+        />
+      )}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 w-px bg-paper shadow-[0_0_0_1px_rgba(0,0,0,0.6)]"
+        style={{ left: `${corte}%` }}
+      />
+      <span className="pointer-events-none absolute left-2 top-2 rounded-sm bg-paper/85 px-1.5 py-0.5 text-[10px]">
+        Tu foto
+      </span>
+      <span className="pointer-events-none absolute right-2 top-2 rounded-sm bg-paper/85 px-1.5 py-0.5 text-[10px]">
+        Con la prenda
+      </span>
+      <input
+        type="range"
+        min={0}
+        max={100}
+        value={corte}
+        onChange={(e) => setCorte(Number(e.target.value))}
+        aria-label="Comparar tu foto con el resultado"
+        className="absolute inset-0 h-full w-full cursor-ew-resize opacity-0"
+      />
+    </div>
   )
 }

@@ -44,5 +44,19 @@ class TrialRead(BaseModel):
     #: la prenda no tenía sombras y la tela ha salido plana.
     notice: str | None = None
 
+    #: La que el usuario ha elegido (Ep9-Hu7) y su nota (Ep9-Hu8).
+    is_favorite: bool = False
+    notes: str | None = None
+
     created_at: datetime
     updated_at: datetime
+
+
+class TrialUpdate(BaseModel):
+    """Lo que el usuario puede cambiar de una prueba: elegirla y anotarla.
+
+    Los dos son opcionales: lo que no viene no se toca. Una nota vacía la borra.
+    """
+
+    is_favorite: bool | None = None
+    notes: str | None = Field(default=None, max_length=500)

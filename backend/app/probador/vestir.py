@@ -76,8 +76,11 @@ PERSONA_MINIMA = 0.02
 #: resultado.
 PRENDA_MINIMA = 0.01
 
-#: A partir de esta fracción de la foto cambiada fuera de la prenda, se avisa.
-DESCARTE_A_AVISAR = 0.01
+#: A partir de esta fracción de la FOTO con restos de la prenda vieja, se
+#: avisa. La detección ya es estricta (mismo color Y mismos pliegues que la
+#: foto): la manga que quedó en la prueba 31 es un 0,12 % de la foto, y en las
+#: otras seis pruebas guardadas no se detecta nada.
+RESTOS_A_AVISAR = 0.0005
 
 #: A partir de esta fracción del cuadro con ropa que no es de la prenda, se
 #: avisa de que conviene pedir otra variante.
@@ -105,6 +108,10 @@ class PersonaVestida:
     caja: tuple[int, int, int, int] | None = None
     #: Con qué se llamó al modelo, si el modelo lo dice.
     parametros: str | None = None
+    #: La zona de la composición y, al tamaño de la caja, cuánto de cada
+    #: píxel viene del modelo (de 0 a 1). Para enseñarla y para medir.
+    zona: Zona | None = None
+    alfa: np.ndarray | None = None
 
 
 @dataclass(frozen=True)
@@ -210,10 +217,12 @@ def recomponer(
         proveedor=proveedor,
         editado=float(compuesta.alfa.sum()) / total,
         descartado=descartado,
-        aviso=_aviso(descartado, zona.inventado, cortada),
+        aviso=_aviso(zona.inventado, cortada, zona.restos_fraccion * parte),
         cruda=generada,
         caja=caja,
         parametros=parametros,
+        zona=zona,
+        alfa=compuesta.alfa,
     )
 
 
@@ -262,7 +271,16 @@ def componer(
     return Composicion(imagen=imagen, alfa=alfa, zona=zona)
 
 
-def _aviso(descartado: float, inventado: float = 0.0, cortada: bool = False) -> str | None:
+def _aviso(inventado: float = 0.0, cortada: bool = False, restos: float = 0.0) -> str | None:
+    """Solo lo que pide hacer algo (Ep11-Hu21).
+
+    Hasta el 20/11/2026 también avisaba de que el modelo había cambiado parte
+    de la foto fuera de la prenda y se había deshecho. Pasa en TODAS las
+    pruebas —en las siete guardadas, entre un 6 y un 24 %—, porque el modelo
+    regenera el fondo entero: un aviso que sale siempre enseña a no leerlos, y
+    tapaba los que sí importan. Ahora es un dato de la prueba
+    (`discarded_fraction`), no un aviso.
+    """
     avisos = []
     if inventado >= INVENTADO_A_AVISAR:
         avisos.append(
@@ -270,17 +288,17 @@ def _aviso(descartado: float, inventado: float = 0.0, cortada: bool = False) -> 
             "otras mangas). Donde tapaban tu piel se han quitado; si aún se nota, "
             "pide otra variante."
         )
+    if restos >= RESTOS_A_AVISAR:
+        avisos.append(
+            "El modelo ha dejado sin cambiar un trozo de la ropa que llevas (por ejemplo, "
+            "una manga bajo un vestido sin mangas). No se puede inventar lo que hay "
+            "debajo: pide otra variante, que suele quitarlo."
+        )
     if cortada:
         avisos.append(
             "La prenda llega hasta el borde de lo que se le enseñó al modelo, así que "
             "puede ser más larga de lo que se ve. Pruébala como «Vestido o mono», que "
             "encuadra el cuerpo entero."
-        )
-    if descartado >= DESCARTE_A_AVISAR:
-        avisos.append(
-            f"El modelo también había cambiado un {descartado:.0%} de tu foto fuera de "
-            "la prenda (fondo, cara, manos u otra ropa). Se ha deshecho: ahí ves tu foto "
-            "original."
         )
     return " ".join(avisos) or None
 

@@ -66,6 +66,7 @@ class FabricRepository:
         pattern: FabricPattern | None = None,
         only_active: bool = True,
         only_probable: bool = False,
+        search: str | None = None,
         limit: int = 60,
         offset: int = 0,
     ) -> list[Fabric]:
@@ -80,8 +81,19 @@ class FabricRepository:
             # esto para no ofrecer telas que van a fallar al elegirlas.
             stmt = stmt.where(Fabric.texture_key.is_not(None))
 
-        stmt = stmt.order_by(Fabric.name.asc(), Fabric.id.asc()).limit(limit).offset(offset)
-        return list(self.session.execute(stmt).scalars())
+        stmt = stmt.order_by(Fabric.name.asc(), Fabric.id.asc())
+        if search:
+            # Sin tildes ni mayúsculas (Ep6-Hu13). SQLite y PostgreSQL no lo
+            # hacen igual —PostgreSQL necesitaría la extensión `unaccent`—, así
+            # que se filtra aquí. El catálogo de una tienda son decenas de
+            # telas, no millones.
+            palabras = _sin_tildes(search).split()
+            telas = [
+                t for t in self.session.execute(stmt).scalars()
+                if all(p in _texto_de_busqueda(t) for p in palabras)
+            ]
+            return telas[offset : offset + limit]
+        return list(self.session.execute(stmt.limit(limit).offset(offset)).scalars())
 
     def list_for_owner(self, owner_id: int, *, include_retired: bool = False) -> list[Fabric]:
         """Las telas de un taller, las más nuevas primero.
@@ -118,3 +130,15 @@ class FabricRepository:
     def delete(self, fabric: Fabric) -> None:
         self.session.delete(fabric)
         self.session.commit()
+
+
+def _sin_tildes(texto: str) -> str:
+    import unicodedata
+
+    return unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode("ascii").lower()
+
+
+def _texto_de_busqueda(tela: Fabric) -> str:
+    return _sin_tildes(" ".join(
+        v for v in (tela.name, tela.reference, tela.composition, tela.color_name, tela.description) if v
+    ))

@@ -30,6 +30,9 @@ def list_fabrics(
         False,
         description="Solo las que tienen mosaico y por tanto se pueden probar",
     ),
+    q: str | None = Query(
+        None, max_length=80, description="Busca en nombre, referencia, composición y color"
+    ),
     limit: int = Query(60, ge=1, le=120),
     offset: int = Query(0, ge=0),
 ) -> list[FabricRead]:
@@ -37,6 +40,7 @@ def list_fabrics(
         pattern=pattern,
         include_inactive=include_inactive,
         only_probable=only_probable,
+        search=q,
         limit=limit,
         offset=offset,
     )

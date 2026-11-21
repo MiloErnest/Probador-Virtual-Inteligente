@@ -10,7 +10,7 @@ from app.api.deps import CurrentUserDep, GarmentUploadServiceDep, SketchRunnerDe
 from app.core.config import settings
 from app.models.garment_upload import GarmentKind, GarmentStatus
 from app.schemas.common import MessageResponse
-from app.schemas.garment_upload import GarmentUploadRead
+from app.schemas.garment_upload import GarmentUploadRead, GarmentUploadUpdate
 from app.services.exceptions import EmailNotVerifiedError, NotFoundError, ValidationError
 
 router = APIRouter(prefix="/garment-uploads", tags=["prendas del usuario"])
@@ -113,6 +113,22 @@ def create_variant(
 
     background.add_task(runner, prenda.id)
     return prenda
+
+
+@router.patch("/{upload_id}", response_model=GarmentUploadRead, summary="Renombrar una prenda mía")
+def rename_upload(
+    upload_id: int,
+    data: GarmentUploadUpdate,
+    service: GarmentUploadServiceDep,
+    current_user: CurrentUserDep,
+) -> GarmentUploadRead:
+    # Ep7-Hu5: las prendas se llaman como su archivo al subirlas.
+    try:
+        return service.rename(upload_id, current_user.id, data.name)
+    except NotFoundError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc)) from exc
+    except ValidationError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
 
 
 @router.delete(

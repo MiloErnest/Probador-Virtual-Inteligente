@@ -18,7 +18,12 @@ import { Link } from 'react-router-dom'
 
 import { EmptyBlock, ErrorBlock, LoadingBlock, Notice } from '@/components/StateBlocks'
 import { useApi } from '@/hooks/useApi'
-import { deleteGarmentUpload, fetchGarmentUploads, uploadGarment } from '@/services/endpoints'
+import {
+  deleteGarmentUpload,
+  fetchGarmentUploads,
+  renameGarmentUpload,
+  uploadGarment,
+} from '@/services/endpoints'
 import { GARMENT_KIND_LABELS, type GarmentUpload } from '@/types'
 
 export default function TallerPage() {
@@ -50,6 +55,15 @@ export default function TallerPage() {
       setFallo(causa instanceof Error ? causa.message : 'No se pudo subir la prenda.')
     } finally {
       setSubiendo(false)
+    }
+  }
+
+  async function renombrar(id: number, nombre: string) {
+    try {
+      await renameGarmentUpload(id, nombre)
+      reload()
+    } catch (causa) {
+      setFallo(causa instanceof Error ? causa.message : 'No se pudo cambiar el nombre.')
     }
   }
 
@@ -150,7 +164,7 @@ export default function TallerPage() {
           {!loading && !error && prendas.length > 0 && (
             <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
               {prendas.map((prenda) => (
-                <TarjetaDePrenda key={prenda.id} prenda={prenda} onBorrar={borrar} />
+                <TarjetaDePrenda key={prenda.id} prenda={prenda} onBorrar={borrar} onRenombrar={renombrar} />
               ))}
             </ul>
           )}
@@ -163,10 +177,14 @@ export default function TallerPage() {
 function TarjetaDePrenda({
   prenda,
   onBorrar,
+  onRenombrar,
 }: {
   prenda: GarmentUpload
   onBorrar: (id: number) => void
+  onRenombrar: (id: number, nombre: string) => void
 }) {
+  const [editando, setEditando] = useState(false)
+  const [nombre, setNombre] = useState(prenda.name)
   return (
     <li className="group">
       <Link to={`/taller/${prenda.id}`} className="block">
@@ -186,7 +204,52 @@ function TarjetaDePrenda({
       </Link>
 
       <div className="px-1 pt-3">
-        <h3 className="truncate text-sm font-medium">{prenda.name}</h3>
+        {editando ? (
+          <form
+            className="flex items-center gap-2"
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (!nombre.trim()) return
+              onRenombrar(prenda.id, nombre)
+              setEditando(false)
+            }}
+          >
+            <input
+              value={nombre}
+              onChange={(e) => setNombre(e.target.value)}
+              maxLength={160}
+              required
+              autoFocus
+              aria-label="Nombre de la prenda"
+              className="campo py-1 text-sm"
+            />
+            <button type="submit" className="text-xs text-ink underline underline-offset-4">
+              Guardar
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setNombre(prenda.name)
+                setEditando(false)
+              }}
+              className="text-xs text-ink-60 underline underline-offset-4"
+            >
+              Cancelar
+            </button>
+          </form>
+        ) : (
+          <h3 className="flex items-baseline gap-2 text-sm font-medium">
+            <span className="truncate" title={prenda.name}>{prenda.name}</span>
+            {/* Ep7-Hu5: las prendas se llaman como su archivo al subirlas. */}
+            <button
+              type="button"
+              onClick={() => setEditando(true)}
+              className="shrink-0 text-[11px] font-normal text-ink-60 underline underline-offset-4 hover:text-ink"
+            >
+              Renombrar
+            </button>
+          </h3>
+        )}
         <div className="mt-2 flex items-center gap-3">
           <Link to={`/taller/${prenda.id}`} className="text-xs text-ink underline underline-offset-4">
             Probar telas

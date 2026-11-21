@@ -125,13 +125,14 @@ Base `vfit`, rol de aplicación `vfit` / `vfit_dev_password`. Son las mismas
 credenciales que `docker-compose.yml`, a propósito.
 
 Ejecutar pruebas: `pytest` desde `backend/` con el venv activo. Usan SQLite en
-memoria — **no necesitan PostgreSQL levantado**. Son 186: las del contrato de la
+memoria — **no necesitan PostgreSQL levantado**. Son 202: las del contrato de la
 API; en `tests/test_motor.py`, las propiedades medidas del motor — cada una
 es un caso que falló de verdad antes de arreglarse—; en `tests/test_mis_telas.py`,
 una por criterio de aceptación de Ep6-Hu7 a Hu11; y en
 `tests/test_probador.py`, la garantía del probador con un modelo que inventa
 fondo, como el de verdad, y los defectos medidos el 10 y el 12/11/2026 con sus
-salidas reales.
+salidas reales; y en `tests/test_sprint11.py`, una por criterio de las 20
+historias del Sprint 11.
 
 **El arranque toca la base real, y en los tests no.** Desde el 14/11/2026 el
 `lifespan` da por fallido lo que quedó a medias (`trial_jobs.recuperar_al_arrancar`),
@@ -185,6 +186,27 @@ cuánto cambiaría cada una:
 
 ```powershell
 python -m scripts.recomponer --aplicar
+```
+
+Para medir un cambio del probador contra TODAS las pruebas guardadas, sin
+cuota y sin escribir en la base (tabla y hojas en `backend/storage/banco/`,
+que no se versiona: llevan fotos de personas):
+
+```powershell
+python -m scripts.banco_probador
+```
+
+La forma (categoría propuesta) de las prendas subidas antes del 20/11/2026:
+
+```powershell
+python -m scripts.categorizar_prendas --aplicar
+```
+
+Copia de seguridad de la base y las imágenes, fuera del repositorio y de
+OneDrive (`%USERPROFILE%\Respaldos-TRAMA`, o la carpeta que se le pase):
+
+```powershell
+python -m scripts.respaldo
 ```
 
 Y para que los mosaicos del catálogo sean fotográficos en vez de procedurales
@@ -499,6 +521,22 @@ probar con la prenda en `ready`.
     el ancho de la cintura; en una persona, unas 3,7—. El camino que queda es
     medir otro modelo (`ModeloDePrueba` ya lo permite), no ajustar este.
 
+19. **Los restos de la prenda vieja se AVISAN, no se rellenan** (20/11/2026,
+    `restos_de_la_vieja`). La manga blanca que el modelo dejó en la prueba 31
+    bajo un vestido sin mangas: rellenarla desde lo de alrededor dejó un
+    borrón color carne, porque debajo no hay piel en ninguna de las dos
+    imágenes. Se detecta por color Y por los mismos pliegues que la foto
+    (correlación del detalle fino 0,92 frente a ~0 en las coincidencias de
+    color: un vestido azul sobre un vaquero azul daba un 2,5 % de falsos
+    «restos»), y solo en la prenda que el analizador etiqueta.
+20. **Lo deshecho fuera de la prenda es un dato, no un aviso** (Ep11-Hu21):
+    pasa en todas las pruebas (6–24 %). Avisos, solo lo que pide hacer algo.
+21. **Lo que era prenda vieja, fuera de la figura generada, y no es ni prenda
+    nueva ni piel, es fondo de la foto** aunque no se parezca al de
+    alrededor: el modelo reinventa ahí sillas y mesas (pruebas 33, 34, 36).
+22. **La categoría la propone la FORMA** (`forma.py`, Ep11-Hu19), no el nombre
+    del archivo. Una falda no había con qué medirla: sale sin decidir.
+
 ---
 
 ## El motor textil — lo que hay que saber antes de tocarlo
@@ -798,6 +836,13 @@ Un camino nuevo que genere con IA tiene que llamarla. En los tests,
 cuenta, 20 por dirección, en 15 min → 429 (`app/services/limite_intentos.py`,
 en memoria). Los tests reciben un contador nuevo cada uno (`conftest.py`); si
 uno prueba muchos fallos seguidos, no contamina al siguiente.
+
+**Las fotos de persona exigen autorización expresa** (Ep5-Hu8, Ley 1581 de
+2012): `consent=true` en la subida, y se guarda `consent_at`. **Borrar la
+cuenta** (`POST /api/users/me/delete`, con la contraseña) borra filas y
+archivos en orden de hojas a raíz: la cascada de la base sola chocaba con el
+RESTRICT de `fabric_trials.fabric_id`. Una tabla nueva con archivos tiene que
+entrar en `UserRepository.delete_everything`.
 
 Tres reglas al añadir endpoints:
 

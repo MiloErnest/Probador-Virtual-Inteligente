@@ -16,7 +16,9 @@ Es la única imagen del proyecto que retrata a alguien, y eso decide dos cosas:
   alguien haya retirado su foto sería quedarse con su foto.
 """
 
-from sqlalchemy import ForeignKey, Integer, String
+from datetime import datetime
+
+from sqlalchemy import DateTime, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, TimestampMixin
@@ -33,6 +35,11 @@ class PersonPhoto(Base, TimestampMixin):
     image_key: Mapped[str] = mapped_column(String(512), nullable=False)
     width: Mapped[int] = mapped_column(Integer, nullable=False)
     height: Mapped[int] = mapped_column(Integer, nullable=False)
+    #: Cuándo autorizó el usuario el tratamiento de esta foto (Ep5-Hu8). La Ley
+    #: 1581 de 2012 pide una autorización previa, expresa e informada, y que se
+    #: pueda probar. Las fotos subidas antes del 20/11/2026 quedan sin fecha:
+    #: se subieron con un aviso, no con una autorización.
+    consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
 
     def __repr__(self) -> str:
         return f"<PersonPhoto id={self.id} {self.width}x{self.height}>"

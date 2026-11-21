@@ -13,7 +13,10 @@ obligaría al frontend a saber qué motor va a correr antes de pedirlo. Con uno
 solo, la pantalla es la misma y el motor es un detalle.
 """
 
+from __future__ import annotations
+
 import io
+import logging
 import time
 
 from PIL import Image
@@ -24,11 +27,17 @@ from app.models.garment_upload import GarmentKind, GarmentStatus
 from app.repositories.fabric import FabricRepository
 from app.repositories.fabric_trial import FabricTrialRepository
 from app.repositories.garment_upload import GarmentUploadRepository
-from app.schemas.fabric_trial import TrialCreate, TrialRead
+from app.schemas.fabric_trial import TrialCreate, TrialRead, TrialUpdate
 from app.services.exceptions import NotFoundError, ValidationError
 from app.services.user import exigir_correo_verificado
 from app.services.storage import FOLDER_TRIALS, Storage
 from app.textil import ErrorDeMotor, PeticionDeTela, motor_para
+from app.utils.descarga import nombre_de_archivo
+
+log = logging.getLogger(__name__)
+
+#: Pruebas que caben en una lámina de comparación: tres por fila, dos filas.
+LAMINA_MAXIMO = 6
 
 
 class FabricTrialService:
@@ -51,11 +60,16 @@ class FabricTrialService:
         user_id: int,
         *,
         garment_upload_id: int | None = None,
+        only_favorites: bool = False,
         limit: int = 60,
         offset: int = 0,
     ) -> list[TrialRead]:
         pruebas = self.repository.list_for_user(
-            user_id, garment_upload_id=garment_upload_id, limit=limit, offset=offset
+            user_id,
+            garment_upload_id=garment_upload_id,
+            only_favorites=only_favorites,
+            limit=limit,
+            offset=offset,
         )
         return [self.to_read(p) for p in pruebas]
 
@@ -130,6 +144,58 @@ class FabricTrialService:
             correo_verificado=False,
         )
 
+    def update(self, trial_id: int, user_id: int, data: TrialUpdate) -> TrialRead:
+        """Elegirla (Ep9-Hu7) o anotarla (Ep9-Hu8). Una prueba ajena da 404."""
+        prueba = self._get_or_fail(trial_id, user_id)
+        if data.is_favorite is not None:
+            prueba.is_favorite = data.is_favorite
+        if data.notes is not None:
+            prueba.notes = data.notes.strip() or None
+        self.repository.save(prueba)
+        return self.to_read(prueba)
+
+    def descarga(self, trial_id: int, user_id: int) -> tuple[bytes, str]:
+        """La imagen de la prueba y un nombre que diga qué es (Ep11-Hu23)."""
+        prueba = self._get_or_fail(trial_id, user_id)
+        if prueba.status is not TrialStatus.COMPLETED or not prueba.output_image_key:
+            raise ValidationError("Esta prueba todavía no tiene imagen.")
+        prenda = self.uploads.get_by_id(prueba.garment_upload_id)
+        tela = self.fabrics.get_by_id(prueba.fabric_id)
+        nombre = nombre_de_archivo(
+            "prueba",
+            prenda.name if prenda else None,
+            tela.name if tela else None,
+            fecha=prueba.created_at,
+            extension=".jpg",
+        )
+        return self.storage.read(prueba.output_image_key), nombre
+
+    def lamina(self, trial_ids: list[int], user_id: int) -> bytes:
+        """Las pruebas en una sola imagen, lado a lado y con su tela (Ep9-Hu9).
+
+        Es lo que hace una modista con la comparación: mandársela a su clienta
+        por chat. Solo pruebas propias y terminadas; una ajena da 404, como
+        siempre, para no confirmar que existe.
+        """
+        from app.services.lamina import componer_lamina
+
+        if not trial_ids:
+            raise ValidationError("Elige al menos una prueba.")
+        if len(trial_ids) > LAMINA_MAXIMO:
+            raise ValidationError(f"Una lámina admite {LAMINA_MAXIMO} pruebas como mucho.")
+        piezas = []
+        for trial_id in dict.fromkeys(trial_ids):
+            prueba = self._get_or_fail(trial_id, user_id)
+            if prueba.status is not TrialStatus.COMPLETED or not prueba.output_image_key:
+                raise ValidationError(f"La prueba {trial_id} todavía no tiene imagen.")
+            tela = self.fabrics.get_by_id(prueba.fabric_id)
+            imagen = Image.open(io.BytesIO(self.storage.read(prueba.output_image_key)))
+            imagen.load()
+            piezas.append((imagen, tela.name if tela else f"Tela {prueba.fabric_id}",
+                           tela.reference if tela else None))
+        prenda = self.uploads.get_by_id(self._get_or_fail(trial_ids[0], user_id).garment_upload_id)
+        return componer_lamina(piezas, titulo=prenda.name if prenda else None)
+
     def delete(self, trial_id: int, user_id: int) -> None:
         prueba = self._get_or_fail(trial_id, user_id)
         clave = prueba.output_image_key
@@ -159,9 +225,9 @@ class FabricTrialService:
             prueba.status = TrialStatus.FAILED
             prueba.error_message = str(exc)
         except Exception as exc:  # noqa: BLE001
-            # Cualquier otra cosa es un fallo nuestro. Se guarda el tipo para
-            # poder buscarlo en los registros, pero no la traza entera: acaba
-            # en la pantalla del usuario.
+            # Cualquier otra cosa es un fallo nuestro. Al usuario le llega el
+            # tipo; la traza entera va al registro, no a su pantalla (Ep12-Hu8).
+            log.exception("Fallo inesperado en la prueba de tela %s", prueba.id)
             prueba.status = TrialStatus.FAILED
             prueba.error_message = f"Error inesperado del motor ({type(exc).__name__})."
         else:
@@ -228,6 +294,8 @@ class FabricTrialService:
             tokens_used=prueba.tokens_used,
             duration_ms=prueba.duration_ms,
             notice=prueba.notice,
+            is_favorite=prueba.is_favorite,
+            notes=prueba.notes,
             created_at=prueba.created_at,
             updated_at=prueba.updated_at,
         )

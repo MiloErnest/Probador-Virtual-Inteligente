@@ -6,13 +6,13 @@
  * backend responde y si la base de datos está levantada.
  */
 
-import { useCallback, useState } from 'react'
+import { type FormEvent, useCallback, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 import { useAuth } from '@/auth/AuthContext'
 import { ErrorBlock, LoadingBlock, Notice } from '@/components/StateBlocks'
 import { useApi } from '@/hooks/useApi'
-import { fetchHealth, resendVerification } from '@/services/endpoints'
+import { deleteAccount, fetchHealth, resendVerification } from '@/services/endpoints'
 
 export default function ProfilePage() {
   const { user, logout } = useAuth()
@@ -40,6 +40,29 @@ export default function ProfilePage() {
   function salir() {
     logout()
     navigate('/', { replace: true })
+  }
+
+  // Ep4-Hu4: borrar la cuenta y todo lo subido. Dos pasos —abrir y confirmar
+  // con la contraseña— para que no ocurra de un clic.
+  const [borrando, setBorrando] = useState(false)
+  const [clave, setClave] = useState('')
+  const [falloAlBorrar, setFalloAlBorrar] = useState<string | null>(null)
+  const [enviando, setEnviando] = useState(false)
+
+  async function borrarCuenta(evento: FormEvent<HTMLFormElement>) {
+    evento.preventDefault()
+    setEnviando(true)
+    setFalloAlBorrar(null)
+    try {
+      await deleteAccount(clave)
+      logout()
+      navigate('/', { replace: true })
+    } catch (causa) {
+      setFalloAlBorrar(causa instanceof Error ? causa.message : 'No se pudo borrar la cuenta.')
+    } finally {
+      setEnviando(false)
+      setClave('')
+    }
   }
 
   return (
@@ -93,6 +116,56 @@ export default function ProfilePage() {
             hasta caducar.
           </p>
         </div>
+      </section>
+
+      <section>
+        <h2 className="rotulo">Borrar mi cuenta</h2>
+        <p className="mt-4 max-w-lg text-sm leading-relaxed text-ink-80">
+          Borra tu cuenta y todo lo que has subido: tus fotos, tus prendas y bocetos, tus telas y
+          todas tus pruebas, con sus imágenes. No se puede deshacer. Es tu derecho a que tus datos
+          se supriman (Ley 1581 de 2012).
+        </p>
+        {!borrando ? (
+          <button type="button" className="btn-ghost mt-4" onClick={() => setBorrando(true)}>
+            Quiero borrar mi cuenta
+          </button>
+        ) : (
+          <form onSubmit={borrarCuenta} className="mt-4 max-w-sm space-y-3 border-l-2 border-ink pl-4">
+            <label htmlFor="clave-borrar" className="block text-sm font-medium">
+              Escribe tu contraseña para confirmar
+            </label>
+            <input
+              id="clave-borrar"
+              type="password"
+              autoComplete="current-password"
+              value={clave}
+              onChange={(e) => setClave(e.target.value)}
+              required
+              className="campo"
+            />
+            {falloAlBorrar && (
+              <p role="alert" className="text-xs text-ink-80">
+                {falloAlBorrar}
+              </p>
+            )}
+            <div className="flex flex-wrap gap-3">
+              <button type="submit" className="btn-primary" disabled={enviando || !clave}>
+                {enviando ? 'Borrando…' : 'Borrar todo, para siempre'}
+              </button>
+              <button
+                type="button"
+                className="btn-ghost"
+                onClick={() => {
+                  setBorrando(false)
+                  setClave('')
+                  setFalloAlBorrar(null)
+                }}
+              >
+                Cancelar
+              </button>
+            </div>
+          </form>
+        )}
       </section>
 
       <section>

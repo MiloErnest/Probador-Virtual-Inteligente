@@ -10,7 +10,7 @@
  * y la referencia para poder pedirla.
  */
 
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { useAuth } from '@/auth/AuthContext'
@@ -26,12 +26,19 @@ const PATTERNS = Object.keys(FABRIC_PATTERN_LABELS) as FabricPattern[]
 export default function FabricsPage() {
   const [pattern, setPattern] = useState<FabricPattern | undefined>(undefined)
   const { isAuthenticated } = useAuth()
+  // Ep6-Hu13: se busca al dejar de escribir, no a cada tecla.
+  const [texto, setTexto] = useState('')
+  const [busqueda, setBusqueda] = useState('')
+  useEffect(() => {
+    const espera = window.setTimeout(() => setBusqueda(texto.trim()), 300)
+    return () => window.clearTimeout(espera)
+  }, [texto])
 
   const fetcher = useCallback(
-    (signal: AbortSignal) => fetchFabrics({ pattern, signal }),
-    [pattern],
+    (signal: AbortSignal) => fetchFabrics({ pattern, q: busqueda, signal }),
+    [pattern, busqueda],
   )
-  const { data, loading, error, reload } = useApi(fetcher, [pattern])
+  const { data, loading, error, reload } = useApi(fetcher, [pattern, busqueda])
   // `/telas#mis-telas` (el enlace «Añadir mi tela»): «Mis telas» va DEBAJO del
   // catálogo, así que se salta cuando el catálogo ya ocupa su sitio.
   useAncla(!loading && data !== null)
@@ -63,6 +70,21 @@ export default function FabricsPage() {
         </div>
       </header>
 
+      <div className="max-w-md">
+        <label htmlFor="buscar-tela" className="sr-only">
+          Buscar telas
+        </label>
+        <input
+          id="buscar-tela"
+          type="search"
+          value={texto}
+          onChange={(e) => setTexto(e.target.value)}
+          maxLength={80}
+          placeholder="Buscar: lino, algodón, azul, una referencia…"
+          className="campo"
+        />
+      </div>
+
       <div
         className="-mx-5 flex gap-2 overflow-x-auto px-5 sm:mx-0 sm:flex-wrap sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         role="group"
@@ -92,7 +114,14 @@ export default function FabricsPage() {
         />
       )}
 
-      {!loading && !error && data?.length === 0 && (
+      {!loading && !error && data?.length === 0 && (busqueda || pattern) && (
+        <EmptyBlock
+          title={busqueda ? `Ninguna tela coincide con «${busqueda}»` : 'Ninguna tela con ese dibujo'}
+          detail="Prueba con otra palabra: el nombre, la composición (lino, algodón), el color o la referencia."
+        />
+      )}
+
+      {!loading && !error && data?.length === 0 && !busqueda && !pattern && (
         <EmptyBlock
           title="Todavía no hay telas"
           detail="Ejecuta `python -m scripts.seed_telas` en la carpeta backend para cargar el catálogo de ejemplo."

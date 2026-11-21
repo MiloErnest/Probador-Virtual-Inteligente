@@ -28,6 +28,10 @@ FONDO = (215, 215, 210)
 PRENDA_NUEVA = (200, 30, 30)
 
 
+#: La autorización expresa que exige subir una foto (Ep5-Hu8).
+AUTORIZO = {"consent": "true"}
+
+
 def _foto_de_persona(ancho: int = 300, alto: int = 450) -> Image.Image:
     """Una «persona»: brazos de piel y una camisa azul, sobre un fondo liso."""
     px = np.full((alto, ancho, 3), FONDO, dtype=np.uint8)
@@ -82,7 +86,7 @@ def modelo_falso(monkeypatch):
 @pytest.fixture
 def foto(auth_client: TestClient) -> dict:
     respuesta = auth_client.post(
-        "/api/person-photos", files={"file": ("yo.jpg", _jpeg(_foto_de_persona()), "image/jpeg")}
+        "/api/person-photos", data=AUTORIZO, files={"file": ("yo.jpg", _jpeg(_foto_de_persona()), "image/jpeg")}
     )
     assert respuesta.status_code == 201, respuesta.text
     return respuesta.json()
@@ -104,6 +108,7 @@ def test_la_foto_se_endereza_y_pierde_los_metadatos(auth_client: TestClient, sto
 
     respuesta = auth_client.post(
         "/api/person-photos",
+        data=AUTORIZO,
         files={"file": ("yo.jpg", _jpeg(tumbada, exif=exif.tobytes()), "image/jpeg")},
     )
     assert respuesta.status_code == 201, respuesta.text
@@ -118,6 +123,7 @@ def test_la_foto_se_endereza_y_pierde_los_metadatos(auth_client: TestClient, sto
 def test_una_foto_enorme_se_guarda_a_tamano_razonable(auth_client: TestClient) -> None:
     respuesta = auth_client.post(
         "/api/person-photos",
+        data=AUTORIZO,
         files={"file": ("yo.png", make_image_bytes(3000, 2200), "image/png")},
     )
     assert respuesta.status_code == 201, respuesta.text
@@ -197,7 +203,9 @@ def test_la_persona_se_conserva_y_solo_cambia_la_prenda(
     assert esquina < 4, f"el fondo inventado no llega al resultado ({esquina:.1f})"
     cara = np.abs(salida[70:130, 120:180] - original[70:130, 120:180]).mean()
     assert cara < 4, "la cara es la de la foto"
-    assert "fuera de la prenda" in (prueba["notice"] or "")
+    # Lo que se deshizo es un dato, no un aviso (Ep11-Hu21): pasa en todas.
+    assert prueba["discarded_fraction"] > 0.01
+    assert prueba["notice"] is None
 
 
 def test_de_una_prueba_de_tela_se_usa_la_imagen_ya_generada(
@@ -239,6 +247,7 @@ def test_no_se_puede_usar_la_prenda_de_otro(
     ajeno = auth_headers(token)
     suya = client.post(
         "/api/person-photos",
+        data=AUTORIZO,
         files={"file": ("yo.jpg", _jpeg(_foto_de_persona()), "image/jpeg")},
         headers=ajeno,
     ).json()
@@ -513,7 +522,7 @@ def test_la_ropa_que_el_modelo_se_inventa_no_tapa_la_piel() -> None:
     assert zona.alfa[110, 120] == 1.0, "la prenda de verdad se toma"
     assert zona.alfa[150, 60] == 0.0, "la manga inventada no: ahí sigue el brazo de la foto"
     assert zona.inventado > 0.05
-    assert "otra variante" in V._aviso(0.0, zona.inventado)
+    assert "otra variante" in V._aviso(zona.inventado)
 
 
 def test_si_toda_la_prenda_sale_de_otro_color_no_se_le_quita_nada() -> None:
@@ -623,11 +632,11 @@ def test_una_prenda_de_arriba_se_encuadra_sin_las_piernas() -> None:
 
 def test_la_prenda_que_llega_al_pie_del_cuadro_se_avisa() -> None:
     """Un abrigo probado como «parte de arriba» quedaría cortado en recto."""
-    assert V._aviso(0.0) is None
-    aviso = V._aviso(0.0, cortada=True)
+    assert V._aviso() is None
+    aviso = V._aviso(cortada=True)
     assert "Vestido o mono" in aviso
-    todo = V._aviso(0.05, inventado=0.02, cortada=True)
-    assert "otra variante" in todo and "Vestido o mono" in todo and "fuera de la prenda" in todo
+    todo = V._aviso(inventado=0.02, cortada=True, restos=0.01)
+    assert "otra variante" in todo and "Vestido o mono" in todo and "sin cambiar" in todo
 
 
 def test_la_prueba_guarda_lo_que_devolvio_el_modelo(

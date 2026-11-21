@@ -3,7 +3,92 @@
 > Documento vivo. Se actualiza al cerrar cada etapa.
 
 **Etapa actual:** prueba virtual de telas, bocetos convertidos en prenda con IA, y el probador sobre la foto de una persona.
-**Última actualización:** 2026-11-14
+**Última actualización:** 2026-11-20
+
+---
+
+## Qué pasó el 2026-11-20: Sprint 11, veinte historias y el probador revisado
+
+El usuario pidió 20 historias nuevas para el sprint, con su Planning Poker y
+los comentarios de cada integrante, y «mejorar el probador» porque, aunque
+está bien, quedan errores («con vestidos largos y camisetas hay pocos, y con
+prendas extrañas»). El profesor ofreció llevarlo a trabajo de grado.
+
+**Cómo se buscaron los errores: sin gastar cuota.** Se revisaron las siete
+pruebas guardadas con su salida cruda (25, 30 a 34 y 36; las del 13/11 no se
+habían mirado). Lo que salió, medido:
+
+- **Prueba 31** (vestido floral sobre camiseta blanca): el modelo dejó la
+  manga de la camiseta en el hombro y el analizador la llamó «vestido» o
+  «brazo»; entraba en el resultado. Es la limitación #50, vista por fin.
+- **Pruebas 33, 34 y 36** (camiseta ajustada sobre una ancha): junto a la
+  manga, trozos del fondo que el modelo reinventa (sillas, una mesa) pasaban
+  al resultado como una púa oscura, porque el relleno exigía que se
+  parecieran al fondo de alrededor.
+- **Las siete** llevaban el aviso «el modelo había cambiado un 6–24 % de tu
+  foto fuera de la prenda»: sale siempre (regenera el fondo), y un aviso que
+  sale siempre enseña a no leerlos.
+- **La categoría se adivinaba por el nombre**, y las prendas se llaman como
+  su archivo: un vestido largo llamado «d5ac791dd382….jpg» se proponía como
+  «parte de arriba» (el modelo lo recorta a blusa y se gasta la prueba).
+- Un fallo inesperado del probador, de las telas o de los bocetos se guardaba
+  como «Error inesperado (TipoDeError)» y la traza se perdía.
+
+**Lo construido (las 20 historias, lotes 22 a 25 del Planning Poker):**
+
+| Historia | Qué | Dónde |
+|---|---|---|
+| Ep11-Hu17 | Restos de la prenda vieja: se detectan y se avisan | `conservar.restos_de_la_vieja` |
+| Ep11-Hu18 | Lo que era prenda vieja y el modelo no pone ni prenda ni piel, fuera de la figura, es fondo de la foto | `conservar._fondo_de_la_foto` |
+| Ep11-Hu19 | Categoría por la forma del recorte | `app/probador/forma.py`, `shape_category` |
+| Ep11-Hu20 | Aviso antes de enviar si la categoría no encaja | `ProbadorPage` |
+| Ep11-Hu21 | Lo deshecho es un dato (`discarded_fraction`), no un aviso | `vestir._aviso` |
+| Ep11-Hu22 | Deslizador foto / resultado | `Comparador` en `ProbadorPage` |
+| Ep11-Hu23 | Descargar pruebas con nombre legible | `/trials/{id}/download`, `/try-ons/{id}/download` |
+| Ep11-Hu24 | Banco del probador sin cuota | `python -m scripts.banco_probador` |
+| Ep11-Hu25 | La zona tomada del modelo, guardada y superpuesta | `zone_key`, `guardar_zona` |
+| Ep9-Hu7, Hu8 | Elegir y anotar pruebas de tela | `PATCH /trials/{id}`, `?favorites=true` |
+| Ep9-Hu9 | Lámina de comparación en PNG | `/trials/sheet?ids=`, `services/lamina.py` |
+| Ep7-Hu5 | Renombrar prendas | `PATCH /garment-uploads/{id}` |
+| Ep6-Hu13 | Buscar en el catálogo sin tildes | `/fabrics?q=` |
+| Ep4-Hu4 | Borrar la cuenta y todo lo subido | `POST /users/me/delete` |
+| Ep5-Hu8 | Autorización expresa de la foto (Ley 1581) | `consent`, `consent_at` |
+| Ep5-Hu9 | Cabeceras de seguridad | middleware en `main.py` |
+| Ep12-Hu7 | Copia de seguridad con un comando | `python -m scripts.respaldo` |
+| Ep12-Hu8 | Fallos inesperados al registro con traza | `log.exception` en los tres trabajos |
+| Ep13-Hu9 | El sprint estimado, comentado y con evidencia | fuera del repositorio |
+
+Migración `be856a9dd8de`. 202 pruebas (16 nuevas en `tests/test_sprint11.py`).
+
+**Lo que costó, y conviene no repetir:**
+
+- **Rellenar la manga que dejó el modelo NO funciona.** Se probó (Telea sobre
+  la imagen generada): debajo de esa manga no hay piel en ninguna de las dos
+  imágenes, y salió un borrón color carne más visible que la manga. Se avisa
+  y se propone otra variante; no se inventa.
+- **El color igual no basta para decir «resto».** En la 25, un vestido azul
+  sobre un short vaquero azul daba un 2,5 % de «restos». Lo que delata un
+  resto es que conserva los MISMOS pliegues que la foto: correlación del
+  detalle fino 0,92 en la manga de la 31, en torno a 0 en las coincidencias
+  de color. Y solo en la prenda que el analizador VE: la añadida por color
+  junto a ella puede ser pared (otro falso positivo en la 25).
+- **La «franja gris» del hombro en la 36 no era fondo ni resto**: el modelo
+  dibujó ahí un canto claro con sus propios pliegues. Sigue sin arreglo; es
+  dibujo del modelo.
+- **La forma separa bien, pero una falda no había con qué medirla**: la regla
+  de «arriba» exige que la prenda no se ensanche hacia abajo, y una falda
+  sale «sin decidir», no «de arriba».
+
+Medido con el banco: solo la prueba 31 lleva aviso de restos (0,12 % de la
+foto) y ninguna lleva ya el del fondo; la recomposición cambia como mucho un
+0,3 % de los píxeles de las pruebas guardadas. Las siete se recompusieron
+con `scripts.recomponer --aplicar`.
+
+**Sin verificar en el navegador con sesión**: el clasificador de permisos no
+dejó emitir un token de la cuenta de desarrollo, y en formularios no se
+escriben contraseñas. Las pantallas con sesión están cubiertas por los tests
+de la API y por `tsc`; la búsqueda del catálogo (pública) y las cabeceras sí
+se comprobaron contra el servidor real.
 
 ---
 
@@ -619,9 +704,9 @@ Dos cosas que solo se ven con un dibujo real:
 | 31 | **El retexturizado no cambia cómo CAE la tela.** Si la foto es de un vestido fluido, una lona rígida caerá como el vestido: los pliegues son los de la foto. | Medio | Es el límite de la técnica. Simular el tejido es otro problema y bastante mayor. Se dice en la portada. |
 | 32 | **Los mosaicos del catálogo son generados, no fotografías de tela real.** Son creíbles y seamless por construcción, pero no son telas de verdad. | Medio | Para el producto real, la tienda aliada fotografía sus rollos y se recorta un cuadrado limpio. Sale mejor y es gratis. |
 | 33 | ~~El volumen de un boceto es inventado.~~ **RETIRADO**: la tela ya no se pinta sobre el dibujo. | — | — |
-| 50 | **Sin borrar la prenda vieja pueden quedar restos de ella** al pasar de manga larga a corta o de holgada a ceñida: lo avisa la ficha del modelo y pasó una vez el 28/09 (a 30 pasos). No se ha vuelto a ver en las ocho pruebas del 10/11, pero ninguna era de larga a corta. | Medio | `VTO_ERASE_FIRST=true` en `backend/.env` vuelve al modo de borrar. Medirlo con una foto de manga larga. |
+| 50 | **Sin borrar la prenda vieja pueden quedar restos de ella**: medido el 20/11/2026 en la prueba 31, la manga de una camiseta blanca bajo un vestido sin mangas. **Desde el 20/11 se detecta y se avisa** (mismo color Y mismos pliegues que la foto); no se rellena, porque debajo no hay piel en ninguna imagen. | Medio | «Otra variante»; o `VTO_ERASE_FIRST=true`, que recorta las prendas más grandes que la vieja. |
 | 51 | **El encuadre por prenda solo existe para la parte de arriba.** Para la de abajo no había en el taller ninguna prenda con la que medir si el modelo trabaja bien sin ver la cabeza. Y una prenda de arriba más larga que el cuadro (un abrigo) sale cortada: se detecta y se avisa. | Bajo | Subir un pantalón o una falda y medirlo. |
-| 52 | **Donde la prenda vieja era mucho más grande que la nueva, el fondo es reconstruido**, no real: continúa las franjas de alrededor y queda borroso si el hueco es grande. Y el puño de una manga vieja que el analizador toma por brazo deja un resto de pocos píxeles. | Bajo | — |
+| 52 | **Donde la prenda vieja era mucho más grande que la nueva, el fondo es reconstruido**, no real: continúa las franjas de alrededor y queda borroso si el hueco es grande (pruebas 33, 34, 36). Desde el 20/11/2026 ya no se cuela ahí el fondo inventado por el modelo, pero el relleno de Telea sigue emborronando fondos con textura (ladrillos, monitores). | Bajo | Un modelo de relleno aprendido (LaMa, Apache 2.0) en CPU lo mejoraría; sin medir. |
 | 54 | **El modelo no reproduce prendas de forma compleja**: un vestido de noche con hombros caídos, corte sirena y cola sale como un palabra de honor en línea A a media pierna, con cualquier parámetro (medido el 12/11/2026 en cuatro configuraciones). Las camisetas y una chaqueta corta sí salen fieles. | Alto | Medir otro modelo de prueba virtual, gratuito, con el mismo vestido; `ModeloDePrueba` permite añadirlo sin tocar el resto. |
 | 55 | **El modelo dibuja a la persona más delgada.** Los brazos ya conservan su ancho, pero la prenda cae holgada sobre un torso más estrecho que el real. | Medio | Depende del modelo. |
 | 53 | **Las pruebas 22 y 24, anteriores al 10/11, no guardan la salida del modelo**: no se pueden recomponer, y se ven con los defectos de entonces. | Bajo | Repetirlas desde `/probador`. |

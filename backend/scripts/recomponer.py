@@ -14,8 +14,8 @@ No llama a Hugging Face. No gasta cuota.
 QUÉ TOCA Y QUÉ NO
 -----------------
 Sin `--aplicar` no escribe nada: dice, prueba por prueba, cuánto cambiaría el
-resultado. Con `--aplicar` sustituye la imagen del resultado, el aviso y la
-fracción editada. La foto de la persona, la prenda y la salida cruda del
+resultado. Con `--aplicar` sustituye la imagen del resultado, el aviso, la
+fracción editada, la deshecha y la zona tomada del modelo. La foto de la persona, la prenda y la salida cruda del
 modelo no se tocan nunca: son los datos de los que sale todo lo demás.
 
 Las pruebas anteriores al 10/11/2026 no tienen salida cruda y se saltan: para
@@ -40,6 +40,7 @@ from app.models.person_photo import PersonPhoto
 from app.models.try_on import TryOn
 from app.probador import recomponer
 from app.services.storage import FOLDER_TRY_ONS, get_storage
+from app.services.try_on import guardar_zona
 from app.textil import ErrorDeMotor
 
 
@@ -119,7 +120,12 @@ def main() -> int:
                 buffer.getvalue(), folder=FOLDER_TRY_ONS, extension=".jpg"
             )
             prueba.edited_fraction = round(vestida.editado, 4)
+            prueba.discarded_fraction = round(vestida.descartado, 4)
             prueba.notice = vestida.aviso or None
+            zona_vieja = prueba.zone_key
+            prueba.zone_key = guardar_zona(almacen, vestida, persona.size)
+            if zona_vieja:
+                almacen.delete(zona_vieja)
             sesion.add(prueba)
             cambiadas += 1
 

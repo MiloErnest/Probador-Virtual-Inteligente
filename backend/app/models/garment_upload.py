@@ -128,6 +128,10 @@ class GarmentUpload(Base, TimestampMixin):
     provider: Mapped[str | None] = mapped_column(String(64), default=None)
     #: Tokens facturados por la generación. El gasto es un número que se suma.
     tokens_used: Mapped[int | None] = mapped_column(Integer, default=None)
+    #: La categoría que propone la FORMA del recorte para el probador: «top»,
+    #: «bottom» o «full», o nada si la forma no lo tiene claro (Ep11-Hu19).
+    #: Se calcula al recortar; ver `app/probador/forma.py`.
+    shape_category: Mapped[str | None] = mapped_column(String(16), default=None)
 
     def __repr__(self) -> str:
         return f"<GarmentUpload id={self.id} name={self.name!r} kind={self.kind.value}>"
