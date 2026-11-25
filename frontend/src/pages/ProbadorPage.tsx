@@ -23,6 +23,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 
 import { EmptyBlock, ErrorBlock, LoadingBlock, Notice } from '@/components/StateBlocks'
+import { useAncla } from '@/hooks/useAncla'
 import { useApi } from '@/hooks/useApi'
 import {
   createTryOn,
@@ -68,6 +69,10 @@ export default function ProbadorPage() {
   const probadasFetcher = useCallback((signal: AbortSignal) => fetchTryOns(signal), [])
   const probadasIniciales = useApi(probadasFetcher)
 
+  // `/probador#autorizacion`, `#parte-del-cuerpo` y `#tus-pruebas` llegan a su sección cuando ya
+  // ha cargado lo que va encima (fotos, prendas y pruebas).
+  useAncla(!fotos.loading && !prendas.loading && !probadasIniciales.loading)
+
   const [foto, setFoto] = useState<number | null>(null)
   const [eleccion, setEleccion] = useState<Eleccion | null>(() => {
     const prueba = Number(params.get('prueba'))
@@ -77,6 +82,10 @@ export default function ProbadorPage() {
     return null
   })
   const [categoria, setCategoria] = useState<GarmentCategory>('top')
+  // `?parte=top|bottom|full` elige la parte del cuerpo de entrada, en vez de la
+  // que propone la forma; solo la primera vez. Sirve para enlazar a una prueba
+  // concreta (y para enseñar el aviso de Ep11-Hu20 sin tocar nada).
+  const parteDeLaUrl = useRef<string | null>(params.get('parte'))
   const [probadas, setProbadas] = useState<TryOn[]>([])
   const [fallo, setFallo] = useState<string | null>(null)
   const [lanzando, setLanzando] = useState(false)
@@ -115,9 +124,14 @@ export default function ProbadorPage() {
   // tiene claro: las prendas se llaman como su archivo («d5ac79….jpg»). Es
   // una propuesta: se ve y se cambia con un toque.
   useEffect(() => {
-    if (prendaElegida) {
-      setCategoria(prendaElegida.shape_category ?? adivinarCategoria(prendaElegida.name))
+    if (!prendaElegida) return
+    const parte = parteDeLaUrl.current
+    parteDeLaUrl.current = null
+    if (parte && parte in CATEGORY_LABELS) {
+      setCategoria(parte as GarmentCategory)
+      return
     }
+    setCategoria(prendaElegida.shape_category ?? adivinarCategoria(prendaElegida.name))
   }, [prendaElegida])
 
   // Ep11-Hu20: si la categoría elegida no es la que dice la forma, se avisa
@@ -283,7 +297,7 @@ export default function ProbadorPage() {
         />
       </section>
 
-      <section className="space-y-4">
+      <section id="parte-del-cuerpo" className="scroll-mt-28 space-y-4">
         <h2 className="rotulo">3 · Qué parte del cuerpo cubre</h2>
         <div role="radiogroup" className="flex flex-wrap gap-2">
           {(Object.keys(CATEGORY_LABELS) as GarmentCategory[]).map((valor) => (
@@ -341,7 +355,7 @@ export default function ProbadorPage() {
         )}
       </div>
 
-      <section className="space-y-4">
+      <section id="tus-pruebas" className="scroll-mt-28 space-y-4">
         <div className="flex items-baseline justify-between gap-4">
           <h2 className="rotulo">Tus pruebas</h2>
           {enMarcha && <span className="text-xs text-ink-60">Vistiendo… (alrededor de medio minuto)</span>}
@@ -486,7 +500,10 @@ function ElegirFoto({
           </li>
         ))}
       </ul>
-      <label className="flex max-w-2xl items-start gap-3 text-xs leading-relaxed text-ink-80">
+      <label
+        id="autorizacion"
+        className="flex max-w-2xl scroll-mt-28 items-start gap-3 text-xs leading-relaxed text-ink-80"
+      >
         <input
           type="checkbox"
           checked={autorizo}

@@ -3,7 +3,15 @@
 > Documento vivo. Se actualiza al cerrar cada etapa.
 
 **Etapa actual:** prueba virtual de telas, bocetos convertidos en prenda con IA, y el probador sobre la foto de una persona.
-**Última actualización:** 2026-11-20
+**Última actualización:** 2026-11-25
+
+> **25/11/2026.** Documento v8 con el Sprint 11 (fuera del repositorio, en
+> `Trello-TRAMA`). En la app, solo un cambio: el probador acepta
+> `?parte=top|bottom|full` (la parte del cuerpo de entrada, en vez de la que
+> propone la forma; solo la primera vez) y tiene anclas `#autorizacion`,
+> `#parte-del-cuerpo` y `#tus-pruebas` (con `useAncla`, como el catálogo y la
+> comparación). Sirvió para las capturas de evidencia y deja enlazar directo a
+> esas secciones. El Sprint 12 está en el tablero, sin estimar.
 
 ---
 
