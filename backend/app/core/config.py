@@ -87,6 +87,12 @@ class Settings(BaseSettings):
     PUBLIC_BASE_URL: str = ""
     MAX_UPLOAD_MB: int = 8
 
+    #: El `dist/` de `npm run build`. Vacío (lo normal en local): el frontend
+    #: lo sirve Vite. Con valor, lo sirve también este proceso, en el mismo
+    #: puerto que la API: es como corre la demostración publicada, que tiene
+    #: un solo contenedor y un solo puerto. Ver `app/core/frontend.py`.
+    FRONTEND_DIST_DIR: Path | None = None
+
     # --- Motor generativo para bocetos ---
     #
     # "none"   = no hay motor de IA. Los bocetos no se pueden vestir y se dice

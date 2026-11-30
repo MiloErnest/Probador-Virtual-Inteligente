@@ -49,3 +49,7 @@ desktop.ini
 # ---------- Logs ----------
 *.log
 npm-debug.log*
+
+# La demostración publicada: el catálogo exportado (imágenes, ~27 MB) y la carpeta que se sube al Space.
+despliegue/catalogo/
+despliegue/_space/

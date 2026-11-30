@@ -35,6 +35,25 @@
       "port": 4173
     },
     {
+      "name": "demo-local",
+      "cwd": "backend",
+      "runtimeExecutable": ".venv/Scripts/python.exe",
+      "runtimeArgs": [
+        "-m",
+        "uvicorn",
+        "app.main:app",
+        "--port",
+        "7860"
+      ],
+      "env": {
+        "DATABASE_URL": "postgresql+psycopg://vfit:vfit_dev_password@localhost:5432/vfit?options=-csearch_path%3Ddemo_local",
+        "FRONTEND_DIST_DIR": "../frontend/dist",
+        "STORAGE_DIR": "C:/Users/camil/AppData/Local/Temp/demo-storage",
+        "AI_PROVIDER": "none"
+      },
+      "port": 7860
+    },
+    {
       "name": "frontend-red",
       "cwd": "frontend",
       "runtimeExecutable": "C:/Program Files/nodejs/node.exe",

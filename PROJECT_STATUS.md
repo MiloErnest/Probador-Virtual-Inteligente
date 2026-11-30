@@ -3,7 +3,51 @@
 > Documento vivo. Se actualiza al cerrar cada etapa.
 
 **Etapa actual:** prueba virtual de telas, bocetos convertidos en prenda con IA, y el probador sobre la foto de una persona.
-**Última actualización:** 2026-11-25
+**Última actualización:** 2026-11-30
+
+---
+
+## Qué pasó el 2026-11-30: la demostración publicable (Ep12-Hu11, Ep12-Hu12)
+
+El Sprint 13 es el último (captura el miércoles 2/12). Lo que hay que entregar
+es un software que el profesor pueda usar sin instalar nada, y el usuario
+eligió **publicarlo gratis en Hugging Face Spaces**: una dirección https fija y
+una cuenta de demostración con trabajo ya hecho.
+
+**Un contenedor, un puerto.** Un Space de Docker expone solo el 7860 y no tiene
+Compose, así que la demostración va entera dentro:
+
+- **PostgreSQL dentro del contenedor.** Se probó SQLite primero: las migraciones
+  usan `now()` como valor por defecto y no corren (medido). Con el servidor
+  dentro, Alembic sigue gobernando el esquema y la capa de datos no cambia.
+- **El backend sirve también el frontend compilado** (`app/core/frontend.py`),
+  solo si `FRONTEND_DIST_DIR` tiene valor: en local todo sigue igual. Los
+  archivos de `dist/` tal cual; cualquier otra ruta, `index.html` (BrowserRouter);
+  bajo `/api/`, un 404 en JSON. 7 pruebas en `tests/test_frontend_compilado.py`.
+- **`scripts/demo.py`**: `exportar` copia el catálogo de la base local —con los
+  mosaicos fotográficos ya pagados— a `despliegue/catalogo/` (27 MB, fuera de
+  git); `sembrar` lo da de alta y crea la cuenta de demostración: correo
+  verificado, las 5 prendas de ejemplo, una tela propia (de la foto del floral
+  de la tienda) y 11 pruebas resueltas, una elegida con su nota. Sin fotos de
+  personas. La contraseña sale de `DEMO_PASSWORD`, nunca del código. Medido en
+  un esquema aparte (`demo_local`): 11 s, y repetirlo rehace la cuenta sin
+  duplicar nada.
+- **El disco del plan gratuito se borra al reiniciar**: cada arranque migra y
+  siembra de cero (`despliegue/huggingface/arrancar.sh`). Lo que suba el
+  profesor no se conserva, y la guía lo dice.
+- **`publicar-demo.ps1`** arma `despliegue/_space` (sin `.env`, sin
+  `backend/storage`, sin `.venv` ni `node_modules`; lo comprueba) y con
+  `-Subir -Space usuario/nombre` lo sube con `hf upload`.
+
+**Sin probar todavía: el contenedor.** Docker Desktop está instalado pero su
+motor no arranca: WSL 2 está, pero sin distribuciones, y Docker Desktop no
+llega a crear la suya. Probado sin Docker: la siembra en `demo_local` y el
+backend sirviendo `dist/` en el 7860 (configuración `demo-local` de
+`.claude/launch.json`); la portada carga el catálogo importado, `/telas/3`
+devuelve la página y `/api/no-existe`, un 404 en JSON. `bash -n` sobre
+`arrancar.sh`: sintaxis correcta.
+
+---
 
 > **25/11/2026.** Documento v8 con el Sprint 11 (fuera del repositorio, en
 > `Trello-TRAMA`). En la app, solo un cambio: el probador acepta

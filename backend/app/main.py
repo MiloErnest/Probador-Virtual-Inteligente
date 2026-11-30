@@ -14,6 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from app.api.routes import api_router
 from app.core.config import settings
 from app.core.database import get_schema_revision
+from app.core.frontend import montar_frontend
 from app.services import trial_jobs
 from app.services.storage import LocalStorage, get_storage
 
@@ -114,11 +115,17 @@ app.mount(
 app.include_router(api_router, prefix=settings.API_PREFIX)
 
 
-@app.get("/", include_in_schema=False)
-def root() -> dict[str, str]:
-    return {
-        "service": settings.PROJECT_NAME,
-        "version": settings.VERSION,
-        "docs": "/docs",
-        "health": f"{settings.API_PREFIX}/health",
-    }
+if settings.FRONTEND_DIST_DIR:
+    # La demostración publicada: la misma app sirve la página y la API.
+    # Va lo último: su ruta comodín lo acepta todo (ver app/core/frontend.py).
+    montar_frontend(app, settings.FRONTEND_DIST_DIR, prefijo_api=settings.API_PREFIX)
+else:
+
+    @app.get("/", include_in_schema=False)
+    def root() -> dict[str, str]:
+        return {
+            "service": settings.PROJECT_NAME,
+            "version": settings.VERSION,
+            "docs": "/docs",
+            "health": f"{settings.API_PREFIX}/health",
+        }

@@ -125,14 +125,15 @@ Base `vfit`, rol de aplicación `vfit` / `vfit_dev_password`. Son las mismas
 credenciales que `docker-compose.yml`, a propósito.
 
 Ejecutar pruebas: `pytest` desde `backend/` con el venv activo. Usan SQLite en
-memoria — **no necesitan PostgreSQL levantado**. Son 202: las del contrato de la
+memoria — **no necesitan PostgreSQL levantado**. Son 209: las del contrato de la
 API; en `tests/test_motor.py`, las propiedades medidas del motor — cada una
 es un caso que falló de verdad antes de arreglarse—; en `tests/test_mis_telas.py`,
 una por criterio de aceptación de Ep6-Hu7 a Hu11; y en
 `tests/test_probador.py`, la garantía del probador con un modelo que inventa
 fondo, como el de verdad, y los defectos medidos el 10 y el 12/11/2026 con sus
 salidas reales; y en `tests/test_sprint11.py`, una por criterio de las 20
-historias del Sprint 11.
+historias del Sprint 11; y en `tests/test_frontend_compilado.py`, cómo sirve
+el backend el frontend en la demostración publicada.
 
 **El arranque toca la base real, y en los tests no.** Desde el 14/11/2026 el
 `lifespan` da por fallido lo que quedó a medias (`trial_jobs.recuperar_al_arrancar`),
@@ -221,6 +222,19 @@ Las telas REALES de la tienda, sacadas de sus fotos (`scripts/muestras/`). Sin
 
 ```powershell
 python -m scripts.seed_telas_reales
+```
+
+La demostración publicada (Hugging Face Spaces): exportar el catálogo una vez,
+armar la carpeta del Space y, con la sesión de `hf auth login` del usuario
+(token de ESCRITURA que escribe él, nunca en el chat), subirla. Ver
+«La demostración publicada» abajo:
+
+```powershell
+python -m scripts.demo exportar
+```
+
+```powershell
+.\publicar-demo.ps1 -Subir -Space usuario/nombre
 ```
 
 El primero carga 12 telas de demostración con su ficha técnica y su mosaico.
@@ -803,6 +817,30 @@ Ninguno era el prompt.
 **Sin reintentos automáticos**, con DOS excepciones y las dos gratis: un 400 por
 `input_fidelity` y un 400 por `size` se rechazan ANTES de generar imagen. Una
 tabla de qué modelo admite qué caducaría con el siguiente modelo.
+
+---
+
+## La demostración publicada
+
+`despliegue/huggingface/` (Dockerfile, `arrancar.sh`, README del Space),
+`backend/scripts/demo.py` y `publicar-demo.ps1`. Un contenedor con TODO dentro,
+porque un Space de Docker tiene un solo puerto (7860) y no tiene Compose:
+
+1. **PostgreSQL dentro del contenedor, no SQLite.** Las migraciones usan
+   `now()` y no corren en SQLite (medido el 30/11/2026).
+2. **El backend sirve el frontend** solo con `FRONTEND_DIST_DIR`
+   (`app/core/frontend.py`). Bajo `/api/` una ruta inexistente sigue siendo un
+   404 en JSON, nunca la página.
+3. **El disco se borra al reiniciar el Space**: cada arranque migra y siembra
+   (`python -m scripts.demo sembrar`). La cuenta sale de `DEMO_EMAIL` y
+   `DEMO_PASSWORD` (secreto del Space); sin contraseña, no se crea y lo dice.
+4. **Sin IA de pago** (`AI_PROVIDER=none`). El probador sí, con `HF_TOKEN`
+   como secreto: gasta la cuota del usuario.
+5. **Se abre en `https://<usuario>-<space>.hf.space`**, no en la página del
+   Space: `X-Frame-Options: DENY` impide el marco, y dentro de él la cookie de
+   sesión sería de terceros.
+6. **`.sh` siempre en LF** (`.gitattributes`): con `core.autocrlf=true`, bash
+   no los ejecuta.
 
 ---
 
