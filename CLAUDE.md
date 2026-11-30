@@ -846,7 +846,11 @@ siembra y sirve la aplicación en el 7860. Todo dentro, un solo puerto:
    fija nuestro `gradio_client==2.7.1`, y exige Starlette 1.x, por eso FastAPI
    pasó de 0.115.6 a 0.163.2. Si se sube `gradio_client`, subir también
    `sdk_version` en el README del Space, y comprobarlo antes con
-   `pip install --dry-run gradio==X -r requirements.txt`.
+   `pip install --dry-run gradio==X -r requirements.txt`. OJO: el Space es de
+   hardware ZeroGPU (CPU Basic sale desactivado en la cuenta) y su orden real es
+   `pip install -r requirements.txt "torch<=2.13.0" gradio[oauth,mcp]==X
+   "uvicorn>=0.14.0" "websockets>=10.4" spaces==0.52.1 requests`; el extra
+   `mcp` obligó a subir pydantic a 2.12.5. Ensayar con ESA orden (sin torch).
 7. **El frontend va compilado** (`frontend-dist/`): el Space no tiene Node.
 8. **Probarlo sin subirlo**: configuración `demo-local` de `.claude/launch.json`,
    que ejecuta `app.py` de `despliegue/_space` contra el esquema `demo_local`

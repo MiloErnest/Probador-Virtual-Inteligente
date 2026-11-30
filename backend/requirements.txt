@@ -10,7 +10,9 @@ fastapi==0.163.2
 starlette==1.10.0
 uvicorn[standard]==0.34.0
 
-pydantic==2.10.4
+# 2.12.5 y no 2.10.4 (30/11/2026): un Space de ZeroGPU instala además
+# gradio[oauth,mcp], y el extra mcp exige pydantic >=2.11.10,<=2.12.5.
+pydantic==2.12.5
 pydantic-settings==2.7.0
 email-validator==2.2.0   # requerido por pydantic.EmailStr
 
