@@ -125,7 +125,7 @@ Base `vfit`, rol de aplicación `vfit` / `vfit_dev_password`. Son las mismas
 credenciales que `docker-compose.yml`, a propósito.
 
 Ejecutar pruebas: `pytest` desde `backend/` con el venv activo. Usan SQLite en
-memoria — **no necesitan PostgreSQL levantado**. Son 210: las del contrato de la
+memoria — **no necesitan PostgreSQL levantado**. Son 211: las del contrato de la
 API; en `tests/test_motor.py`, las propiedades medidas del motor — cada una
 es un caso que falló de verdad antes de arreglarse—; en `tests/test_mis_telas.py`,
 una por criterio de aceptación de Ep6-Hu7 a Hu11; y en
@@ -836,8 +836,15 @@ siembra y sirve la aplicación en el 7860. Todo dentro, un solo puerto:
 3. **El disco se borra al reiniciar el Space**: cada arranque migra y siembra
    (`python -m scripts.demo sembrar`). La cuenta sale de `DEMO_EMAIL` y
    `DEMO_PASSWORD` (secreto del Space); sin contraseña, no se crea y lo dice.
-4. **Sin IA de pago** (`AI_PROVIDER=none`). El probador sí, con `HF_TOKEN`
-   como secreto: gasta la cuota del usuario.
+4. **Bocetos con IA de pago, acotada** (decisión del usuario, 30/11/2026: «el
+   profesor quería algo perfectamente funcional»). `AI_PROVIDER=openai` solo si
+   el Space tiene el secreto `OPENAI_API_KEY`; tope `AI_TRIALS_PER_USER_PER_DAY=5`;
+   y solo genera una cuenta verificada, que en la demo es solo la de
+   demostración, porque `MAIL_LINKS_IN_LOG=false` (`CorreoDescartado`) impide
+   que el enlace de verificación quede en el registro. La cuenta trae además
+   los dos bocetos del usuario ya generados (`BOCETOS` en `scripts/demo.py`;
+   la lámina de la chaqueta se recorta a la vista que se generó: parecido
+   0,36 → 0,85). El probador va con `HF_TOKEN`: gasta la cuota gratuita del usuario.
 5. **Se abre en `https://<usuario>-<space>.hf.space`**, no en la página del
    Space: `X-Frame-Options: DENY` impide el marco, y dentro de él la cookie de
    sesión sería de terceros.

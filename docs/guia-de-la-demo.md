@@ -15,7 +15,7 @@ Funciona en el navegador del computador y del celular; no hay nada que
 instalar. En el celular se puede añadir a la pantalla de inicio desde el menú
 del navegador.
 
-## Cinco cosas para probar (unos 10 minutos)
+## Seis cosas para probar (unos 15 minutos)
 
 1. **El catálogo** — menú **Telas**. 26 telas con su ficha (composición,
    gramaje, ancho, precio). Abre una para ver su mosaico de cerca.
@@ -28,7 +28,12 @@ del navegador.
 4. **Comparar** — en la misma prenda, baja hasta **Comparar**. Las pruebas se
    ven lado a lado; la de vichy rojo está marcada como elegida y tiene una
    nota. Se puede descargar una lámina con las elegidas.
-5. **El probador** — menú **Probador**. Sube una foto tuya de cuerpo entero,
+5. **Los bocetos** — menú **Bocetos**. La cuenta trae dos dibujos ya
+   convertidos en prenda —un vestido de noche y una chaqueta corta—, cada uno
+   junto a su dibujo y con telas probadas encima. Puedes subir un dibujo tuyo
+   (a lápiz o en color, fondo claro): la IA lo convierte en la fotografía de la
+   prenda en unos 40 segundos, y sobre ella pruebas las telas como en el taller.
+6. **El probador** — menú **Probador**. Sube una foto tuya de cuerpo entero,
    elige una prenda del taller y la parte del cuerpo, y la aplicación te la
    pone con la tela elegida. Aquí sí hay que esperar: ver abajo.
 
@@ -44,14 +49,14 @@ del navegador.
   persona viaja a ese servidor, y la pantalla lo avisa antes de subirla. Si la
   cuota del día se agota, la prueba falla diciendo por qué; al día siguiente
   vuelve a funcionar.
-- **Los bocetos no generan prenda en la demostración.** Convertir un dibujo en
-  la fotografía de la prenda usa un modelo de pago por imagen, y en la
-  demostración está apagado: si subes un dibujo en **Bocetos**, queda como
-  fallido con un mensaje (pensado para quien instala la aplicación) que dice
-  que el generador no está activado.
-- **Puedes crear tu propia cuenta** desde **Crear cuenta**, pero sin correo
-  saliente no llega el enlace de confirmación. Para todo lo de esta guía basta
-  la cuenta de demostración.
+- **Los bocetos nuevos tienen un tope de 5 al día.** Convertir un dibujo en
+  prenda usa un modelo de IA que se paga por imagen. Si el tope del día se
+  agota, la pantalla lo dice; los dos bocetos de ejemplo siguen ahí, y probar
+  telas sobre ellos no gasta nada.
+- **Puedes crear tu propia cuenta** desde **Crear cuenta** y probar telas con
+  ella, pero en la demostración no sale correo, así que no se puede confirmar
+  y no genera bocetos. Para todo lo de esta guía basta la cuenta de
+  demostración.
 
 ## Si algo falla
 

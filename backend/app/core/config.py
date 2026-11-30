@@ -75,6 +75,10 @@ class Settings(BaseSettings):
     MAIL_FROM: str = ""
     #: Dónde abre el enlace del correo: la aplicación web, no la API.
     FRONTEND_URL: str = "http://localhost:5173"
+    #: Sin SMTP_HOST, si el correo (con su enlace) se escribe en el registro.
+    #: Sí en local, para poder verificar una cuenta. NO en la demostración
+    #: publicada: ver `CorreoDescartado` en app/services/correo.py.
+    MAIL_LINKS_IN_LOG: bool = True
 
     # --- Almacenamiento de imágenes ---
     STORAGE_DIR: Path = BACKEND_DIR / "storage"

@@ -65,8 +65,21 @@ Tres cosas que solo aparecieron allí, una por intento, y quedaron arregladas:
 Comprobado en la dirección directa: `/api/health` (base arriba, producción),
 la portada y `/telas/3` devuelven la página, `/api/no-existe` un 404 en JSON,
 26 telas con sus mosaicos; el registro muestra la cuenta sembrada (5 prendas,
-11 pruebas en 7 s). Falta: que el usuario entre con la cuenta en el navegador,
-y hacerla pública.
+11 pruebas en 7 s). El usuario la hizo pública y entró.
+
+**Los bocetos, funcionando** (pedido del usuario al verla: «no me parece que no
+sirvan los bocetos; el profesor quería algo perfectamente funcional»). Eligió
+activar la IA con tope e incluir sus dos bocetos ya generados:
+
+- `AI_PROVIDER=openai` solo con el secreto `OPENAI_API_KEY` en el Space, tope de
+  5 al día, y solo para cuentas verificadas. En la demo eso es solo la de
+  demostración: el ajuste nuevo `MAIL_LINKS_IN_LOG=false` (`CorreoDescartado`)
+  hace que, sin SMTP, el enlace de verificación no quede en el registro (con
+  su prueba en `test_verificar_correo.py`; 211 en total).
+- La cuenta trae el vestido de noche (parecido 0,88) y la chaqueta corta, con 3
+  telas probadas cada uno. La chaqueta venía en una lámina de cuatro vistas y
+  daba 0,36, con el aviso de «no se parece»; recortada a la vista que se
+  generó, 0,85. Se exportan con `scripts.demo exportar` (`despliegue/catalogo/bocetos/`).
 
 **Probado en local, sin subir**: `app.py` desde `despliegue/_space`, contra el
 esquema `demo_local` vaciado (configuración `demo-local`): aplica las

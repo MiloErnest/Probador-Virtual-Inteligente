@@ -61,6 +61,20 @@ class CorreoEnElRegistro:
         )
 
 
+class CorreoDescartado:
+    """No envía ni deja el texto en ningún sitio: solo que hubo un correo.
+
+    Para la demostración publicada (`MAIL_LINKS_IN_LOG=false`). Allí no hay
+    SMTP, y el enlace de verificación en el registro sería la puerta para que
+    una cuenta nueva verificase su correo y generase con la IA de pago: el
+    tope de gasto descansa en que solo la cuenta de demostración, que llega
+    verificada, pueda hacerlo.
+    """
+
+    def enviar(self, destino: str, asunto: str, texto: str) -> None:  # noqa: ARG002
+        registro.info("Correo no enviado a *@%s (sin SMTP).", destino.rsplit("@", 1)[-1])
+
+
 def correo_configurado() -> Correo:
     """El único punto que decide cómo sale un correo."""
     if settings.SMTP_HOST:
@@ -71,6 +85,8 @@ def correo_configurado() -> Correo:
             settings.SMTP_PASSWORD,
             settings.MAIL_FROM or settings.SMTP_USER,
         )
+    if not settings.MAIL_LINKS_IN_LOG:
+        return CorreoDescartado()
     return CorreoEnElRegistro()
 
 

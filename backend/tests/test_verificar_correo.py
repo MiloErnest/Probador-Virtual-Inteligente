@@ -117,3 +117,22 @@ def test_un_token_de_verificacion_no_sirve_para_entrar(client: TestClient) -> No
     usuario, _ = register_and_login(client, verificar=False)
     enlace = create_email_verification_token(usuario["id"], REGISTERED_USER["email"])
     assert client.get("/api/auth/me", headers=auth_headers(enlace)).status_code == 401
+
+
+def test_en_la_demo_el_enlace_no_queda_en_el_registro(monkeypatch, caplog) -> None:
+    """Demostración publicada (MAIL_LINKS_IN_LOG=false, sin SMTP): el enlace de
+    verificación no se escribe en ningún sitio. Si quedase en el registro, una
+    cuenta nueva podría verificarse y gastar en la IA de pago."""
+    from app.core.config import settings
+    from app.services.correo import CorreoDescartado, correo_configurado, enviar_verificacion
+
+    monkeypatch.setattr(settings, "SMTP_HOST", "")
+    monkeypatch.setattr(settings, "MAIL_LINKS_IN_LOG", False)
+    correo = correo_configurado()
+    assert isinstance(correo, CorreoDescartado)
+
+    enlace = "https://demo.example/verificar-correo?token=SECRETO123"
+    with caplog.at_level("DEBUG"):
+        enviar_verificacion(correo, "alguien@ejemplo.com", "Alguien", enlace, 24)
+    assert "SECRETO123" not in caplog.text
+    assert "alguien@" not in caplog.text

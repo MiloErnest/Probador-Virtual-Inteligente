@@ -107,7 +107,17 @@ def main() -> None:
     _por_defecto("FRONTEND_DIST_DIR", str(AQUI / "frontend-dist"))
     _por_defecto("STORAGE_DIR", "/tmp/trama-storage")
     _por_defecto("PUBLIC_BASE_URL", "")
-    _por_defecto("AI_PROVIDER", "none")
+    # Los bocetos necesitan la IA de OpenAI, que se cobra por imagen. Se enciende
+    # solo si el Space tiene el secreto OPENAI_API_KEY, y con un tope bajo: lo
+    # decidió el usuario el 30/11/2026 («el profesor quería algo perfectamente
+    # funcional»). El gasto queda acotado por tres sitios: solo genera una cuenta
+    # con el correo verificado —en la demo no sale correo, así que solo la de
+    # demostración—; este tope por día; y el límite mensual del panel de OpenAI.
+    _por_defecto("AI_PROVIDER", "openai" if os.environ.get("OPENAI_API_KEY") else "none")
+    _por_defecto("AI_TRIALS_PER_USER_PER_DAY", "5")
+    # Sin SMTP, el enlace de verificación NO va al registro: es lo que impide
+    # que una cuenta nueva se verifique y gaste (app/services/correo.py).
+    _por_defecto("MAIL_LINKS_IN_LOG", "false")
     _por_defecto("VTO_PROVIDER", "fashn")
     _por_defecto("DEMO_EMAIL", "demo@example.com")
     # Sin SECRET_KEY de secreto, una aleatoria por arranque: como la base

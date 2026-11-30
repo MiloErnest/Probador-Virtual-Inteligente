@@ -36,6 +36,7 @@ el mismo código que corre en segundo plano cuando las pide la pantalla.
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import os
 import shutil
@@ -45,13 +46,14 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
 
+from PIL import Image
 from sqlalchemy import select
 
 from app.core.config import settings
 from app.core.database import SessionLocal
 from app.core.security import hash_password
 from app.models.fabric import Fabric, FabricPattern
-from app.models.garment_upload import GarmentKind
+from app.models.garment_upload import GarmentKind, GarmentStatus, GarmentUpload
 from app.repositories.fabric import FabricRepository
 from app.repositories.fabric_trial import FabricTrialRepository
 from app.repositories.garment_upload import GarmentUploadRepository
@@ -60,7 +62,9 @@ from app.schemas.fabric_trial import TrialCreate, TrialUpdate
 from app.services.fabric import FabricService
 from app.services.fabric_trial import FabricTrialService
 from app.services.garment_upload import GarmentUploadService
-from app.services.storage import FOLDER_FABRICS, get_storage
+from app.services.storage import FOLDER_FABRICS, FOLDER_MASKS, FOLDER_UPLOADS, get_storage
+from app.textil import segmentar_prenda
+from app.textil.boceto_ia import parecido_de_silueta
 
 BACKEND = Path(__file__).resolve().parents[1]
 RAIZ = BACKEND.parent
@@ -96,6 +100,34 @@ PRUEBAS = {
     "Camisa de manga larga": ["Popelín de algodón azul francia", "Vichy azul marino"],
     "Chaqueta de cuero": ["Denim 12 oz índigo", "Franela de lana gris marengo"],
     "Jersey de punto": ["Punto de algodón verde oliva", "Raya ancha azul rey y blanco"],
+}
+
+#: Los bocetos del taller que lleva la demostración, YA convertidos en prenda:
+#: esa generación se pagó una vez, en el equipo de desarrollo, y la demo no la
+#: repite. Por id de la base LOCAL, porque `exportar` solo corre allí.
+#:
+#: `recorte` (fracciones de ancho y alto) se queda con una parte del dibujo. La
+#: lámina de la chaqueta trae cuatro vistas —dos chaquetas, de frente y de
+#: espalda— y la prenda se generó de la primera: contra la lámina entera la
+#: silueta coincide en un 0,36 y la pantalla avisaría de que no se parece;
+#: contra su vista, en un 0,85 (medido el 30/11/2026, con `parecido_de_silueta`).
+BOCETOS = [
+    {"id": 6, "nombre": "Vestido de noche", "recorte": None},
+    {"id": 7, "nombre": "Chaqueta corta", "recorte": (0.0, 0.0, 0.5, 0.5)},
+]
+
+#: Telas probadas sobre las prendas de los bocetos (motor determinista, gratis).
+PRUEBAS_DE_BOCETOS = {
+    "Vestido de noche": [
+        "Tafetán de seda burdeos",
+        "Estampado palmeras sobre azul (reconstruido)",
+        "Estampado floral acuarela",
+    ],
+    "Chaqueta corta": [
+        "Lino lavado terracota",
+        "Vichy azul marino",
+        "Franela de lana gris marengo",
+    ],
 }
 
 #: Una prueba elegida, con su nota, para que la galería y la comparación no salgan vacías.
@@ -138,6 +170,77 @@ def exportar(destino: Path) -> None:
     )
     peso = sum(f.stat().st_size for f in (destino / "imagenes").iterdir()) / 1e6
     print(f"{len(telas)} telas exportadas a {destino} ({peso:.1f} MB de imágenes).")
+    _exportar_bocetos(storage, destino / "bocetos")
+
+
+def _exportar_bocetos(storage, destino: Path) -> None:
+    """Copia los BOCETOS ya generados: el dibujo, la prenda y su recorte."""
+    destino.mkdir(parents=True)
+    fichas = []
+    with SessionLocal() as session:
+        for b in BOCETOS:
+            prenda = session.get(GarmentUpload, b["id"])
+            if prenda is None or prenda.kind is not GarmentKind.SKETCH or prenda.status is not GarmentStatus.READY:
+                raise SystemExit(f"El boceto {b['id']} no existe en esta base o no tiene su prenda generada.")
+            n = len(fichas) + 1
+            dibujo = Image.open(io.BytesIO(storage.read(prenda.sketch_key))).convert("RGB")
+            parecido = prenda.similarity
+            if b["recorte"]:
+                x0, y0, x1, y1 = b["recorte"]
+                w, h = dibujo.size
+                dibujo = dibujo.crop((int(x0 * w), int(y0 * h), int(x1 * w), int(y1 * h)))
+                mascara = Image.open(io.BytesIO(storage.read(prenda.mask_key)))
+                parecido = round(
+                    parecido_de_silueta(segmentar_prenda(dibujo, boceto=True).mascara, mascara), 4
+                )
+            dibujo.save(destino / f"{n}-boceto.jpg", quality=92)
+            (destino / f"{n}-prenda.jpg").write_bytes(storage.read(prenda.image_key))
+            (destino / f"{n}-mascara.png").write_bytes(storage.read(prenda.mask_key))
+            fichas.append({
+                "nombre": b["nombre"],
+                "boceto": f"{n}-boceto.jpg",
+                "prenda": f"{n}-prenda.jpg",
+                "mascara": f"{n}-mascara.png",
+                "mask_coverage": prenda.mask_coverage,
+                "mask_suspect": prenda.mask_suspect,
+                "width": prenda.width,
+                "height": prenda.height,
+                "similarity": parecido,
+                "provider": prenda.provider,
+                "tokens_used": prenda.tokens_used,
+                "shape_category": prenda.shape_category,
+            })
+            print(f"Boceto «{b['nombre']}»: parecido de silueta {parecido:.2f}.")
+    (destino / "bocetos.json").write_text(
+        json.dumps({"bocetos": fichas}, ensure_ascii=False, indent=1), encoding="utf-8"
+    )
+
+
+def _importar_bocetos(session, storage, origen: Path, user_id: int) -> dict[str, int]:
+    """Da de alta en la cuenta los bocetos exportados. Devuelve {nombre: id}."""
+    archivo = origen / "bocetos.json"
+    if not archivo.is_file():
+        print("Sin bocetos exportados: la cuenta va sin ellos.")
+        return {}
+    repo = GarmentUploadRepository(session)
+    ids = {}
+    for f in json.loads(archivo.read_text(encoding="utf-8"))["bocetos"]:
+        guardar = lambda nombre, carpeta: storage.save(  # noqa: E731
+            (origen / f[nombre]).read_bytes(), folder=carpeta, extension=Path(f[nombre]).suffix
+        )
+        prenda = repo.create(
+            user_id=user_id,
+            name=f["nombre"],
+            kind=GarmentKind.SKETCH,
+            status=GarmentStatus.READY,
+            sketch_key=guardar("boceto", FOLDER_UPLOADS),
+            image_key=guardar("prenda", FOLDER_UPLOADS),
+            mask_key=guardar("mascara", FOLDER_MASKS),
+            **{c: f[c] for c in ("mask_coverage", "mask_suspect", "width", "height",
+                                 "similarity", "provider", "tokens_used", "shape_category")},
+        )
+        ids[f["nombre"]] = prenda.id
+    return ids
 
 
 # --- sembrar ----------------------------------------------------------------
@@ -234,6 +337,8 @@ def sembrar(catalogo: Path, prendas: Path, tela_propia: Path) -> None:
                 correo_verificado=True,
             )
             mis_prendas[nombre] = prenda.id
+        bocetos = _importar_bocetos(session, storage, catalogo / "bocetos", usuario.id)
+        mis_prendas.update(bocetos)
 
         pruebas = FabricTrialService(
             FabricTrialRepository(session),
@@ -246,6 +351,7 @@ def sembrar(catalogo: Path, prendas: Path, tela_propia: Path) -> None:
             for t in session.scalars(select(Fabric).where(Fabric.owner_id.is_(None)))
         }
         plan = {p: list(ts) for p, ts in PRUEBAS.items()}
+        plan.update({p: list(ts) for p, ts in PRUEBAS_DE_BOCETOS.items() if p in bocetos})
         hechas, fallidas = 0, []
         for prenda, nombres in plan.items():
             ids = [(n, por_nombre.get(n)) for n in nombres]
