@@ -125,7 +125,7 @@ Base `vfit`, rol de aplicación `vfit` / `vfit_dev_password`. Son las mismas
 credenciales que `docker-compose.yml`, a propósito.
 
 Ejecutar pruebas: `pytest` desde `backend/` con el venv activo. Usan SQLite en
-memoria — **no necesitan PostgreSQL levantado**. Son 209: las del contrato de la
+memoria — **no necesitan PostgreSQL levantado**. Son 210: las del contrato de la
 API; en `tests/test_motor.py`, las propiedades medidas del motor — cada una
 es un caso que falló de verdad antes de arreglarse—; en `tests/test_mis_telas.py`,
 una por criterio de aceptación de Ep6-Hu7 a Hu11; y en
@@ -822,11 +822,13 @@ tabla de qué modelo admite qué caducaría con el siguiente modelo.
 
 ## La demostración publicada
 
-`despliegue/huggingface/` (Dockerfile, `arrancar.sh`, README del Space),
-`backend/scripts/demo.py` y `publicar-demo.ps1`. Un contenedor con TODO dentro,
-porque un Space de Docker tiene un solo puerto (7860) y no tiene Compose:
+`despliegue/huggingface/` (`app.py`, `packages.txt`, README del Space),
+`backend/scripts/demo.py` y `publicar-demo.ps1`. **Los Spaces de Docker son de
+pago; los de Gradio, no** (lo vio el usuario al crearlo, 30/11/2026). Por eso es
+un Space de SDK Gradio que NO usa Gradio: `app.py` arranca PostgreSQL, migra,
+siembra y sirve la aplicación en el 7860. Todo dentro, un solo puerto:
 
-1. **PostgreSQL dentro del contenedor, no SQLite.** Las migraciones usan
+1. **PostgreSQL dentro (`packages.txt`), no SQLite.** Las migraciones usan
    `now()` y no corren en SQLite (medido el 30/11/2026).
 2. **El backend sirve el frontend** solo con `FRONTEND_DIST_DIR`
    (`app/core/frontend.py`). Bajo `/api/` una ruta inexistente sigue siendo un
@@ -839,8 +841,16 @@ porque un Space de Docker tiene un solo puerto (7860) y no tiene Compose:
 5. **Se abre en `https://<usuario>-<space>.hf.space`**, no en la página del
    Space: `X-Frame-Options: DENY` impide el marco, y dentro de él la cookie de
    sesión sería de terceros.
-6. **`.sh` siempre en LF** (`.gitattributes`): con `core.autocrlf=true`, bash
-   no los ejecuta.
+6. **La versión de Gradio está atada a nuestras dependencias.** El Space
+   instala `gradio==sdk_version` JUNTO a `requirements.txt`: la 6.29.0 es la que
+   fija nuestro `gradio_client==2.7.1`, y exige Starlette 1.x, por eso FastAPI
+   pasó de 0.115.6 a 0.163.2. Si se sube `gradio_client`, subir también
+   `sdk_version` en el README del Space, y comprobarlo antes con
+   `pip install --dry-run gradio==X -r requirements.txt`.
+7. **El frontend va compilado** (`frontend-dist/`): el Space no tiene Node.
+8. **Probarlo sin subirlo**: configuración `demo-local` de `.claude/launch.json`,
+   que ejecuta `app.py` de `despliegue/_space` contra el esquema `demo_local`
+   (con `DATABASE_URL` puesta, `app.py` no levanta PostgreSQL).
 
 ---
 

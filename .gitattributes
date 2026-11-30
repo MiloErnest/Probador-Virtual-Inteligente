@@ -1,4 +1,0 @@
-# Los scripts de shell se ejecutan en Linux (el contenedor de la demostración).
-# Con core.autocrlf=true, Git los devolvía con CRLF en Windows, y bash falla con
-# «$'\r': command not found». Siempre LF.
-*.sh text eol=lf

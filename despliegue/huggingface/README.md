@@ -3,8 +3,10 @@ title: TRAMA - Probador virtual de telas
 emoji: 🧵
 colorFrom: gray
 colorTo: gray
-sdk: docker
-app_port: 7860
+sdk: gradio
+sdk_version: 6.29.0
+python_version: "3.12"
+app_file: app.py
 pinned: false
 short_description: Prueba telas sobre tus prendas y compáralas lado a lado
 ---
@@ -25,3 +27,7 @@ demostración que acompaña al documento del proyecto.
 
 Esta demostración se reinicia de vez en cuando (el plan gratuito borra el disco):
 lo que se suba aquí no se conserva.
+
+> Usa el SDK de Gradio solo para que el Space sea gratuito: `app.py` arranca
+> PostgreSQL, prepara la base y la cuenta de demostración, y sirve la
+> aplicación (FastAPI + React) en el puerto 7860.

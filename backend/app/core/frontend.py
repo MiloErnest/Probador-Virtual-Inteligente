@@ -55,11 +55,13 @@ def montar_frontend(app: FastAPI, carpeta: Path, *, prefijo_api: str = "/api") -
         cabeceras = {"Cache-Control": "no-cache"} if archivo.name in SIN_CACHE else None
         return FileResponse(archivo, headers=cabeceras)
 
-    @app.get("/", include_in_schema=False)
+    # GET y HEAD: un comprobador de estado (el de la plataforma que aloja la
+    # demostración, por ejemplo) puede preguntar con HEAD, y un 405 parece caída.
+    @app.api_route("/", methods=["GET", "HEAD"], include_in_schema=False)
     def _raiz() -> FileResponse:
         return _respuesta(indice)
 
-    @app.get("/{ruta:path}", include_in_schema=False)
+    @app.api_route("/{ruta:path}", methods=["GET", "HEAD"], include_in_schema=False)
     def _frontend(ruta: str) -> FileResponse:
         if ruta == api.rstrip("/") or ruta.startswith(api):
             raise HTTPException(status_code=404, detail="Not Found")

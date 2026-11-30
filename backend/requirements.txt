@@ -1,7 +1,13 @@
 # Dependencias de ejecución.
 # Versiones fijadas para que el entorno sea reproducible entre máquinas.
 
-fastapi==0.115.6
+# Subida el 30/11/2026 desde 0.115.6 para la demostración publicada: el Space
+# de Hugging Face gratuito es de SDK Gradio (Docker es de pago), y Gradio
+# 6.29.0 —la que fija nuestro gradio_client 2.7.1— exige Starlette 1.x, que
+# FastAPI 0.115 no admite. Comprobado con las 209 pruebas. Starlette se fija
+# porque FastAPI ya no le pone techo.
+fastapi==0.163.2
+starlette==1.10.0
 uvicorn[standard]==0.34.0
 
 pydantic==2.10.4

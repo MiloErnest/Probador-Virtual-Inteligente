@@ -46,6 +46,11 @@ def test_la_raiz_y_las_rutas_de_la_aplicacion_devuelven_el_indice(cliente):
         assert r.headers["cache-control"] == "no-cache", ruta
 
 
+def test_un_comprobador_de_estado_puede_preguntar_con_head(cliente):
+    for ruta in ("/", "/probador"):
+        assert cliente.head(ruta).status_code == 200, ruta
+
+
 def test_un_archivo_de_dist_se_sirve_tal_cual(cliente):
     r = cliente.get("/assets/app-1a2b.js")
     assert r.status_code == 200

@@ -14,16 +14,25 @@ es un software que el profesor pueda usar sin instalar nada, y el usuario
 eligió **publicarlo gratis en Hugging Face Spaces**: una dirección https fija y
 una cuenta de demostración con trabajo ya hecho.
 
-**Un contenedor, un puerto.** Un Space de Docker expone solo el 7860 y no tiene
-Compose, así que la demostración va entera dentro:
+**Todo dentro, un puerto.** Se planteó primero como Space de Docker, y al
+crearlo el usuario vio que **Docker es de pago** en Hugging Face. Se rehízo como
+Space de **SDK Gradio que no usa Gradio**: `despliegue/huggingface/app.py`
+arranca PostgreSQL (de `packages.txt`), migra, siembra y sirve la aplicación en
+el 7860. Eso obligó a **subir FastAPI de 0.115.6 a 0.163.2** (y fijar Starlette
+1.10.0, httpx 0.29.0 en dev): el Space instala `gradio==6.29.0` —la que fija
+nuestro `gradio_client` 2.7.1— junto a nuestros requirements, y exige Starlette
+1.x. Resuelto con `pip --dry-run` y comprobado con la suite entera. Queda un
+aviso inocuo: `HTTP_422_UNPROCESSABLE_ENTITY` está obsoleto en Starlette 1.x
+(16 usos en las rutas).
 
-- **PostgreSQL dentro del contenedor.** Se probó SQLite primero: las migraciones
+- **PostgreSQL dentro.** Se probó SQLite primero: las migraciones
   usan `now()` como valor por defecto y no corren (medido). Con el servidor
   dentro, Alembic sigue gobernando el esquema y la capa de datos no cambia.
 - **El backend sirve también el frontend compilado** (`app/core/frontend.py`),
   solo si `FRONTEND_DIST_DIR` tiene valor: en local todo sigue igual. Los
   archivos de `dist/` tal cual; cualquier otra ruta, `index.html` (BrowserRouter);
-  bajo `/api/`, un 404 en JSON. 7 pruebas en `tests/test_frontend_compilado.py`.
+  bajo `/api/`, un 404 en JSON; GET y HEAD. 8 pruebas en
+  `tests/test_frontend_compilado.py` (210 en total).
 - **`scripts/demo.py`**: `exportar` copia el catálogo de la base local —con los
   mosaicos fotográficos ya pagados— a `despliegue/catalogo/` (27 MB, fuera de
   git); `sembrar` lo da de alta y crea la cuenta de demostración: correo
@@ -33,19 +42,21 @@ Compose, así que la demostración va entera dentro:
   un esquema aparte (`demo_local`): 11 s, y repetirlo rehace la cuenta sin
   duplicar nada.
 - **El disco del plan gratuito se borra al reiniciar**: cada arranque migra y
-  siembra de cero (`despliegue/huggingface/arrancar.sh`). Lo que suba el
-  profesor no se conserva, y la guía lo dice.
-- **`publicar-demo.ps1`** arma `despliegue/_space` (sin `.env`, sin
-  `backend/storage`, sin `.venv` ni `node_modules`; lo comprueba) y con
-  `-Subir -Space usuario/nombre` lo sube con `hf upload`.
+  siembra de cero. Lo que suba el profesor no se conserva, y la guía
+  (`docs/guia-de-la-demo.md`, Ep13-Hu12) lo dice.
+- **`publicar-demo.ps1`** compila el frontend y arma `despliegue/_space` (sin
+  `.env`, sin `backend/storage`, sin `.venv`, `node_modules` ni tests; lo
+  comprueba) y con `-Subir -Space usuario/nombre` lo sube con `hf upload`.
 
-**Sin probar todavía: el contenedor.** Docker Desktop está instalado pero su
-motor no arranca: WSL 2 está, pero sin distribuciones, y Docker Desktop no
-llega a crear la suya. Probado sin Docker: la siembra en `demo_local` y el
-backend sirviendo `dist/` en el 7860 (configuración `demo-local` de
-`.claude/launch.json`); la portada carga el catálogo importado, `/telas/3`
-devuelve la página y `/api/no-existe`, un 404 en JSON. `bash -n` sobre
-`arrancar.sh`: sintaxis correcta.
+**Probado en local, sin subir**: `app.py` desde `despliegue/_space`, contra el
+esquema `demo_local` vaciado (configuración `demo-local`): aplica las
+migraciones desde cero, importa las 26 telas desde la estructura del Space y
+sirve la página; `HEAD /` da 200. Esa prueba encontró que la siembra buscaba el
+catálogo en la ruta del repositorio y no en la del Space (arreglado: `app.py`
+le pasa las rutas). Lo que solo se puede ver en el Space: que `packages.txt`
+instale PostgreSQL y que `initdb` corra como el usuario del Space. Docker
+Desktop no arranca en este equipo (WSL sin distribuciones), así que no hubo
+ensayo en Linux.
 
 ---
 

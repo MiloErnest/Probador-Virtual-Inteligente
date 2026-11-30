@@ -4,5 +4,5 @@
 -r requirements.txt
 
 pytest==8.3.4
-httpx==0.28.1        # requerido por fastapi.testclient.TestClient
+httpx==0.29.0       # requerido por fastapi.testclient.TestClient
 ruff==0.8.4          # linter + formateador
