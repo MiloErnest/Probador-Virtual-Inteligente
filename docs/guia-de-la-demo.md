@@ -1,14 +1,13 @@
 # Guía de la demostración · TRAMA, probador virtual de telas
 
-> Ep13-Hu12. Una página. Los huecos entre `⟨ ⟩` se rellenan al publicar el
-> Space: **la contraseña no se escribe en este archivo**, que está en el
-> repositorio. La versión con la contraseña va solo en el documento entregado.
+> Ep13-Hu12. Una página. **La contraseña no se escribe en este archivo**, que
+> está en el repositorio: va solo en el documento entregado.
 
 ## Entrar
 
 | | |
 |---|---|
-| **Dirección** | ⟨https://usuario-space.hf.space⟩ — ábrela tal cual, no la página del Space en huggingface.co |
+| **Dirección** | https://dmilo21-trama.hf.space — ábrela tal cual, no la página del Space en huggingface.co |
 | **Correo** | `demo@example.com` |
 | **Contraseña** | ⟨la del documento entregado⟩ |
 

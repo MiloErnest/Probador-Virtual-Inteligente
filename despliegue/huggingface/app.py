@@ -28,9 +28,32 @@ from __future__ import annotations
 import glob
 import os
 import secrets
+import shutil
 import subprocess
 import sys
 from pathlib import Path
+
+try:
+    # El hardware gratuito de la cuenta es ZeroGPU (CPU Basic sale desactivado),
+    # y un Space de ZeroGPU se apaga al arrancar si no declara al menos una
+    # función con @spaces.GPU («No @spaces.GPU function detected during
+    # startup», medido el 30/11/2026). La aplicación no usa GPU: las telas las
+    # pone el motor determinista en CPU, y el probador llama al Space de FASHN.
+    # Esta función solo cumple esa condición; no se llama nunca.
+    #
+    # Declararla no basta: `spaces` AVISA a la plataforma de que el arranque
+    # terminó (`zerogpu_startup`) desde el arranque de Gradio, que aquí no se
+    # usa. Sin ese aviso el Space se apagaba igual; se hace a mano en main(),
+    # justo antes de servir (leído en el código de spaces 0.52.1).
+    import spaces
+    from spaces import zero as _zero
+
+    @spaces.GPU(duration=1)
+    def _gpu_sin_uso() -> None:
+        return None
+
+except ImportError:  # fuera del Space (en local) no está el paquete `spaces`
+    _zero = None
 
 AQUI = Path(__file__).resolve().parent
 BACKEND = AQUI / "backend"
@@ -44,23 +67,34 @@ def _por_defecto(nombre: str, valor: str) -> None:
 
 def _levantar_postgresql() -> str:
     """Arranca PostgreSQL en /tmp y devuelve la URL de conexión."""
-    binarios = sorted(glob.glob("/usr/lib/postgresql/*/bin"))
+    binarios = glob.glob("/usr/lib/postgresql/*/bin")
     if not binarios:
         sys.exit("No está PostgreSQL: falta `postgresql` en packages.txt.")
-    pg = Path(binarios[-1])
+    pg = Path(max(binarios, key=lambda b: int(Path(b).parent.name)))
+
+    # En un Space de ZeroGPU la aplicación corre como ROOT, y PostgreSQL se
+    # niega a crear su base como root («initdb: cannot be run as root», medido
+    # el 30/11/2026). Sus procesos van con el usuario de sistema `postgres`,
+    # que crea el propio paquete; la aplicación se conecta por el socket igual.
+    como = ["runuser", "-u", "postgres", "--"] if os.geteuid() == 0 else []
+    PGDATA.mkdir(parents=True, exist_ok=True)
+    if como:
+        shutil.chown(PGDATA, user="postgres", group="postgres")
+
     if not (PGDATA / "PG_VERSION").is_file():
         # trust: la base solo escucha en un socket local (listen_addresses
         # vacío), no en la red.
         subprocess.run(
-            [pg / "initdb", "-D", PGDATA, "-U", "demo", "--auth=trust", "-E", "UTF8", "--locale=C.UTF-8"],
+            [*como, pg / "initdb", "-D", PGDATA, "-U", "demo", "--auth=trust", "-E", "UTF8",
+             "--locale=C.UTF-8"],
             check=True, stdout=subprocess.DEVNULL,
         )
     subprocess.run(
-        [pg / "pg_ctl", "-D", PGDATA, "-o", "-c listen_addresses='' -k /tmp", "-w",
-         "-l", "/tmp/postgres.log", "start"],
+        [*como, pg / "pg_ctl", "-D", PGDATA, "-o", "-c listen_addresses='' -k /tmp", "-w",
+         "-l", PGDATA / "postgres.log", "start"],
         check=True,
     )
-    subprocess.run([pg / "createdb", "-h", "/tmp", "-U", "demo", "demo"], stderr=subprocess.DEVNULL)
+    subprocess.run([*como, pg / "createdb", "-h", "/tmp", "-U", "demo", "demo"], stderr=subprocess.DEVNULL)
     return "postgresql+psycopg://demo@/demo?host=/tmp"
 
 
@@ -96,6 +130,9 @@ def main() -> None:
     # poner las variables.
     sys.path.insert(0, str(BACKEND))
     import uvicorn  # noqa: PLC0415
+
+    if _zero is not None and _zero.zerogpu_mode_enabled():
+        _zero.zerogpu_startup()
 
     # proxy_headers: detrás del proxy de Hugging Face, la dirección del cliente
     # viene en X-Forwarded-For. Sin esto, el límite de intentos de inicio de

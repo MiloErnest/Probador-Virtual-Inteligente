@@ -48,6 +48,26 @@ aviso inocuo: `HTTP_422_UNPROCESSABLE_ENTITY` está obsoleto en Starlette 1.x
   `.env`, sin `backend/storage`, sin `.venv`, `node_modules` ni tests; lo
   comprueba) y con `-Subir -Space usuario/nombre` lo sube con `hf upload`.
 
+**PUBLICADA (privada) en `https://dmilo21-trama.hf.space`**, Space
+`Dmilo21/trama`, hardware ZeroGPU (CPU Basic sale desactivado en la cuenta).
+Tres cosas que solo aparecieron allí, una por intento, y quedaron arregladas:
+
+1. El Space instala también `gradio[oauth,mcp]`, `spaces` y `torch`; el extra
+   `mcp` obligó a subir pydantic a 2.12.5.
+2. En ZeroGPU la aplicación corre como **root** y `initdb` se niega: los
+   procesos de PostgreSQL van con `runuser -u postgres`.
+3. ZeroGPU apaga el Space si no hay una función con `@spaces.GPU` **y** no se
+   le avisa del arranque. Ese aviso lo da `spaces` desde el arranque de
+   Gradio, que aquí no se usa: `app.py` declara una función que nunca se llama
+   y llama a `zerogpu_startup()` antes de uvicorn (leído en el código de
+   spaces 0.52.1).
+
+Comprobado en la dirección directa: `/api/health` (base arriba, producción),
+la portada y `/telas/3` devuelven la página, `/api/no-existe` un 404 en JSON,
+26 telas con sus mosaicos; el registro muestra la cuenta sembrada (5 prendas,
+11 pruebas en 7 s). Falta: que el usuario entre con la cuenta en el navegador,
+y hacerla pública.
+
 **Probado en local, sin subir**: `app.py` desde `despliegue/_space`, contra el
 esquema `demo_local` vaciado (configuración `demo-local`): aplica las
 migraciones desde cero, importa las 26 telas desde la estructura del Space y
