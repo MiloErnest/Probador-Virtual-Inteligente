@@ -28,6 +28,19 @@ export default function RegisterPage() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError(null)
+    // Las mismas reglas que el servidor, dichas en español y antes de enviar.
+    if (!name.trim()) {
+      setError('Escribe tu nombre.')
+      return
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setError('Escribe un correo electrónico válido, por ejemplo nombre@correo.com.')
+      return
+    }
+    if (password.length < 8) {
+      setError('La contraseña necesita al menos 8 caracteres.')
+      return
+    }
     setEnviando(true)
     try {
       await register(name, email, password)

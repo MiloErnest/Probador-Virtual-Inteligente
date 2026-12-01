@@ -27,6 +27,16 @@ export default function LoginPage() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError(null)
+    // Antes de enviar, en español: con el correo vacío, el servidor respondía
+    // con el texto crudo de su validador, en inglés.
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setError('Escribe un correo electrónico válido, por ejemplo nombre@correo.com.')
+      return
+    }
+    if (!password) {
+      setError('Escribe tu contraseña.')
+      return
+    }
     setEnviando(true)
     try {
       await login(email, password)
