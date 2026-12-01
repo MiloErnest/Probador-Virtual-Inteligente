@@ -37,6 +37,12 @@ texto: `ink-40` daba 3,0:1 y la tinta al 40 % sobre negro 3,8:1 (el mínimo es
 - Los avisos al lector: al lanzar una prueba de tela, la región `aria-live`
   dijo «La prueba con Tela lisa verde hierba: en marcha.» y, al terminar,
   «…: lista.». (La prueba de comprobación se borró después.)
+- A 200 % de zoom (una ventana de 640 px): ninguna de las ocho pantallas con
+  y sin sesión se desborda a lo ancho; solo se desplaza, dentro de su fila, el
+  carrusel de telas de Inicio, a propósito.
+- Los errores de Entrar y Crear cuenta quedan ligados a cada campo
+  (`aria-invalid` y `aria-describedby`): al volver a un campo, el lector dice
+  el error.
 - Los textos alternativos dicen qué es cada imagen: «Vestido con Estampado
   floral acuarela: tela estampada, color dominante crudo con flores rosa y
   salvia».

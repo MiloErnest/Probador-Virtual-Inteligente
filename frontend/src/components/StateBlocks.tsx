@@ -11,6 +11,8 @@
 import type { ReactNode } from 'react'
 
 interface MessageProps {
+  /** Para que los campos de un formulario lo señalen con aria-describedby. */
+  id?: string
   title: string
   detail?: string
   action?: ReactNode
@@ -28,9 +30,9 @@ export function LoadingBlock({ label = 'Cargando…' }: { label?: string }) {
   )
 }
 
-export function ErrorBlock({ title, detail, action }: MessageProps) {
+export function ErrorBlock({ id, title, detail, action }: MessageProps) {
   return (
-    <div role="alert" className="flex gap-4 rounded border border-ink-10 bg-bone p-5 sm:p-6">
+    <div id={id} role="alert" className="flex gap-4 rounded border border-ink-10 bg-bone p-5 sm:p-6">
       <span className="w-1 shrink-0 rounded-full bg-ink" aria-hidden />
       <div className="min-w-0">
         <p className="rotulo text-ink">Error</p>

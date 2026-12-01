@@ -48,7 +48,7 @@ export default function LoginPage() {
 
       {error && (
         <div className="mt-6">
-          <ErrorBlock title="No se pudo iniciar sesión" detail={error} />
+          <ErrorBlock id="error-entrar" title="No se pudo iniciar sesión" detail={error} />
         </div>
       )}
 
@@ -65,6 +65,8 @@ export default function LoginPage() {
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             className="campo"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? 'error-entrar' : undefined}
           />
         </div>
 
@@ -80,6 +82,8 @@ export default function LoginPage() {
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             className="campo"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? 'error-entrar' : undefined}
           />
         </div>
 

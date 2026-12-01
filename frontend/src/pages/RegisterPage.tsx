@@ -49,7 +49,7 @@ export default function RegisterPage() {
 
       {error && (
         <div className="mt-6">
-          <ErrorBlock title="No se pudo crear la cuenta" detail={error} />
+          <ErrorBlock id="error-registro" title="No se pudo crear la cuenta" detail={error} />
         </div>
       )}
 
@@ -67,6 +67,8 @@ export default function RegisterPage() {
             value={name}
             onChange={(event) => setName(event.target.value)}
             className="campo"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? 'error-registro' : undefined}
           />
         </div>
 
@@ -82,6 +84,8 @@ export default function RegisterPage() {
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             className="campo"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? 'error-registro' : undefined}
           />
         </div>
 
@@ -99,6 +103,8 @@ export default function RegisterPage() {
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             className="campo"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? 'error-registro' : undefined}
           />
           <p className="text-xs text-ink-60">
             Entre {MIN_PASSWORD} y {MAX_PASSWORD} caracteres.
