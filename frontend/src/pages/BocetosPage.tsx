@@ -26,6 +26,7 @@ import { Link } from 'react-router-dom'
 
 import { useAuth } from '@/auth/AuthContext'
 import { EmptyBlock, ErrorBlock, LoadingBlock, Notice } from '@/components/StateBlocks'
+import { useAnunciarCambios } from '@/hooks/useAnunciarCambios'
 import { useApi } from '@/hooks/useApi'
 import {
   createGarmentVariant,
@@ -50,6 +51,8 @@ export default function BocetosPage() {
   const { user } = useAuth()
 
   const [bocetos, setBocetos] = useState<GarmentUpload[]>([])
+  // Ep14-Hu3: que el lector de pantalla diga cuándo la IA termina la prenda o falla.
+  useAnunciarCambios(bocetos, useCallback((b: GarmentUpload) => `La prenda del boceto ${b.name}`, []))
   const [nombre, setNombre] = useState('')
   const [archivo, setArchivo] = useState<File | null>(null)
   const [subiendo, setSubiendo] = useState(false)

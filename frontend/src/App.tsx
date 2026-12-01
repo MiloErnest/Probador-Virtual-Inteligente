@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 
 import { AuthProvider } from '@/auth/AuthContext'
 import RequireAuth from '@/auth/RequireAuth'
+import { Anunciador } from '@/components/Anunciador'
 import MainLayout from '@/layouts/MainLayout'
 import BocetosPage from '@/pages/BocetosPage'
 import FabricsPage from '@/pages/FabricsPage'
@@ -17,6 +18,7 @@ import VerificarCorreoPage from '@/pages/VerificarCorreoPage'
 export default function App() {
   return (
     <AuthProvider>
+      <Anunciador>
       <Routes>
         <Route element={<MainLayout />}>
           {/* Públicas: el catálogo de telas es el escaparate de la tienda y se
@@ -41,6 +43,7 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
+      </Anunciador>
     </AuthProvider>
   )
 }

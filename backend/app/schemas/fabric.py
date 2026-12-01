@@ -70,6 +70,13 @@ class FabricRead(BaseModel):
     color_hex: str | None
     pattern: FabricPattern
 
+    #: El nombre del color calculado de `color_hex` (Ep14-Hu4): «azul marino»,
+    #: «crudo». También en las telas propias, que no traen nombre de tienda.
+    color_label: str | None = None
+    #: La tela dicha con palabras, para quien no ve la foto (Ep14-Hu4): es el
+    #: texto alternativo de la foto y del mosaico.
+    accessible_description: str = ""
+
     #: Foto de catálogo, para la ficha.
     photo_url: str | None = None
     #: Mosaico que se estampa sobre la prenda. Sin él la tela no se puede probar.

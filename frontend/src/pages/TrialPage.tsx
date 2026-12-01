@@ -31,6 +31,7 @@ import { Link, useParams } from 'react-router-dom'
 
 import { EmptyBlock, ErrorBlock, LoadingBlock, Notice } from '@/components/StateBlocks'
 import { useAncla } from '@/hooks/useAncla'
+import { useAnunciarCambios } from '@/hooks/useAnunciarCambios'
 import { useApi } from '@/hooks/useApi'
 import {
   createTrial,
@@ -176,6 +177,12 @@ export default function TrialPage() {
     [telas],
   )
 
+  // Ep14-Hu3: que el lector de pantalla diga cuándo termina o falla una prueba.
+  useAnunciarCambios(
+    pruebas,
+    useCallback((p: Trial) => `La prueba con ${porId.get(p.fabric_id)?.name ?? 'la tela'}`, [porId]),
+  )
+
   // La más reciente de cada tela, solo cuando hay más de una: es la que se
   // marca, para que al repetir una prueba se sepa cuál es cuál.
   const masRecientes = useMemo(() => {
@@ -196,6 +203,8 @@ export default function TrialPage() {
   const telasVisibles = useMemo(() => (telas ?? []).filter((t) => t.texture_url && t.active), [telas])
 
   const [soloElegidas, setSoloElegidas] = useState(false)
+  // Ep14-Hu6: la comparación también como tabla, para quien no ve las imágenes.
+  const [enTabla, setEnTabla] = useState(false)
   const elegidas = pruebas.filter((p) => p.is_favorite).length
   const pruebasVisibles = soloElegidas ? pruebas.filter((p) => p.is_favorite) : pruebas
   // Ep9-Hu9: la lámina lleva lo que se está comparando, las elegidas primero,
@@ -304,7 +313,7 @@ export default function TrialPage() {
                     {tela.texture_url && (
                       <img
                         src={tela.texture_url}
-                        alt={tela.name}
+                        alt={tela.accessible_description || tela.name}
                         loading="lazy"
                         className="h-full w-full object-cover"
                       />
@@ -326,6 +335,16 @@ export default function TrialPage() {
           <h2 className="rotulo">Comparar</h2>
           <div className="flex flex-wrap items-baseline gap-x-5 gap-y-2 text-xs">
             {enMarcha && <span className="text-ink-60">Generando…</span>}
+            {pruebas.length > 0 && (
+              <button
+                type="button"
+                aria-pressed={enTabla}
+                onClick={() => setEnTabla((v) => !v)}
+                className="text-ink underline underline-offset-4"
+              >
+                {enTabla ? 'Ver las imágenes' : 'Ver como tabla'}
+              </button>
+            )}
             {elegidas > 0 && (
               <button
                 type="button"
@@ -354,6 +373,8 @@ export default function TrialPage() {
             title="Todavía no has probado ninguna tela"
             detail="Elige una arriba. La primera tarda menos de un segundo."
           />
+        ) : enTabla ? (
+          <TablaDeComparacion prenda={prenda.name} pruebas={pruebasVisibles} porId={porId} />
         ) : (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {/* En una prenda de boceto, el dibujo va antes que nada: es de
@@ -379,7 +400,11 @@ export default function TrialPage() {
                 {prenda.image_url && (
                   <img
                     src={prenda.image_url}
-                    alt={prenda.name}
+                    alt={
+                      prenda.kind === 'sketch'
+                        ? `Prenda generada por la IA a partir del boceto ${prenda.name}, sin tela probada`
+                        : `${prenda.name}, la prenda original, sin tela probada`
+                    }
                     className="h-full w-full object-contain"
                   />
                 )}
@@ -395,6 +420,7 @@ export default function TrialPage() {
                 key={prueba.id}
                 prueba={prueba}
                 tela={porId.get(prueba.fabric_id)}
+                prendaNombre={prenda.name}
                 masReciente={masRecientes.has(prueba.id)}
                 onRepetir={repetir}
                 onBorrar={borrar}
@@ -408,9 +434,75 @@ export default function TrialPage() {
   )
 }
 
+/**
+ * La comparación como tabla (Ep14-Hu6): lo mismo que las imágenes lado a
+ * lado, para quien no las ve. La tela es el encabezado de cada fila, así el
+ * lector la repite al moverse por las columnas.
+ */
+function TablaDeComparacion({
+  prenda,
+  pruebas,
+  porId,
+}: {
+  prenda: string
+  pruebas: Trial[]
+  porId: Map<number, Fabric>
+}) {
+  const ESTADO: Record<Trial['status'], string> = {
+    pending: 'En cola',
+    processing: 'Generándose',
+    completed: 'Lista',
+    failed: 'Falló',
+  }
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[640px] border-collapse text-left text-sm">
+        <caption className="mb-3 text-left text-xs text-ink-60">
+          Telas probadas en {prenda}: {pruebas.length} {pruebas.length === 1 ? 'prueba' : 'pruebas'}
+        </caption>
+        <thead>
+          <tr className="border-b border-ink text-[11px] uppercase tracking-rotulo text-ink-60">
+            <th scope="col" className="py-2 pr-4 font-semibold">Tela</th>
+            <th scope="col" className="py-2 pr-4 font-semibold">Cómo es</th>
+            <th scope="col" className="py-2 pr-4 font-semibold">Precio</th>
+            <th scope="col" className="py-2 pr-4 font-semibold">Elegida</th>
+            <th scope="col" className="py-2 pr-4 font-semibold">Nota</th>
+            <th scope="col" className="py-2 font-semibold">Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          {pruebas.map((prueba) => {
+            const tela = porId.get(prueba.fabric_id)
+            return (
+              <tr key={prueba.id} className="border-b border-ink-10 align-top">
+                <th scope="row" className="py-3 pr-4 font-medium">
+                  {tela?.name ?? 'Tela retirada'}
+                </th>
+                <td className="py-3 pr-4 text-ink-80">
+                  {tela ? tela.accessible_description.replace(`${tela.name}: `, '') : '—'}
+                </td>
+                <td className="py-3 pr-4 tabular-nums">
+                  {tela?.price_per_meter != null ? `${tela.price_per_meter.toFixed(2)} ${tela.currency} / m` : 'Sin precio'}
+                </td>
+                <td className="py-3 pr-4">{prueba.is_favorite ? '★ Sí' : 'No'}</td>
+                <td className="py-3 pr-4 text-ink-80">{prueba.notes || 'Sin nota'}</td>
+                <td className="py-3">
+                  {ESTADO[prueba.status]}
+                  {prueba.status === 'failed' && prueba.error_message ? `: ${prueba.error_message}` : ''}
+                </td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
 function ResultadoDePrueba({
   prueba,
   tela,
+  prendaNombre,
   masReciente,
   onRepetir,
   onBorrar,
@@ -418,6 +510,8 @@ function ResultadoDePrueba({
 }: {
   prueba: Trial
   tela: Fabric | undefined
+  /** Para decir qué muestra la imagen: la prenda y la tela (Ep14-Hu5). */
+  prendaNombre: string
   masReciente: boolean
   onRepetir: (id: number) => void
   onBorrar: (id: number) => void
@@ -433,7 +527,7 @@ function ResultadoDePrueba({
         {prueba.output_image_url && (
           <img
             src={prueba.output_image_url}
-            alt={tela?.name ?? 'Resultado'}
+            alt={`${prendaNombre} con ${tela?.accessible_description ?? 'la tela probada'}`}
             className="h-full w-full object-contain"
           />
         )}

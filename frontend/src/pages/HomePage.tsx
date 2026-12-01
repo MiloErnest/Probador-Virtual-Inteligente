@@ -93,7 +93,7 @@ export default function HomePage() {
                   {tela.texture_url && (
                     <img
                       src={tela.texture_url}
-                      alt={tela.name}
+                      alt={tela.accessible_description || tela.name}
                       loading="lazy"
                       className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-110"
                     />

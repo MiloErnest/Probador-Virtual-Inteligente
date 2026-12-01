@@ -36,6 +36,7 @@ from app.services.images import validate_image
 from app.services.storage import FOLDER_FABRICS, Storage
 from app.textil import tela_propia
 from app.textil.errores import ErrorDeMotor
+from app.utils.descripcion import describir_tela, nombre_de_color
 
 #: Lado mayor con que se guarda la foto de una tela del taller. El mosaico sale
 #: a 1024 px del 80% central; guardar más solo ocupa disco.
@@ -166,6 +167,15 @@ class FabricService:
             color_name=tela.color_name,
             color_hex=tela.color_hex,
             pattern=tela.pattern,
+            color_label=nombre_de_color(tela.color_hex),
+            accessible_description=describir_tela(
+                nombre=tela.name,
+                dibujo=tela.pattern.value,
+                color_hex=tela.color_hex,
+                color_tienda=tela.color_name,
+                composicion=tela.composition,
+                gramaje=tela.weight_gsm,
+            ),
             photo_url=self.storage.public_url(tela.photo_key),
             texture_url=self.storage.public_url(tela.texture_key),
             default_repeat=tela.default_repeat,

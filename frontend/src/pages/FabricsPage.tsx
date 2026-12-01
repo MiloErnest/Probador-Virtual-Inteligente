@@ -164,7 +164,7 @@ function FichaDeTela({ tela }: { tela: Fabric }) {
         {tela.photo_url && (
           <img
             src={tela.photo_url}
-            alt={tela.name}
+            alt={tela.accessible_description || tela.name}
             loading="lazy"
             className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.06]"
           />

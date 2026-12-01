@@ -24,6 +24,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 
 import { EmptyBlock, ErrorBlock, LoadingBlock, Notice } from '@/components/StateBlocks'
 import { useAncla } from '@/hooks/useAncla'
+import { useAnunciarCambios } from '@/hooks/useAnunciarCambios'
 import { useApi } from '@/hooks/useApi'
 import {
   createTryOn,
@@ -87,6 +88,8 @@ export default function ProbadorPage() {
   // concreta (y para enseñar el aviso de Ep11-Hu20 sin tocar nada).
   const parteDeLaUrl = useRef<string | null>(params.get('parte'))
   const [probadas, setProbadas] = useState<TryOn[]>([])
+  // Ep14-Hu3: que el lector de pantalla diga cuándo termina o falla una prueba.
+  useAnunciarCambios(probadas, useCallback(() => 'La prueba en tu foto', []))
   const [fallo, setFallo] = useState<string | null>(null)
   const [lanzando, setLanzando] = useState(false)
 
@@ -110,6 +113,19 @@ export default function ProbadorPage() {
   const conTela = useMemo(
     () => (pruebasTela.data ?? []).filter((p) => p.status === 'completed' && p.output_image_url),
     [pruebasTela.data],
+  )
+
+  // Qué lleva puesto cada resultado, dicho con palabras (Ep14-Hu5): el texto
+  // alternativo decía solo «Con la prenda puesta».
+  const queLlevaPuesto = useCallback(
+    (probada: TryOn): string => {
+      const prueba = (pruebasTela.data ?? []).find((p) => p.id === probada.fabric_trial_id)
+      const prenda = prendaPorId.get(prueba?.garment_upload_id ?? probada.garment_upload_id ?? -1)
+      const tela = prueba ? nombreDeTela.get(prueba.fabric_id) : undefined
+      const nombre = prenda?.name ?? 'la prenda'
+      return tela ? `${nombre} con ${tela}` : nombre
+    },
+    [pruebasTela.data, prendaPorId, nombreDeTela],
   )
 
   const prendaElegida = useMemo(() => {
@@ -373,6 +389,7 @@ export default function ProbadorPage() {
               <ResultadoDePrueba
                 key={probada.id}
                 probada={probada}
+                llevaPuesto={queLlevaPuesto(probada)}
                 onBorrar={borrarProbada}
                 onOtraVariante={otraVariante}
               />
@@ -700,10 +717,13 @@ function Miniatura({
 
 function ResultadoDePrueba({
   probada,
+  llevaPuesto,
   onBorrar,
   onOtraVariante,
 }: {
   probada: TryOn
+  /** «Camiseta blanca con Vichy rojo»: para los textos alternativos (Ep14-Hu5). */
+  llevaPuesto: string
   onBorrar: (id: number) => void
   onOtraVariante: (probada: TryOn) => void
 }) {
@@ -720,7 +740,7 @@ function ResultadoDePrueba({
       <figure className="space-y-2">
         <div className="aspect-[3/4] overflow-hidden rounded border border-ink-10 bg-bone">
           {probada.person_image_url && (
-            <img src={probada.person_image_url} alt="Tu foto" className="h-full w-full object-contain" />
+            <img src={probada.person_image_url} alt="Tu foto, antes de probarte la prenda" className="h-full w-full object-contain" />
           )}
         </div>
         <figcaption className="text-xs text-ink-60">Tu foto</figcaption>
@@ -733,10 +753,11 @@ function ResultadoDePrueba({
               antes={probada.person_image_url}
               despues={probada.output_image_url!}
               zona={verZona ? probada.zone_image_url : null}
+              llevaPuesto={llevaPuesto}
             />
           ) : (
             probada.output_image_url && (
-              <img src={probada.output_image_url} alt="Con la prenda puesta" className="h-full w-full object-contain" />
+              <img src={probada.output_image_url} alt={`Tu foto con ${llevaPuesto} puesta`} className="h-full w-full object-contain" />
             )
           )}
           {enCurso && (
@@ -774,7 +795,7 @@ function ResultadoDePrueba({
       <div className="space-y-3">
         <div className="aspect-[3/4] overflow-hidden rounded border border-ink-10 bg-white">
           {probada.garment_image_url && (
-            <img src={probada.garment_image_url} alt="La prenda enviada" className="h-full w-full object-contain" />
+            <img src={probada.garment_image_url} alt={`La prenda que se envió al modelo: ${llevaPuesto}`} className="h-full w-full object-contain" />
           )}
         </div>
         <div className="space-y-1 text-[11px] text-ink-60">
@@ -841,7 +862,17 @@ function ResultadoDePrueba({
  * como MÁSCARA de un rayado en tinta: forma, no color, como el resto de la
  * interfaz.
  */
-function Comparador({ antes, despues, zona }: { antes: string; despues: string; zona: string | null }) {
+function Comparador({
+  antes,
+  despues,
+  zona,
+  llevaPuesto,
+}: {
+  antes: string
+  despues: string
+  zona: string | null
+  llevaPuesto: string
+}) {
   const [corte, setCorte] = useState(50)
   const mascara = zona
     ? {
@@ -858,7 +889,7 @@ function Comparador({ antes, despues, zona }: { antes: string; despues: string; 
     : undefined
   return (
     <div className="absolute inset-0 select-none">
-      <img src={despues} alt="Con la prenda puesta" className="absolute inset-0 h-full w-full object-contain" />
+      <img src={despues} alt={`Tu foto con ${llevaPuesto} puesta`} className="absolute inset-0 h-full w-full object-contain" />
       <img
         src={antes}
         alt="Tu foto, para comparar"
@@ -876,26 +907,48 @@ function Comparador({ antes, despues, zona }: { antes: string; despues: string; 
           }}
         />
       )}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 w-px bg-paper shadow-[0_0_0_1px_rgba(0,0,0,0.6)]"
-        style={{ left: `${corte}%` }}
-      />
-      <span className="pointer-events-none absolute left-2 top-2 rounded-sm bg-paper/85 px-1.5 py-0.5 text-[10px]">
-        Tu foto
-      </span>
-      <span className="pointer-events-none absolute right-2 top-2 rounded-sm bg-paper/85 px-1.5 py-0.5 text-[10px]">
-        Con la prenda
-      </span>
+      {/* El control va ANTES que la línea y los rótulos para que estos, con
+          `peer-focus-visible`, puedan reaccionar a su foco (Ep14-Hu8): el
+          control es invisible, y sin esto no se veía cuándo tenía el foco.
+          Encima quedan solo cosas que no reciben el ratón. */}
       <input
         type="range"
         min={0}
         max={100}
+        step={5}
         value={corte}
         onChange={(e) => setCorte(Number(e.target.value))}
         aria-label="Comparar tu foto con el resultado"
-        className="absolute inset-0 h-full w-full cursor-ew-resize opacity-0"
+        aria-valuetext={
+          corte <= 0
+            ? 'Se ve solo el resultado'
+            : corte >= 100
+              ? 'Se ve solo tu foto'
+              : `${corte}% de tu foto a la izquierda, ${100 - corte}% del resultado a la derecha`
+        }
+        className="peer absolute inset-0 h-full w-full cursor-ew-resize opacity-0"
       />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 w-px bg-paper shadow-[0_0_0_1px_rgba(0,0,0,0.6)] peer-focus-visible:w-1 peer-focus-visible:bg-ink peer-focus-visible:shadow-[0_0_0_2px_#fff]"
+        style={{ left: `${corte}%` }}
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 rounded-sm peer-focus-visible:ring-2 peer-focus-visible:ring-inset peer-focus-visible:ring-ink"
+      />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute left-2 top-2 rounded-sm bg-paper/85 px-1.5 py-0.5 text-[10px]"
+      >
+        Tu foto
+      </span>
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute right-2 top-2 rounded-sm bg-paper/85 px-1.5 py-0.5 text-[10px]"
+      >
+        Con la prenda
+      </span>
     </div>
   )
 }

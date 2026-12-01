@@ -382,7 +382,7 @@ function TarjetaDeTela({
         style={{ backgroundColor: tela.color_hex ?? '#f7f7f5' }}
       >
         {tela.texture_url && (
-          <img src={tela.texture_url} alt={`Mosaico de ${tela.name}`} loading="lazy" className="h-full w-full object-cover" />
+          <img src={tela.texture_url} alt={`Mosaico de ${tela.accessible_description || tela.name}`} loading="lazy" className="h-full w-full object-cover" />
         )}
       </div>
 

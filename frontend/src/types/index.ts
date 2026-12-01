@@ -61,6 +61,10 @@ export interface Fabric {
   color_name: string | null
   color_hex: string | null
   pattern: FabricPattern
+  /** El color con un nombre que se entiende, calculado de la tela (Ep14-Hu4). */
+  color_label: string | null
+  /** La tela dicha con palabras: texto alternativo de su foto y su mosaico (Ep14-Hu4). */
+  accessible_description: string
 
   /** Foto de catálogo, para la ficha. */
   photo_url: string | null
