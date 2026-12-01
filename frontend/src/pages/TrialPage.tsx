@@ -639,7 +639,7 @@ function ResultadoDePrueba({
               type="button"
               aria-pressed={prueba.is_favorite}
               onClick={() => onActualizar(prueba.id, { isFavorite: !prueba.is_favorite })}
-              className="text-[11px] text-ink underline underline-offset-4"
+              className="accion text-[11px] text-ink underline underline-offset-4"
             >
               {prueba.is_favorite ? '★ Quitar de elegidas' : '☆ Elegir'}
             </button>
@@ -648,7 +648,7 @@ function ResultadoDePrueba({
             <button
               type="button"
               onClick={() => setEditandoNota(true)}
-              className="text-[11px] text-ink underline underline-offset-4"
+              className="accion text-[11px] text-ink underline underline-offset-4"
             >
               {prueba.notes ? 'Editar nota' : 'Anotar'}
             </button>
@@ -657,7 +657,7 @@ function ResultadoDePrueba({
             <a
               href={downloadUrls.trial(prueba.id)}
               download
-              className="text-[11px] text-ink underline underline-offset-4"
+              className="accion text-[11px] text-ink underline underline-offset-4"
             >
               Descargar
             </a>
@@ -670,7 +670,7 @@ function ResultadoDePrueba({
           {prueba.status === 'completed' && (
             <Link
               to={`/probador?prueba=${prueba.id}`}
-              className="text-[11px] text-ink underline underline-offset-4"
+              className="accion text-[11px] text-ink underline underline-offset-4"
             >
               Probármela
             </Link>
@@ -680,7 +680,7 @@ function ResultadoDePrueba({
               type="button"
               onClick={() => onRepetir(prueba.id)}
               title="Otra prueba con la misma prenda y la misma tela, con el motor de hoy. Esta se conserva."
-              className="text-[11px] text-ink underline underline-offset-4"
+              className="accion text-[11px] text-ink underline underline-offset-4"
             >
               Repetir con el motor de hoy
             </button>
@@ -688,7 +688,7 @@ function ResultadoDePrueba({
           <button
             type="button"
             onClick={() => onBorrar(prueba.id)}
-            className="text-[11px] text-ink-60 underline underline-offset-4 hover:text-ink"
+            className="accion text-[11px] text-ink-60 underline underline-offset-4 hover:text-ink"
           >
             Quitar
           </button>

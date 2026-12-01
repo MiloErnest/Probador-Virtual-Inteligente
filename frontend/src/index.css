@@ -116,6 +116,13 @@
            font-medium text-paper transition focus:translate-y-0;
   }
 
+  /* Enlace o botón de acción pequeño (Ep14-Hu9): por pequeño que sea el texto,
+     la zona que se pulsa mide al menos 24 px de alto (WCAG 2.2, 2.5.8). Lo
+     marcó la auditoría en las acciones de cada prueba de tela. */
+  .accion {
+    @apply inline-flex min-h-6 items-center py-1;
+  }
+
   /* Solo para el lector de pantalla: no ocupa sitio en la página. */
   .solo-lector {
     @apply sr-only;
