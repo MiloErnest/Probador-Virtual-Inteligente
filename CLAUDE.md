@@ -925,3 +925,17 @@ bajo en toda la página, no por falta de color.
   único que funciona para quien no distingue el rojo del verde.
 - Tipografía fluida con `clamp()`.
 - El menú móvil ocupa la pantalla entera.
+
+**Accesibilidad (Ep14, 01/12/2026).** Lo de base: «Saltar al contenido», un
+título por pantalla, el foco al contenido al cambiar de pantalla, el menú móvil
+inerte cerrado, avisos `aria-live` (`components/Anunciador.tsx`,
+`hooks/useAnunciarCambios.ts`), las telas descritas con palabras
+(`app/utils/descripcion.py`: el color se nombra por distancia en CIELAB) y la
+comparación en tabla. Encima, el **menú de accesibilidad** propio
+(`src/accesibilidad/`, botón abajo a la izquierda y Ctrl+U): cada opción es una
+clase en `<html>` y sus estilos van al final de `index.css`; una pantalla nueva
+queda cubierta sin hacer nada. Con «Invertido», las fotos y las muestras de
+color se vuelven a invertir: el color de una tela es el dato. Los grises de
+texto: nunca `ink-40` ni `paper/40` (3,0:1 y 3,8:1); `ink-60` es el más claro
+que pasa (5,7:1). Auditar: cargar `/node_modules/axe-core/axe.min.js` en la
+página del servidor de desarrollo y ejecutar `axe.run()`.

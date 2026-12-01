@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 
+import MenuAccesibilidad from '@/accesibilidad/MenuAccesibilidad'
 import Navbar from '@/components/Navbar'
 
 /**
@@ -78,6 +79,8 @@ export default function MainLayout() {
           </p>
         </div>
       </footer>
+
+      <MenuAccesibilidad />
     </div>
   )
 }

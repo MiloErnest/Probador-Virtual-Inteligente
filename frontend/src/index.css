@@ -134,3 +134,106 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* =========================================================================
+   Menú de accesibilidad (src/accesibilidad/). Cada opción es una clase en
+   <html>: ninguna pantalla tiene que saber que el menú existe.
+   ========================================================================= */
+
+/* Contraste alto: los grises de texto y los bordes pasan a tinta plena. */
+html.a11y-contraste [class*='text-ink-'],
+html.a11y-contraste .rotulo,
+html.a11y-contraste .pill,
+html.a11y-contraste ::placeholder {
+  color: #0a0a0b !important;
+}
+html.a11y-contraste [class*='text-paper/'] {
+  color: #ffffff !important;
+}
+html.a11y-contraste [class*='border-ink-'],
+html.a11y-contraste .card,
+html.a11y-contraste .campo {
+  border-color: #0a0a0b !important;
+}
+
+/* Colores invertidos: fondo negro y letra blanca. Las fotos, los mosaicos y
+   las muestras de color se vuelven a invertir: en esta aplicación el color de
+   una tela es el dato, y no se puede falsear. El filtro va en <html> porque es
+   el único elemento en el que no rompe la posición fija de la cabecera. */
+html.a11y-invertido {
+  filter: invert(1) hue-rotate(180deg);
+  background: #ffffff;
+}
+html.a11y-invertido img,
+html.a11y-invertido video,
+html.a11y-invertido [style*='background-color'] {
+  filter: invert(1) hue-rotate(180deg);
+}
+/* Una foto DENTRO de un recuadro con su color de fondo (las fichas de tela)
+   ya vuelve a su color con el recuadro: invertirla otra vez la falseaba (el
+   denim azul oscuro salía celeste). */
+html.a11y-invertido [style*='background-color'] img {
+  filter: none;
+}
+
+/* Agrandar texto: la página entera crece, como el zoom del navegador, y sigue
+   cabiendo. Con «font-size» no bastaba: muchos rótulos van en píxeles. */
+html.a11y-texto-1 #root {
+  zoom: 1.15;
+}
+html.a11y-texto-2 #root {
+  zoom: 1.3;
+}
+html.a11y-texto-3 #root {
+  zoom: 1.5;
+}
+
+/* Resaltar enlaces: subrayado grueso y un marco, por forma y no por color. */
+html.a11y-enlaces #root a {
+  text-decoration: underline !important;
+  text-decoration-thickness: 2px !important;
+  text-underline-offset: 4px !important;
+  outline: 2px dashed #0a0a0b;
+  outline-offset: 2px;
+}
+
+/* Espaciado de texto: los valores de WCAG 1.4.12. */
+html.a11y-espaciado #root * {
+  letter-spacing: 0.12em !important;
+  word-spacing: 0.16em !important;
+  line-height: 1.5 !important;
+}
+html.a11y-espaciado #root p {
+  margin-bottom: 0.5em;
+}
+
+/* Detener animaciones: lo mismo que pedirlo al sistema. */
+html.a11y-sin-animaciones *,
+html.a11y-sin-animaciones ::before,
+html.a11y-sin-animaciones ::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Ocultar imágenes: siguen en su sitio y con su texto para el lector. */
+html.a11y-sin-imagenes #root img {
+  visibility: hidden !important;
+}
+
+/* Letra para dislexia y baja visión: Atkinson Hyperlegible (libre, del
+   Braille Institute), que distingue letras que se confunden (b/d, I/l/1).
+   Se descarga solo si se activa; mientras, Verdana. */
+html.a11y-dislexia #root,
+html.a11y-dislexia #root * {
+  font-family: 'Atkinson Hyperlegible', Verdana, sans-serif !important;
+}
+
+/* Cursor grande: una flecha de 48 px negra con borde blanco. */
+html.a11y-cursor,
+html.a11y-cursor * {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 24 24'%3E%3Cpath d='M3 2l17 9-7.5 1.6L9 20z' fill='%230A0A0B' stroke='white' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/svg%3E")
+      4 2,
+    auto !important;
+}

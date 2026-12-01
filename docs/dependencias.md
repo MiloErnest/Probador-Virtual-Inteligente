@@ -43,6 +43,7 @@
 | typescript | 5.9.3 | Tipos; `npm run build` no compila si fallan. | Bajo. |
 | tailwindcss, postcss, autoprefixer | 3.4.19, 8.5.28, 10.5.5 | Los estilos. | Se quedó en Tailwind 3: la 4 cambia la configuración. |
 | @types/react, @types/react-dom, @types/node | 18.3.31, 18.3.7, 22.20.1 | Tipos para TypeScript. | Bajo. |
+| axe-core (dev) | 4.14.0 (exacta) | La auditoría automática de accesibilidad (Ep14-Hu9): se carga en la página desde el servidor de desarrollo y se ejecuta sobre cada pantalla. No entra en la aplicación compilada. | Bajo: si una regla cambia entre versiones, cambia lo que marca, no cómo funciona la aplicación. Se fijó la 4.14.0 y no la 4.14.1, que tenía dos semanas. |
 
 Sin librería de peticiones: se usa `fetch` nativo (ver abajo). Sin librería de
 estado: basta el estado de React y un contexto para la sesión.
@@ -63,3 +64,4 @@ estado: basta el estado de React y un contexto para la sesión.
 | Cookie `httpOnly` para la sesión | Token en `localStorage` | Un script inyectado no puede leer la cookie (Ep5-Hu6). |
 | PostgreSQL dentro del Space de la demo | SQLite | Las migraciones usan `now()` y no corren en SQLite. |
 | Space de SDK Gradio | Space de Docker | Docker es de pago en Hugging Face; el de Gradio, gratuito. |
+| Menú de accesibilidad propio (`src/accesibilidad/`) | UserWay y servicios parecidos | Se instalan con un script de un tercero que se descarga en cada visita, pide cuenta y recoge datos de uso; el propio hace lo mismo sin nada de fuera y funciona también instalado y sin conexión. |

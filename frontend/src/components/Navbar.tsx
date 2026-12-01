@@ -172,7 +172,7 @@ export default function Navbar() {
             </NavLink>
           ))}
 
-          <div className="mt-auto pb-10 pt-8">
+          <div className="mt-auto pb-24 pt-8">
             {isAuthenticated ? (
               <div className="flex items-center justify-between gap-4">
                 <span className="min-w-0 truncate text-sm text-ink-60">{user?.email}</span>

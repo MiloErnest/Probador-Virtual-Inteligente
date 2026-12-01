@@ -2,8 +2,13 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 
+import { aplicar, leer } from '@/accesibilidad/preferencias'
 import App from '@/App'
 import '@/index.css'
+
+// Las preferencias del menú de accesibilidad, ANTES de pintar: si no, la
+// página aparece un instante sin el contraste o el tamaño que se pidió.
+aplicar(leer())
 
 const container = document.getElementById('root')
 if (!container) throw new Error('No se encontró el elemento #root en index.html')
