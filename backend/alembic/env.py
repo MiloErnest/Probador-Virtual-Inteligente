@@ -34,7 +34,13 @@ config = context.config
 config.set_main_option("sqlalchemy.url", settings.DATABASE_URL.replace("%", "%%"))
 
 if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
+    # disable_existing_loggers=False: por defecto, fileConfig APAGA todos los
+    # registros que ya existían. Cuando Alembic corre dentro de otro proceso —
+    # las pruebas contra PostgreSQL migran así—, el registro del probador quedaba
+    # mudo y la traza de un fallo inesperado no llegaba a ningún sitio (lo
+    # encontró test_hu8_un_fallo_inesperado_va_al_registro_con_su_traza, que
+    # solo fallaba contra PostgreSQL, el 01/12/2026).
+    fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 target_metadata = Base.metadata
 
