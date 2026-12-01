@@ -527,7 +527,7 @@ function ResultadoDePrueba({
               >
                 Cancelar
               </button>
-              <span className="ml-auto text-ink-40">{nota.length}/500</span>
+              <span className="ml-auto text-ink-60">{nota.length}/500</span>
             </div>
           </form>
         ) : (

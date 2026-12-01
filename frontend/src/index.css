@@ -101,11 +101,36 @@
 
   .campo {
     @apply w-full rounded border border-ink-20 bg-paper px-3.5 py-2.5 text-sm text-ink
-           transition placeholder:text-ink-40 hover:border-ink-40 focus:border-ink;
+           transition placeholder:text-ink-60 hover:border-ink-40 focus:border-ink;
   }
 
   /* Enlace de texto: el subrayado se despega de la letra para que se lea. */
   .enlace {
     @apply underline decoration-ink-20 underline-offset-4 transition hover:decoration-ink;
+  }
+
+  /* «Saltar al contenido» (Ep14-Hu1): fuera de la vista hasta que recibe el
+     foco con el tabulador; entonces aparece arriba, encima de la cabecera. */
+  .saltar {
+    @apply fixed left-3 top-3 z-50 -translate-y-24 rounded-full bg-ink px-4 py-2 text-sm
+           font-medium text-paper transition focus:translate-y-0;
+  }
+
+  /* Solo para el lector de pantalla: no ocupa sitio en la página. */
+  .solo-lector {
+    @apply sr-only;
+  }
+}
+
+/* Si el sistema pide reducir el movimiento (Ep14-Hu7), fuera animaciones y
+   transiciones: la entrada de cada pantalla, el latido del estado, el menú. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

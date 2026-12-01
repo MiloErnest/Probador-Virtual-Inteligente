@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 
 import { useAuth } from '@/auth/AuthContext'
@@ -27,6 +27,30 @@ export default function Navbar() {
     }
   }, [abierto])
 
+  // Cerrado, el menú móvil solo era transparente: sus enlaces se seguían
+  // alcanzando con el tabulador sin verse (Ep14-Hu1). `inert` los saca del
+  // recorrido y del lector de pantalla. Va por el DOM porque React 18 no
+  // conoce todavía el atributo.
+  const menu = useRef<HTMLDivElement>(null)
+  const boton = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (abierto) menu.current?.removeAttribute('inert')
+    else menu.current?.setAttribute('inert', '')
+  }, [abierto])
+
+  // Escape lo cierra y devuelve el foco al botón que lo abrió.
+  useEffect(() => {
+    if (!abierto) return
+    function alPulsar(evento: KeyboardEvent) {
+      if (evento.key === 'Escape') {
+        setAbierto(false)
+        boton.current?.focus()
+      }
+    }
+    document.addEventListener('keydown', alPulsar)
+    return () => document.removeEventListener('keydown', alPulsar)
+  }, [abierto])
+
   function salir() {
     logout()
     setAbierto(false)
@@ -36,13 +60,18 @@ export default function Navbar() {
   return (
     <header className="sticky top-0 z-40 border-b border-ink-10 bg-paper/90 backdrop-blur-md">
       <div className="wrap flex h-16 items-center justify-between gap-4 sm:h-[72px]">
-        <NavLink to="/" className="group flex items-baseline gap-2" aria-label="Inicio">
+        {/* Sin aria-label: el nombre del enlace es el texto que se ve, más
+            «inicio» solo para el lector. Con un aria-label distinto, quien
+            maneja la página por voz dice lo que ve y no lo encuentra (WCAG
+            2.5.3, lo marcó la auditoría). */}
+        <NavLink to="/" className="group flex items-baseline gap-2">
           <span className="font-display text-xl leading-none tracking-tight sm:text-[22px]">
             Probador
-          </span>
-          <span className="hidden text-[10px] uppercase tracking-rotulo text-ink-40 transition group-hover:text-ink sm:inline">
+          </span>{' '}
+          <span className="hidden text-[10px] uppercase tracking-rotulo text-ink-60 transition group-hover:text-ink sm:inline">
             Virtual
           </span>
+          <span className="sr-only">, inicio</span>
         </NavLink>
 
         <nav className="hidden items-center gap-8 md:flex" aria-label="Principal">
@@ -88,6 +117,7 @@ export default function Navbar() {
           )}
 
           <button
+            ref={boton}
             type="button"
             className="-mr-1 flex h-10 w-10 items-center justify-center md:hidden"
             aria-expanded={abierto}
@@ -117,6 +147,7 @@ export default function Navbar() {
           en un móvil queda apretada contra el borde superior; ocupando la
           pantalla, cada destino es un objetivo grande y legible. */}
       <div
+        ref={menu}
         id="menu-movil"
         className={`fixed inset-x-0 top-16 z-40 h-[calc(100dvh-4rem)] border-t border-ink-10 bg-paper transition-all duration-300 md:hidden ${
           abierto ? 'translate-y-0 opacity-100' : 'pointer-events-none -translate-y-2 opacity-0'
@@ -130,11 +161,11 @@ export default function Navbar() {
               end={item.to === '/'}
               className={({ isActive }) =>
                 `flex items-baseline gap-4 border-b border-ink-10 py-5 font-display text-3xl transition ${
-                  isActive ? 'text-ink' : 'text-ink-40'
+                  isActive ? 'text-ink' : 'text-ink-60'
                 }`
               }
             >
-              <span className="font-sans text-[11px] tabular-nums text-ink-40">
+              <span className="font-sans text-[11px] tabular-nums text-ink-60" aria-hidden>
                 {String(indice + 1).padStart(2, '0')}
               </span>
               {item.label}

@@ -179,20 +179,39 @@ function FichaDeTela({ tela }: { tela: Fabric }) {
       <div className="px-1 pt-3">
         <h3 className="text-sm font-medium leading-snug">{tela.name}</h3>
         {tela.reference && (
-          <p className="mt-0.5 font-mono text-[11px] text-ink-40">{tela.reference}</p>
+          <p className="mt-0.5 font-mono text-[11px] text-ink-60">{tela.reference}</p>
         )}
 
-        <dl className="mt-2 space-y-0.5 text-xs text-ink-60">
-          {tela.composition && <dd>{tela.composition}</dd>}
-          <dd className="flex flex-wrap gap-x-3">
-            {tela.width_cm && <span>{tela.width_cm} cm de ancho</span>}
-            {tela.weight_gsm && <span>{tela.weight_gsm} g/m²</span>}
-          </dd>
+        {/* Cada dato con su término (Ep14-Hu2): sin el <dt>, el lector de
+            pantalla lee «100% algodón» sin decir qué es. El término solo lo
+            oye el lector; a la vista, la ficha queda igual. */}
+        <dl className="mt-2 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-ink-60">
+          {tela.composition && (
+            <div className="w-full">
+              <dt className="sr-only">Composición</dt>
+              <dd>{tela.composition}</dd>
+            </div>
+          )}
+          {tela.width_cm && (
+            <div>
+              <dt className="sr-only">Ancho</dt>
+              <dd>{tela.width_cm} cm de ancho</dd>
+            </div>
+          )}
+          {tela.weight_gsm && (
+            <div>
+              <dt className="sr-only">Gramaje</dt>
+              <dd>{tela.weight_gsm} g/m²</dd>
+            </div>
+          )}
           {/* Las telas digitalizadas de una foto no traen ficha: composición,
               gramaje y precio no se leen en una imagen y no se inventan. Se
               dice, para que el hueco no parezca un olvido. */}
           {!tela.composition && !tela.weight_gsm && !tela.width_cm && tela.price_per_meter === null && (
-            <dd className="italic text-ink-40">Ficha técnica por completar en tienda</dd>
+            <div>
+              <dt className="sr-only">Ficha técnica</dt>
+              <dd className="italic text-ink-60">Por completar en tienda</dd>
+            </div>
           )}
         </dl>
 

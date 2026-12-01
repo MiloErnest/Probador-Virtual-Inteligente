@@ -113,7 +113,7 @@ export default function HomePage() {
           <ol className="mt-10 grid gap-px border-t border-paper/15 sm:grid-cols-2 lg:grid-cols-4">
             {PASOS.map((paso, i) => (
               <li key={paso.titulo} className="border-b border-paper/15 py-8 sm:border-b-0 sm:pr-8">
-                <span className="font-display text-5xl text-paper/25">
+                <span className="font-display text-5xl text-paper/50" aria-hidden>
                   {String(i + 1).padStart(2, '0')}
                 </span>
                 <h3 className="mt-4 text-base font-medium">{paso.titulo}</h3>

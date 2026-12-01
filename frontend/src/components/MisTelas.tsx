@@ -216,7 +216,7 @@ export default function MisTelas() {
           <div className="grid grid-cols-[minmax(0,1fr)_7rem] gap-3">
             <div className="space-y-1.5">
               <label htmlFor="tela-composicion" className="block text-sm font-medium">
-                Composición <span className="font-normal text-ink-40">(opcional)</span>
+                Composición <span className="font-normal text-ink-60">(opcional)</span>
               </label>
               <input
                 id="tela-composicion"

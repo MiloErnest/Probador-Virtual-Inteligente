@@ -692,7 +692,7 @@ function Miniatura({
         <span className={`mt-1 block truncate text-[11px] ${elegida ? 'font-medium' : 'text-ink-60'}`}>
           {elegida ? `✓ ${titulo}` : titulo}
         </span>
-        {detalle && <span className="block truncate text-[10px] text-ink-40">{detalle}</span>}
+        {detalle && <span className="block truncate text-[10px] text-ink-60">{detalle}</span>}
       </button>
     </li>
   )
