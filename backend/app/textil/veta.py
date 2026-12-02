@@ -96,7 +96,8 @@ def coordenadas_de_la_veta(alfa: np.ndarray) -> tuple[np.ndarray, np.ndarray, in
 
     escala = min(1.0, LADO_DE_LA_VETA / max(alto, ancho))
     pequeno = cv2.resize(
-        binaria.astype(np.uint8), (max(8, round(ancho * escala)), max(8, round(alto * escala))),
+        binaria.astype(np.uint8),
+        (max(8, round(ancho * escala)), max(8, round(alto * escala))),
         interpolation=cv2.INTER_NEAREST,
     )
     grosor = grosor_local(pequeno)

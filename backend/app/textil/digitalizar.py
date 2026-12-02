@@ -221,9 +221,7 @@ def medir_rayas(recorte: Image.Image) -> dict:
     # pálido sigan separándose. En RGB, el naranja en sombra del rollo se
     # parecía más al fucsia que a sí mismo.
     brillo = np.maximum(columnas @ LUMINANCIA, 1e-3)
-    rasgos = np.concatenate(
-        [columnas / brillo[:, None], PESO_DEL_BRILLO * brillo[:, None]], axis=1
-    )
+    rasgos = np.concatenate([columnas / brillo[:, None], PESO_DEL_BRILLO * brillo[:, None]], axis=1)
     _, etiquetas = _dos_colores(rasgos, orden=brillo)
     centros = np.stack([columnas[etiquetas == k].mean(axis=0) for k in range(2)])
 
@@ -241,7 +239,7 @@ def medir_rayas(recorte: Image.Image) -> dict:
         "oscuro": centros[0],
         "claro": centros[1],
         "periodo_px": periodo,
-            "proporcion_oscuro": _proporcion_por_periodo(px, periodo),
+        "proporcion_oscuro": _proporcion_por_periodo(px, periodo),
     }
 
 
@@ -363,8 +361,10 @@ def _dos_colores(
     """
     brillo = orden if orden is not None else muestras[:, :3] @ LUMINANCIA
     centros = np.stack(
-        [muestras[brillo <= np.percentile(brillo, 25)].mean(axis=0),
-         muestras[brillo >= np.percentile(brillo, 75)].mean(axis=0)]
+        [
+            muestras[brillo <= np.percentile(brillo, 25)].mean(axis=0),
+            muestras[brillo >= np.percentile(brillo, 75)].mean(axis=0),
+        ]
     )
     etiquetas = np.zeros(len(muestras), dtype=np.int64)
     for _ in range(vueltas):

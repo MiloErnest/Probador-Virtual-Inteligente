@@ -4,7 +4,17 @@ Todo exige token y todo va filtrado por el usuario del token: son fotos de
 personas. Un recurso ajeno responde 404, nunca 403.
 """
 
-from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, Query, Response, UploadFile, status
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    File,
+    Form,
+    HTTPException,
+    Query,
+    Response,
+    UploadFile,
+    status,
+)
 
 from app.api.deps import (
     CurrentUserDep,
@@ -25,7 +35,9 @@ router = APIRouter(prefix="/try-ons", tags=["probador"])
 
 
 @photos_router.get("", response_model=list[PersonPhotoRead], summary="Mis fotos")
-def list_photos(service: PersonPhotoServiceDep, current_user: CurrentUserDep) -> list[PersonPhotoRead]:
+def list_photos(
+    service: PersonPhotoServiceDep, current_user: CurrentUserDep
+) -> list[PersonPhotoRead]:
     return service.list(current_user.id)
 
 
@@ -144,7 +156,9 @@ def delete_try_on(
     response_class=Response,
     responses={200: {"content": {"image/jpeg": {}}}},
 )
-def download_try_on(try_on_id: int, service: TryOnServiceDep, current_user: CurrentUserDep) -> Response:
+def download_try_on(
+    try_on_id: int, service: TryOnServiceDep, current_user: CurrentUserDep
+) -> Response:
     from app.utils.descarga import cabecera_de_descarga
 
     try:
@@ -153,4 +167,8 @@ def download_try_on(try_on_id: int, service: TryOnServiceDep, current_user: Curr
         raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc)) from exc
     except ValidationError as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
-    return Response(datos, media_type="image/jpeg", headers={"Content-Disposition": cabecera_de_descarga(nombre)})
+    return Response(
+        datos,
+        media_type="image/jpeg",
+        headers={"Content-Disposition": cabecera_de_descarga(nombre)},
+    )

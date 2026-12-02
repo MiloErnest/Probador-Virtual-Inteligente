@@ -31,7 +31,7 @@
 | onnxruntime | 1.30.0 | Ejecutar el analizador de personas (SegFormer B2, ONNX) en CPU, en 0,8 s por foto. | Los pesos del analizador son de uso NO comercial (derivan de SegFormer de NVIDIA). |
 | pytest (dev) | 8.3.4 | La batería de pruebas. | Bajo. |
 | httpx (dev) | 0.29.0 | Lo necesita `TestClient`. | Bajo. |
-| ruff (dev) | 0.8.4 | Linter y formateador. | Bajo. |
+| ruff (dev) | 0.8.4 | Linter y formateador (Ep2-Hu5), configurado en `backend/ruff.toml`: línea de 100, reglas E, F, W, I, B y UP. La integración continua ejecuta `ruff check .` y `ruff format --check .`. | Bajo: una versión nueva puede añadir reglas; por eso va fijada. |
 
 ## Frontend (Node 24)
 
@@ -44,6 +44,11 @@
 | tailwindcss, postcss, autoprefixer | 3.4.19, 8.5.28, 10.5.5 | Los estilos. | Se quedó en Tailwind 3: la 4 cambia la configuración. |
 | @types/react, @types/react-dom, @types/node | 18.3.31, 18.3.7, 22.20.1 | Tipos para TypeScript. | Bajo. |
 | axe-core (dev) | 4.14.0 (exacta) | La auditoría automática de accesibilidad (Ep14-Hu9): se carga en la página desde el servidor de desarrollo y se ejecuta sobre cada pantalla. No entra en la aplicación compilada. | Bajo: si una regla cambia entre versiones, cambia lo que marca, no cómo funciona la aplicación. Se fijó la 4.14.0 y no la 4.14.1, que tenía dos semanas. |
+| eslint, @eslint/js (dev) | 9.39.5 (exacta) | El linter del frontend (Ep2-Hu5), en `frontend/eslint.config.js`: `npm run lint`. | Se quedó en la 9, la que usa la configuración plana que sigue el resto del ecosistema. |
+| typescript-eslint (dev) | 8.72.2 (exacta) | Las reglas de ESLint para TypeScript. | Se fijó la 8.72.2 y no la 8.74, que tenía nueve días. |
+| eslint-plugin-react-hooks (dev) | 7.1.1 (exacta) | Las dos reglas de los hooks de React: llamarlos siempre en el mismo orden y declarar sus dependencias. | Bajo. |
+| globals (dev) | 17.14.0 (exacta) | Las variables globales del navegador, para ESLint. | Se fijó la 17.14 y no la 17.15, que tenía un día. |
+| prettier (dev) | 3.10.1 (exacta) | El formateador del frontend: sin punto y coma, comillas simples, línea de 100. `npm run format` y `npm run format:check`. | Bajo: una versión nueva puede mover algún salto de línea; por eso va exacta. |
 
 Sin librería de peticiones: se usa `fetch` nativo (ver abajo). Sin librería de
 estado: basta el estado de React y un contexto para la sesión.

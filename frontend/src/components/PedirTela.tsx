@@ -134,7 +134,11 @@ export default function PedirTela({
         </p>
       )}
       <div className="flex items-center gap-3 text-[11px]">
-        <button type="submit" disabled={enviando} className="accion text-ink underline underline-offset-4">
+        <button
+          type="submit"
+          disabled={enviando}
+          className="accion text-ink underline underline-offset-4"
+        >
           {enviando ? 'Pidiendo…' : 'Hacer el pedido'}
         </button>
         <button

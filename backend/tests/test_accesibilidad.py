@@ -37,8 +37,12 @@ def test_hu4_sin_color_no_se_inventa_un_nombre() -> None:
 
 def test_hu4_la_descripcion_dice_dibujo_color_composicion_y_gramaje() -> None:
     texto = describir_tela(
-        nombre="Vichy rojo", dibujo="checks", color_hex="#963c39",
-        color_tienda="Rojo y blanco", composicion="100% algodón", gramaje=140,
+        nombre="Vichy rojo",
+        dibujo="checks",
+        color_hex="#963c39",
+        color_tienda="Rojo y blanco",
+        composicion="100% algodón",
+        gramaje=140,
     )
     assert texto == "Vichy rojo: tela de cuadros, color rojo y blanco, 100% algodón, 140 g/m²"
 
@@ -51,12 +55,20 @@ def test_hu4_sin_nombre_de_tienda_se_usa_el_calculado_y_en_un_estampado_es_el_do
 def test_hu4_la_api_del_catalogo_trae_la_descripcion(auth_client) -> None:
     creada = auth_client.post(
         "/api/fabrics",
-        json={"name": "Lino de prueba", "composition": "100% lino", "weight_gsm": 180,
-              "color_hex": "#b06a4a", "pattern": "textured"},
+        json={
+            "name": "Lino de prueba",
+            "composition": "100% lino",
+            "weight_gsm": 180,
+            "color_hex": "#b06a4a",
+            "pattern": "textured",
+        },
     ).json()
     tela = next(t for t in auth_client.get("/api/fabrics").json() if t["id"] == creada["id"])
     assert tela["color_label"] == "terracota"
-    assert tela["accessible_description"] == "Lino de prueba: tela con textura, color terracota, 100% lino, 180 g/m²"
+    assert (
+        tela["accessible_description"]
+        == "Lino de prueba: tela con textura, color terracota, 100% lino, 180 g/m²"
+    )
 
 
 def test_hu4_tambien_las_telas_propias_traen_su_descripcion(auth_client) -> None:
@@ -64,7 +76,9 @@ def test_hu4_tambien_las_telas_propias_traen_su_descripcion(auth_client) -> None
 
     # Una foto de un granate: la tela propia no trae nombre de tienda, así
     # que el color se calcula de lo que se midió en la foto.
-    tela = _subir(auth_client, "Paño del taller", foto_lisa(color=(110, 30, 45)), composition="Lana")
+    tela = _subir(
+        auth_client, "Paño del taller", foto_lisa(color=(110, 30, 45)), composition="Lana"
+    )
     assert tela["color_label"] == "burdeos"
     assert tela["accessible_description"] == "Paño del taller: tela lisa, color burdeos, Lana"
     listada = next(t for t in auth_client.get("/api/my-fabrics").json() if t["id"] == tela["id"])

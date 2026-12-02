@@ -245,9 +245,7 @@ class Recorte:
     caja: tuple[int, int, int, int]
 
 
-def segmentar_prenda(
-    imagen: Image.Image, *, boceto: bool = False, figura: bool = True
-) -> Recorte:
+def segmentar_prenda(imagen: Image.Image, *, boceto: bool = False, figura: bool = True) -> Recorte:
     """Devuelve la máscara de la prenda dentro de la imagen.
 
     `boceto` cambia el último paso. En una fotografía, GrabCut aprende los
@@ -289,9 +287,7 @@ def segmentar_prenda(
     # enorme. Se mide cuánto varía el fondo a lo largo del borde —donde con
     # certeza no hay prenda— y se deja margen sobre esa variación.
     distancia = desenfocar(np.linalg.norm(px - fondo, axis=2), SUAVIZADO_DE_DECISION)
-    borde = np.concatenate(
-        [distancia[0, :], distancia[-1, :], distancia[:, 0], distancia[:, -1]]
-    )
+    borde = np.concatenate([distancia[0, :], distancia[-1, :], distancia[:, 0], distancia[:, -1]])
     umbral = float(np.clip(np.percentile(borde, 95) * FACTOR_MARGEN, UMBRAL_MINIMO, UMBRAL_MAXIMO))
 
     similar = distancia <= umbral
@@ -334,7 +330,9 @@ def segmentar_prenda(
 
     # PASO 3. En una foto, GrabCut: corte de grafo con modelos de color.
     if not boceto:
-        mascara = _refinar_con_grabcut(trabajo, mascara, distancia > umbral * FACTOR_DE_COLOR_SEGURO)
+        mascara = _refinar_con_grabcut(
+            trabajo, mascara, distancia > umbral * FACTOR_DE_COLOR_SEGURO
+        )
 
     # PASO 4. Sacar a la persona dibujada, si la hay.
     if figura:
@@ -387,9 +385,7 @@ def _campo_de_fondo(px: np.ndarray) -> np.ndarray:
     yy, xx = np.mgrid[0:alto, 0:ancho].astype(np.float32)
     x = (xx / max(ancho - 1, 1)) * 2.0 - 1.0
     y = (yy / max(alto - 1, 1)) * 2.0 - 1.0
-    base = np.stack(
-        [np.ones_like(x), x, y, x * x, x * y, y * y], axis=-1
-    ).reshape(-1, 6)
+    base = np.stack([np.ones_like(x), x, y, x * x, x * y, y * y], axis=-1).reshape(-1, 6)
 
     grosor = max(2, round(min(alto, ancho) * FRANJA_DEL_MARCO))
     marco = np.zeros((alto, ancho), dtype=bool)
@@ -452,9 +448,10 @@ def _pegar_al_borde(
     import cv2
 
     ancho, alto = tamano
-    color = np.asarray(
-        guia.convert("RGB").resize(tamano, Image.Resampling.BILINEAR), dtype=np.float32
-    ) / 255.0
+    color = (
+        np.asarray(guia.convert("RGB").resize(tamano, Image.Resampling.BILINEAR), dtype=np.float32)
+        / 255.0
+    )
     entrada = np.asarray(mascara, dtype=np.float32) / 255.0
     prenda = entrada > 0.5
 

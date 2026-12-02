@@ -86,7 +86,9 @@ def modelo_falso(monkeypatch):
 @pytest.fixture
 def foto(auth_client: TestClient) -> dict:
     respuesta = auth_client.post(
-        "/api/person-photos", data=AUTORIZO, files={"file": ("yo.jpg", _jpeg(_foto_de_persona()), "image/jpeg")}
+        "/api/person-photos",
+        data=AUTORIZO,
+        files={"file": ("yo.jpg", _jpeg(_foto_de_persona()), "image/jpeg")},
     )
     assert respuesta.status_code == 201, respuesta.text
     return respuesta.json()
@@ -127,7 +129,9 @@ def test_una_foto_enorme_se_guarda_a_tamano_razonable(auth_client: TestClient) -
         files={"file": ("yo.png", make_image_bytes(3000, 2200), "image/png")},
     )
     assert respuesta.status_code == 201, respuesta.text
-    assert max(respuesta.json()["width"], respuesta.json()["height"]) == settings.PERSON_PHOTO_MAX_SIDE
+    assert (
+        max(respuesta.json()["width"], respuesta.json()["height"]) == settings.PERSON_PHOTO_MAX_SIDE
+    )
 
 
 def test_la_foto_de_otro_no_se_ve_ni_se_borra(client: TestClient, foto: dict) -> None:
@@ -209,8 +213,12 @@ def test_la_persona_se_conserva_y_solo_cambia_la_prenda(
 
 
 def test_de_una_prueba_de_tela_se_usa_la_imagen_ya_generada(
-    auth_client: TestClient, foto: dict, uploaded_garment: dict, fabric_with_texture: dict,
-    storage, modelo_falso,
+    auth_client: TestClient,
+    foto: dict,
+    uploaded_garment: dict,
+    fabric_with_texture: dict,
+    storage,
+    modelo_falso,
 ) -> None:
     """No se vuelve a vestir la prenda: se recorta la imagen de la prueba."""
     tela = auth_client.post(
@@ -228,11 +236,15 @@ def test_de_una_prueba_de_tela_se_usa_la_imagen_ya_generada(
 
     # La prenda enviada son los píxeles de la prueba de tela, recortados.
     enviada = np.asarray(
-        Image.open(io.BytesIO(storage.read(prueba["garment_image_url"].split("/media/")[1]))).convert("RGB"),
+        Image.open(
+            io.BytesIO(storage.read(prueba["garment_image_url"].split("/media/")[1]))
+        ).convert("RGB"),
         dtype=np.float32,
     )
     generada = np.asarray(
-        Image.open(io.BytesIO(storage.read(tela["output_image_url"].split("/media/")[1]))).convert("RGB"),
+        Image.open(io.BytesIO(storage.read(tela["output_image_url"].split("/media/")[1]))).convert(
+            "RGB"
+        ),
         dtype=np.float32,
     )
     centro_enviada = enviada[enviada.shape[0] // 2, enviada.shape[1] // 2]
@@ -240,9 +252,7 @@ def test_de_una_prueba_de_tela_se_usa_la_imagen_ya_generada(
     assert np.abs(centro_enviada - centro_generada).max() < 3
 
 
-def test_no_se_puede_usar_la_prenda_de_otro(
-    client: TestClient, uploaded_garment: dict
-) -> None:
+def test_no_se_puede_usar_la_prenda_de_otro(client: TestClient, uploaded_garment: dict) -> None:
     _, token = register_and_login(client, email="otra@example.com")
     ajeno = auth_headers(token)
     suya = client.post(

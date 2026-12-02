@@ -111,8 +111,8 @@ export default function MisTelas() {
           Mis telas
         </h2>
         <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink-60">
-          Fotografía una tela que tengas en el taller y pruébala sobre tus prendas como
-          cualquiera del catálogo. Solo la ves tú. Gratis: no usa IA generativa.
+          Fotografía una tela que tengas en el taller y pruébala sobre tus prendas como cualquiera
+          del catálogo. Solo la ves tú. Gratis: no usa IA generativa.
         </p>
       </div>
 
@@ -185,8 +185,8 @@ export default function MisTelas() {
               <span>
                 <span className="font-medium">El fondo de la tela es blanco o crudo</span>
                 <span className="block text-xs leading-relaxed text-ink-60">
-                  Si la foto salió oscura y el mosaico se ve gris, márcalo: el fondo se toma
-                  como blanco y los colores se corrigen con él.
+                  Si la foto salió oscura y el mosaico se ve gris, márcalo: el fondo se toma como
+                  blanco y los colores se corrigen con él.
                 </span>
               </span>
             </label>
@@ -217,8 +217,8 @@ export default function MisTelas() {
               }}
             />
             <p className="text-xs leading-relaxed text-ink-60">
-              De frente, con la tela llenando el encuadre y luz de ventana sin sol directo.
-              Se usa el centro de la foto.
+              De frente, con la tela llenando el encuadre y luz de ventana sin sol directo. Se usa
+              el centro de la foto.
             </p>
           </div>
 
@@ -247,14 +247,16 @@ export default function MisTelas() {
                 min={1}
                 max={40}
                 value={repeticion}
-                onChange={(e) => setRepeticion(Math.min(40, Math.max(1, Number(e.target.value) || 1)))}
+                onChange={(e) =>
+                  setRepeticion(Math.min(40, Math.max(1, Number(e.target.value) || 1)))
+                }
                 className="campo"
               />
             </div>
           </div>
           <p className="-mt-3 text-xs text-ink-60">
-            Repeticiones: cuántas veces cabe el mosaico a lo ancho de la prenda. Más, el
-            dibujo sale más pequeño.
+            Repeticiones: cuántas veces cabe el mosaico a lo ancho de la prenda. Más, el dibujo sale
+            más pequeño.
           </p>
 
           <button
@@ -332,7 +334,9 @@ function VistaPrevia({ vista }: { vista: FabricPreview }) {
           </ul>
         </Notice>
       ) : (
-        <p className="text-xs text-ink-60">La foto sirve: ni pequeña, ni movida, ni con luz desigual.</p>
+        <p className="text-xs text-ink-60">
+          La foto sirve: ni pequeña, ni movida, ni con luz desigual.
+        </p>
       )}
     </div>
   )
@@ -391,7 +395,12 @@ function TarjetaDeTela({
         style={{ backgroundColor: tela.color_hex ?? '#f7f7f5' }}
       >
         {tela.texture_url && (
-          <img src={tela.texture_url} alt={`Mosaico de ${tela.accessible_description || tela.name}`} loading="lazy" className="h-full w-full object-cover" />
+          <img
+            src={tela.texture_url}
+            alt={`Mosaico de ${tela.accessible_description || tela.name}`}
+            loading="lazy"
+            className="h-full w-full object-cover"
+          />
         )}
       </div>
 
@@ -420,12 +429,18 @@ function TarjetaDeTela({
               min={1}
               max={40}
               value={repeticion}
-              onChange={(e) => setRepeticion(Math.min(40, Math.max(1, Number(e.target.value) || 1)))}
+              onChange={(e) =>
+                setRepeticion(Math.min(40, Math.max(1, Number(e.target.value) || 1)))
+              }
               className="campo w-20"
             />
           </label>
           <div className="flex gap-3">
-            <button type="submit" className="text-xs font-medium underline underline-offset-4" disabled={guardando}>
+            <button
+              type="submit"
+              className="text-xs font-medium underline underline-offset-4"
+              disabled={guardando}
+            >
               {guardando ? 'Guardando…' : 'Guardar'}
             </button>
             <button

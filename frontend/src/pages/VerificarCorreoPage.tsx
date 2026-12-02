@@ -13,7 +13,8 @@ import { useAuth } from '@/auth/AuthContext'
 import { ErrorBlock, LoadingBlock, Notice } from '@/components/StateBlocks'
 import { verifyEmail } from '@/services/endpoints'
 
-type Estado = { tipo: 'comprobando' } | { tipo: 'hecho'; email: string } | { tipo: 'fallo'; detalle: string }
+type Estado =
+  { tipo: 'comprobando' } | { tipo: 'hecho'; email: string } | { tipo: 'fallo'; detalle: string }
 
 export default function VerificarCorreoPage() {
   const [params] = useSearchParams()
@@ -56,8 +57,7 @@ export default function VerificarCorreoPage() {
       {estado.tipo === 'hecho' && (
         <Notice title="Correo confirmado">
           <p>
-            {estado.email} ya está confirmado. Ya puedes generar prendas a partir de tus
-            bocetos.
+            {estado.email} ya está confirmado. Ya puedes generar prendas a partir de tus bocetos.
           </p>
           <p>
             <Link

@@ -155,7 +155,9 @@ class ModeloFashn:
                 imagen = Image.open(ruta)
                 imagen.load()
             except Exception as exc:  # noqa: BLE001
-                raise ErrorDeMotor("El modelo de prueba virtual no ha devuelto una imagen.") from exc
+                raise ErrorDeMotor(
+                    "El modelo de prueba virtual no ha devuelto una imagen."
+                ) from exc
             return imagen.convert("RGB")
 
 
@@ -244,7 +246,9 @@ def traducir_error(mensaje: str) -> str:
             "backend/.env."
         )
     if "queue" in texto and "full" in texto:
-        return "El modelo de prueba virtual tiene la cola llena. Vuelve a intentarlo en unos minutos."
+        return (
+            "El modelo de prueba virtual tiene la cola llena. Vuelve a intentarlo en unos minutos."
+        )
     if "502" in texto or "503" in texto or "bad gateway" in texto or "unavailable" in texto:
         return (
             "Hugging Face ha tenido un fallo momentáneo en su pasarela (no es tu foto "

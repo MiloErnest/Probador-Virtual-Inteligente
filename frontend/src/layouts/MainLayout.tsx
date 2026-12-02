@@ -69,9 +69,9 @@ export default function MainLayout() {
           <div>
             <p className="font-display text-2xl leading-none">Probador Virtual</p>
             <p className="mt-2 max-w-sm text-sm leading-relaxed text-paper/60">
-              Proyecto universitario. Las telas se prueban en este servidor. Para el
-              probador, tu foto se envía a un modelo abierto en Hugging Face, y del resultado
-              solo se toma la prenda.
+              Proyecto universitario. Las telas se prueban en este servidor. Para el probador, tu
+              foto se envía a un modelo abierto en Hugging Face, y del resultado solo se toma la
+              prenda.
             </p>
           </div>
           <p className="text-[11px] uppercase tracking-rotulo text-paper/60">

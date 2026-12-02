@@ -20,7 +20,8 @@ resultado es la única forma de que alguien juzgue si el modelo la respetó.
 
 import enum
 
-from sqlalchemy import Enum as SAEnum, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import Enum as SAEnum
+from sqlalchemy import Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, TimestampMixin

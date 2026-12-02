@@ -65,11 +65,41 @@ POR_CONFIRMAR = (
 #: Cada entrada: la ficha, de qué foto sale, qué recorte se MIDE y cuál se
 #: enseña como foto de catálogo (más amplio, con el rollo y sus dobleces).
 RAYAS = [
-    ("Raya ancha azul rey y blanco", "RAY-AZ-BL", "Azul rey y blanco", (250, 950, 880, 972), (60, 936, 899, 982)),
-    ("Raya ancha rojo y blanco", "RAY-RO-BL", "Rojo y blanco", (250, 988, 880, 1016), (60, 978, 899, 1024)),
-    ("Raya ancha verde salvia y blanco", "RAY-VS-BL", "Verde salvia y blanco", (250, 1158, 880, 1186), (60, 1146, 899, 1196)),
-    ("Raya ancha chocolate y blanco", "RAY-CH-BL", "Chocolate y blanco", (250, 1400, 880, 1428), (60, 1380, 899, 1436)),
-    ("Raya ancha fucsia y naranja", "RAY-FU-NA", "Fucsia y naranja", (250, 1506, 880, 1540), (60, 1494, 899, 1552)),
+    (
+        "Raya ancha azul rey y blanco",
+        "RAY-AZ-BL",
+        "Azul rey y blanco",
+        (250, 950, 880, 972),
+        (60, 936, 899, 982),
+    ),
+    (
+        "Raya ancha rojo y blanco",
+        "RAY-RO-BL",
+        "Rojo y blanco",
+        (250, 988, 880, 1016),
+        (60, 978, 899, 1024),
+    ),
+    (
+        "Raya ancha verde salvia y blanco",
+        "RAY-VS-BL",
+        "Verde salvia y blanco",
+        (250, 1158, 880, 1186),
+        (60, 1146, 899, 1196),
+    ),
+    (
+        "Raya ancha chocolate y blanco",
+        "RAY-CH-BL",
+        "Chocolate y blanco",
+        (250, 1400, 880, 1428),
+        (60, 1380, 899, 1436),
+    ),
+    (
+        "Raya ancha fucsia y naranja",
+        "RAY-FU-NA",
+        "Fucsia y naranja",
+        (250, 1506, 880, 1540),
+        (60, 1494, 899, 1552),
+    ),
 ]
 
 LISAS = [
@@ -78,18 +108,28 @@ LISAS = [
     ("Tela lisa roja", "LIS-RO", "Rojo", (100, 590, 850, 670), (0, 520, 899, 720)),
     ("Tela lisa blanca", "LIS-BL", "Blanco", (100, 770, 850, 860), (0, 700, 899, 930)),
     ("Tela lisa marfil", "LIS-MA", "Marfil", (100, 990, 850, 1060), (0, 930, 899, 1110)),
-    ("Tela lisa verde hierba", "LIS-VE", "Verde hierba", (100, 1350, 850, 1430), (0, 1310, 899, 1480)),
+    (
+        "Tela lisa verde hierba",
+        "LIS-VE",
+        "Verde hierba",
+        (100, 1350, 850, 1430),
+        (0, 1310, 899, 1480),
+    ),
 ]
 
 #: (nombre, referencia, color, franja que se ve del rollo, cómo se describe al modelo)
 RECONSTRUCCIONES = [
     (
-        "Estampado palmeras sobre azul (reconstruido)", "EST-PA-AZ", "Azul cielo y crudo",
+        "Estampado palmeras sobre azul (reconstruido)",
+        "EST-PA-AZ",
+        "Azul cielo y crudo",
         (0, 584, 899, 628),
         "printed fabric with pale cream palm leaves on a bright sky-blue ground",
     ),
     (
-        "Estampado geométrico terracota (reconstruido)", "EST-GE-TE", "Terracota y crudo",
+        "Estampado geométrico terracota (reconstruido)",
+        "EST-GE-TE",
+        "Terracota y crudo",
         (0, 758, 899, 802),
         "printed fabric with a cream aztec-style geometric zigzag and diamond pattern "
         "on a terracotta ground",
@@ -112,30 +152,32 @@ def main() -> int:
     ganancia = dig.ganancias_de_blanco(np.median(np.stack(blancas), axis=0))
     print(f"Rayas: balance de blancos {ganancia.round(3)} con {len(blancas)} franjas blancas.")
 
-    for (nombre, ref, color, _, _foto), medida in zip(RAYAS, medidas):
+    for (nombre, ref, color, _, _foto), medida in zip(RAYAS, medidas, strict=False):
         medida = {
             **medida,
             "oscuro": dig.aplicar_ganancias(medida["oscuro"], ganancia),
             "claro": dig.aplicar_ganancias(medida["claro"], ganancia),
         }
         medida = dig.exponer_con_su_blanco(medida)
-        altas.append({
-            "name": nombre,
-            "reference": ref,
-            "description": (
-                "Raya ancha de franjas iguales, tipo raya náutica o de toldo. "
-                f"Colores medidos en la foto del rollo. {POR_CONFIRMAR}"
-            ),
-            "color_name": color,
-            "color_hex": _hex(medida["oscuro"]),
-            "pattern": FabricPattern.STRIPES,
-            # El mosaico lleva 4 rayas; 3 mosaicos a lo ancho son 12 rayas en
-            # una prenda de medio metro, unos 4 cm por raya, que es lo que mide
-            # una raya ancha.
-            "default_repeat": 3,
-            "mosaico": dig.muestra_rayas(medida),
-            "foto": _ficha(dig.muestra_rayas(medida)),
-        })
+        altas.append(
+            {
+                "name": nombre,
+                "reference": ref,
+                "description": (
+                    "Raya ancha de franjas iguales, tipo raya náutica o de toldo. "
+                    f"Colores medidos en la foto del rollo. {POR_CONFIRMAR}"
+                ),
+                "color_name": color,
+                "color_hex": _hex(medida["oscuro"]),
+                "pattern": FabricPattern.STRIPES,
+                # El mosaico lleva 4 rayas; 3 mosaicos a lo ancho son 12 rayas en
+                # una prenda de medio metro, unos 4 cm por raya, que es lo que mide
+                # una raya ancha.
+                "default_repeat": 3,
+                "mosaico": dig.muestra_rayas(medida),
+                "foto": _ficha(dig.muestra_rayas(medida)),
+            }
+        )
 
     # --- Lisos: balance de blancos con la tela blanca de la misma foto.
     colores = [dig.color_propio(lisos.crop(c)) for *_, c, _ in LISAS]
@@ -143,45 +185,51 @@ def main() -> int:
     ganancia = dig.ganancias_de_blanco(blanco)
     print(f"Lisos: balance de blancos {ganancia.round(3)} con la tela blanca.")
 
-    for (nombre, ref, color, _, _foto), medido in zip(LISAS, colores):
+    for (nombre, ref, color, _, _foto), medido in zip(LISAS, colores, strict=False):
         corregido = dig.aplicar_ganancias(medido, ganancia)
-        altas.append({
-            "name": nombre,
-            "reference": ref,
-            "description": (
-                "Tela lisa de caída suave y brillo apagado; por el aspecto, crepé o "
-                f"viscosa. Color medido en la foto del rollo. {POR_CONFIRMAR}"
-            ),
-            "color_name": color,
-            "color_hex": _hex(corregido),
-            "pattern": FabricPattern.SOLID,
-            "default_repeat": 8,
-            "mosaico": dig.muestra_lisa(corregido),
-            "foto": _ficha(dig.muestra_lisa(corregido)),
-        })
+        altas.append(
+            {
+                "name": nombre,
+                "reference": ref,
+                "description": (
+                    "Tela lisa de caída suave y brillo apagado; por el aspecto, crepé o "
+                    f"viscosa. Color medido en la foto del rollo. {POR_CONFIRMAR}"
+                ),
+                "color_name": color,
+                "color_hex": _hex(corregido),
+                "pattern": FabricPattern.SOLID,
+                "default_repeat": 8,
+                "mosaico": dig.muestra_lisa(corregido),
+                "foto": _ficha(dig.muestra_lisa(corregido)),
+            }
+        )
 
     # --- Floral: la foto cubre tela de sobra, así que el mosaico ES la foto.
     recorte = floral.crop((0, 350, 899, 1249))
     # El fondo es un algodón claro y el móvil subexpuso la foto (mediana 147 de
     # 255): se usa ese fondo como referencia de blanco, como en las otras fotos.
     mosaico = dig.muestra_estampada(recorte, fondo_blanco=True)
-    altas.append({
-        "name": "Estampado floral acuarela",
-        "reference": "EST-FL-AC",
-        "description": (
-            "Estampado floral en acuarela —ramas, hojas y bayas en rosa, salvia y "
-            "ocre— sobre un tejido plano de hilo visible, tipo algodón o "
-            f"lino-algodón. Mosaico sacado directamente de la foto. {POR_CONFIRMAR}"
-        ),
-        "color_name": "Crudo con flores rosa y salvia",
-        "color_hex": _hex(np.median(np.asarray(mosaico, dtype=np.float32).reshape(-1, 3) / 255, axis=0)),
-        "pattern": FabricPattern.PRINT,
-        # Cada rama mide unos 3 cm y el mosaico lleva una docena: unos 25 cm
-        # de tela, dos mosaicos en una prenda de medio metro.
-        "default_repeat": 2,
-        "mosaico": mosaico,
-        "foto": _ficha(mosaico),
-    })
+    altas.append(
+        {
+            "name": "Estampado floral acuarela",
+            "reference": "EST-FL-AC",
+            "description": (
+                "Estampado floral en acuarela —ramas, hojas y bayas en rosa, salvia y "
+                "ocre— sobre un tejido plano de hilo visible, tipo algodón o "
+                f"lino-algodón. Mosaico sacado directamente de la foto. {POR_CONFIRMAR}"
+            ),
+            "color_name": "Crudo con flores rosa y salvia",
+            "color_hex": _hex(
+                np.median(np.asarray(mosaico, dtype=np.float32).reshape(-1, 3) / 255, axis=0)
+            ),
+            "pattern": FabricPattern.PRINT,
+            # Cada rama mide unos 3 cm y el mosaico lleva una docena: unos 25 cm
+            # de tela, dos mosaicos en una prenda de medio metro.
+            "default_repeat": 2,
+            "mosaico": mosaico,
+            "foto": _ficha(mosaico),
+        }
+    )
 
     # --- Estampados reconstruidos por IA, con caché para no pagar dos veces.
     for nombre, ref, color, franja, descripcion in RECONSTRUCCIONES:
@@ -204,21 +252,25 @@ def main() -> int:
             continue
         mosaico = hacer_repetible(crudo)
         print(f"   junta {medir_junta(mosaico):.2f}")
-        altas.append({
-            "name": nombre,
-            "reference": ref,
-            "description": (
-                "Estampado RECONSTRUIDO con IA a partir de la franja que se ve del "
-                "rollo en la estantería: mismos colores y estilo, pero no es el "
-                f"dibujo exacto de la tela. {POR_CONFIRMAR}"
-            ),
-            "color_name": color,
-            "color_hex": _hex(np.median(np.asarray(mosaico, dtype=np.float32).reshape(-1, 3) / 255, axis=0)),
-            "pattern": FabricPattern.PRINT,
-            "default_repeat": 2,
-            "mosaico": mosaico,
-            "foto": _ficha(mosaico),
-        })
+        altas.append(
+            {
+                "name": nombre,
+                "reference": ref,
+                "description": (
+                    "Estampado RECONSTRUIDO con IA a partir de la franja que se ve del "
+                    "rollo en la estantería: mismos colores y estilo, pero no es el "
+                    f"dibujo exacto de la tela. {POR_CONFIRMAR}"
+                ),
+                "color_name": color,
+                "color_hex": _hex(
+                    np.median(np.asarray(mosaico, dtype=np.float32).reshape(-1, 3) / 255, axis=0)
+                ),
+                "pattern": FabricPattern.PRINT,
+                "default_repeat": 2,
+                "mosaico": mosaico,
+                "foto": _ficha(mosaico),
+            }
+        )
 
     _guardar(altas, almacen)
     return 0
@@ -229,7 +281,9 @@ def _guardar(altas: list[dict], almacen) -> None:
         for alta in altas:
             mosaico = alta.pop("mosaico")
             foto = alta.pop("foto")
-            tela = sesion.execute(select(Fabric).where(Fabric.name == alta["name"])).scalar_one_or_none()
+            tela = sesion.execute(
+                select(Fabric).where(Fabric.name == alta["name"])
+            ).scalar_one_or_none()
             nueva = tela is None
             if nueva:
                 tela = Fabric(**alta)

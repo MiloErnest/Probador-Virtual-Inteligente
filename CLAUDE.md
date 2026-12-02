@@ -125,7 +125,7 @@ Base `vfit`, rol de aplicación `vfit` / `vfit_dev_password`. Son las mismas
 credenciales que `docker-compose.yml`, a propósito.
 
 Ejecutar pruebas: `pytest` desde `backend/` con el venv activo. Usan SQLite en
-memoria — **no necesitan PostgreSQL levantado**. Son 232: las del contrato de la
+memoria — **no necesitan PostgreSQL levantado**. Son 247: las del contrato de la
 API; en `tests/test_motor.py`, las propiedades medidas del motor — cada una
 es un caso que falló de verdad antes de arreglarse—; en `tests/test_mis_telas.py`,
 una por criterio de aceptación de Ep6-Hu7 a Hu11; y en
@@ -139,6 +139,20 @@ el backend el frontend en la demostración publicada.
 `lifespan` da por fallido lo que quedó a medias (`trial_jobs.recuperar_al_arrancar`),
 y `TestClient` ejecuta el `lifespan`: el fixture `sin_tocar_la_base_real` lo
 desactiva. Cualquier cosa nueva que el arranque haga en la base necesita lo mismo.
+
+**Linter y formateador** (Ep2-Hu5), los mismos que pasa la integración
+continua (`.github/workflows/pruebas.yml`) en cada subida a `main`:
+
+```powershell
+ruff check . ; ruff format --check .
+```
+
+```powershell
+npm run lint ; npm run format:check
+```
+
+El primero desde `backend/` con el venv activo; el segundo desde `frontend/`.
+`ruff format .` y `npm run format` arreglan el formato.
 
 **También contra PostgreSQL** (Ep2-Hu9), con la base levantada:
 
@@ -386,6 +400,13 @@ probar con la prenda en `ready`.
    mensaje que dice qué hacer. La migración no los genera: cuesta dinero.
 9. **Sin `AI_PROVIDER=openai`, un boceto falla diciendo cómo activarlo.** No
    hay camino gratuito al que caer en silencio.
+10. **La foto de un boceto en papel se endereza antes, gratis** (Ep10-Hu8,
+   `app/textil/enderezar.py`, `POST /api/garment-uploads/straighten`): busca
+   la hoja, corrige la perspectiva y divide por el brillo del PAPEL para quitar
+   la sombra del celular. El rotulador no se toma por papel en sombra porque
+   cambia la cromaticidad y la sombra no. No guarda nada: el usuario ve las
+   dos y elige cuál sube. La proporción de la hoja se estima por la longitud
+   de los lados, sin conocer la cámara: con una perspectiva muy forzada, ~4 %.
 
 ---
 
@@ -867,6 +888,13 @@ siembra y sirve la aplicación en el 7860. Todo dentro, un solo puerto:
 ---
 
 ## Reparto de acceso
+
+**Solo la tienda da de alta y edita telas del catálogo** (Ep12-Hu3): la
+columna `users.is_admin`, comprobada en `deps.py::get_current_admin` (403, no
+404: la tela es pública y existe; lo que falta es el permiso). No hay forma de
+conseguirlo por la API, a propósito: lo pone `python -m scripts.administrador
+correo@ejemplo.com` (`--quitar` para retirarlo). En las pruebas, el usuario de
+`auth_client` es la tienda y los demás que se registran son clientes.
 
 Públicos: `/api/health`, el catálogo de telas en lectura, `POST /api/users` y
 `POST /api/auth/login`. Todo lo demás —prendas, telas propias, pruebas, fotos

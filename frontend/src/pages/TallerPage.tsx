@@ -84,8 +84,7 @@ export default function TallerPage() {
         <div className="mt-4 border-b border-ink-10 pb-6">
           <h1 className="font-display text-titulo">Tus prendas</h1>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink-60">
-            Sube la fotografía de una prenda y pruébale telas del catálogo sin gastar ni
-            un metro.
+            Sube la fotografía de una prenda y pruébale telas del catálogo sin gastar ni un metro.
           </p>
         </div>
       </header>
@@ -125,11 +124,14 @@ export default function TallerPage() {
                 onChange={(e) => setArchivo(e.target.files?.[0] ?? null)}
                 className="block w-full text-sm text-ink-60 file:mr-3 file:rounded-full file:border file:border-ink-20 file:bg-paper file:px-4 file:py-1.5 file:text-sm file:text-ink hover:file:border-ink"
               />
-              <BotonCamara entrada={entradaRef} texto="Hacer foto de la prenda" onFoto={setArchivo} />
+              <BotonCamara
+                entrada={entradaRef}
+                texto="Hacer foto de la prenda"
+                onFoto={setArchivo}
+              />
               <p className="text-xs leading-relaxed text-ink-60">
-                Sobre fondo liso y que contraste con la prenda. La foto ya tiene pliegues y
-                sombras, y la tela los reutiliza: es instantáneo, gratis, y sale igual cada
-                vez.
+                Sobre fondo liso y que contraste con la prenda. La foto ya tiene pliegues y sombras,
+                y la tela los reutiliza: es instantáneo, gratis, y sale igual cada vez.
               </p>
             </div>
 
@@ -140,8 +142,8 @@ export default function TallerPage() {
 
           <Notice title="¿Lo que tienes es un boceto?">
             <p>
-              Un dibujo no es todavía una prenda. En Bocetos, la IA lo convierte en su
-              fotografía, y después aparece aquí para probarle telas.
+              Un dibujo no es todavía una prenda. En Bocetos, la IA lo convierte en su fotografía, y
+              después aparece aquí para probarle telas.
             </p>
             <p>
               <Link to="/bocetos" className="font-medium text-ink underline underline-offset-4">
@@ -166,7 +168,12 @@ export default function TallerPage() {
           {!loading && !error && prendas.length > 0 && (
             <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
               {prendas.map((prenda) => (
-                <TarjetaDePrenda key={prenda.id} prenda={prenda} onBorrar={borrar} onRenombrar={renombrar} />
+                <TarjetaDePrenda
+                  key={prenda.id}
+                  prenda={prenda}
+                  onBorrar={borrar}
+                  onRenombrar={renombrar}
+                />
               ))}
             </ul>
           )}
@@ -241,7 +248,9 @@ function TarjetaDePrenda({
           </form>
         ) : (
           <h3 className="flex items-baseline gap-2 text-sm font-medium">
-            <span className="truncate" title={prenda.name}>{prenda.name}</span>
+            <span className="truncate" title={prenda.name}>
+              {prenda.name}
+            </span>
             {/* Ep7-Hu5: las prendas se llaman como su archivo al subirlas. */}
             <button
               type="button"
@@ -253,7 +262,10 @@ function TarjetaDePrenda({
           </h3>
         )}
         <div className="mt-2 flex items-center gap-3">
-          <Link to={`/taller/${prenda.id}`} className="text-xs text-ink underline underline-offset-4">
+          <Link
+            to={`/taller/${prenda.id}`}
+            className="text-xs text-ink underline underline-offset-4"
+          >
             Probar telas
           </Link>
           <Link

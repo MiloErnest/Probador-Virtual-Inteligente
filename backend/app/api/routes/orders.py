@@ -24,7 +24,9 @@ def list_orders(service: OrderServiceDep, current_user: CurrentUserDep) -> list[
         "la prueba de la que sale. Una prueba ajena responde 404."
     ),
 )
-def create_order(data: OrderCreate, service: OrderServiceDep, current_user: CurrentUserDep) -> OrderRead:
+def create_order(
+    data: OrderCreate, service: OrderServiceDep, current_user: CurrentUserDep
+) -> OrderRead:
     try:
         return service.create(current_user.id, data)
     except NotFoundError as exc:

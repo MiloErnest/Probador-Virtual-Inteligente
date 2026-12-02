@@ -19,30 +19,30 @@ export default function App() {
   return (
     <AuthProvider>
       <Anunciador>
-      <Routes>
-        <Route element={<MainLayout />}>
-          {/* Públicas: el catálogo de telas es el escaparate de la tienda y se
+        <Routes>
+          <Route element={<MainLayout />}>
+            {/* Públicas: el catálogo de telas es el escaparate de la tienda y se
               navega sin cuenta. */}
-          <Route index element={<HomePage />} />
-          <Route path="telas" element={<FabricsPage />} />
-          <Route path="entrar" element={<LoginPage />} />
-          <Route path="registro" element={<RegisterPage />} />
-          {/* El enlace del correo: se abre a menudo en otro dispositivo, sin sesión. */}
-          <Route path="verificar-correo" element={<VerificarCorreoPage />} />
+            <Route index element={<HomePage />} />
+            <Route path="telas" element={<FabricsPage />} />
+            <Route path="entrar" element={<LoginPage />} />
+            <Route path="registro" element={<RegisterPage />} />
+            {/* El enlace del correo: se abre a menudo en otro dispositivo, sin sesión. */}
+            <Route path="verificar-correo" element={<VerificarCorreoPage />} />
 
-          {/* Requieren sesión. El backend las protege igualmente; esto solo
+            {/* Requieren sesión. El backend las protege igualmente; esto solo
               evita enseñar una pantalla que iba a fallar. */}
-          <Route element={<RequireAuth />}>
-            <Route path="taller" element={<TallerPage />} />
-            <Route path="taller/:id" element={<TrialPage />} />
-            <Route path="bocetos" element={<BocetosPage />} />
-            <Route path="probador" element={<ProbadorPage />} />
-            <Route path="perfil" element={<ProfilePage />} />
-          </Route>
+            <Route element={<RequireAuth />}>
+              <Route path="taller" element={<TallerPage />} />
+              <Route path="taller/:id" element={<TrialPage />} />
+              <Route path="bocetos" element={<BocetosPage />} />
+              <Route path="probador" element={<ProbadorPage />} />
+              <Route path="perfil" element={<ProfilePage />} />
+            </Route>
 
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Route>
-      </Routes>
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Route>
+        </Routes>
       </Anunciador>
     </AuthProvider>
   )

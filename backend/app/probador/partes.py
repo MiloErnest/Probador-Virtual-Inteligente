@@ -115,10 +115,15 @@ def etiquetar(imagen: Image.Image, tamano: tuple[int, int] | None = None) -> np.
 
     ancho, alto = tamano or imagen.size
     sesion = _sesion_del_modelo()
-    x = np.asarray(
-        imagen.convert("RGB").resize((LADO_DEL_MODELO, LADO_DEL_MODELO), Image.Resampling.BILINEAR),
-        dtype=np.float32,
-    ) / 255.0
+    x = (
+        np.asarray(
+            imagen.convert("RGB").resize(
+                (LADO_DEL_MODELO, LADO_DEL_MODELO), Image.Resampling.BILINEAR
+            ),
+            dtype=np.float32,
+        )
+        / 255.0
+    )
     x = ((x - _MEDIA) / _DESVIACION).transpose(2, 0, 1)[None]
     logits = sesion.run(None, {sesion.get_inputs()[0].name: x})[0][0]
     ampliados = np.stack(

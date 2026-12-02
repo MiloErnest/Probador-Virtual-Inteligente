@@ -75,9 +75,19 @@ TELA_PROPIA = BACKEND / "scripts" / "muestras" / "floral_acuarela.webp"
 
 #: Lo que se copia de cada tela. Las claves de archivo van aparte.
 CAMPOS = (
-    "name", "reference", "description", "composition", "weight_gsm", "width_cm",
-    "price_per_meter", "currency", "color_name", "color_hex", "pattern",
-    "default_repeat", "active",
+    "name",
+    "reference",
+    "description",
+    "composition",
+    "weight_gsm",
+    "width_cm",
+    "price_per_meter",
+    "currency",
+    "color_name",
+    "color_hex",
+    "pattern",
+    "default_repeat",
+    "active",
 )
 
 #: Las prendas de ejemplo, con el nombre con que aparecen en el taller.
@@ -165,7 +175,11 @@ def exportar(destino: Path) -> None:
             telas.append(ficha)
 
     (destino / "catalogo.json").write_text(
-        json.dumps({"exportado": datetime.now(UTC).isoformat(), "telas": telas}, ensure_ascii=False, indent=1),
+        json.dumps(
+            {"exportado": datetime.now(UTC).isoformat(), "telas": telas},
+            ensure_ascii=False,
+            indent=1,
+        ),
         encoding="utf-8",
     )
     peso = sum(f.stat().st_size for f in (destino / "imagenes").iterdir()) / 1e6
@@ -180,8 +194,14 @@ def _exportar_bocetos(storage, destino: Path) -> None:
     with SessionLocal() as session:
         for b in BOCETOS:
             prenda = session.get(GarmentUpload, b["id"])
-            if prenda is None or prenda.kind is not GarmentKind.SKETCH or prenda.status is not GarmentStatus.READY:
-                raise SystemExit(f"El boceto {b['id']} no existe en esta base o no tiene su prenda generada.")
+            if (
+                prenda is None
+                or prenda.kind is not GarmentKind.SKETCH
+                or prenda.status is not GarmentStatus.READY
+            ):
+                raise SystemExit(
+                    f"El boceto {b['id']} no existe en esta base o no tiene su prenda generada."
+                )
             n = len(fichas) + 1
             dibujo = Image.open(io.BytesIO(storage.read(prenda.sketch_key))).convert("RGB")
             parecido = prenda.similarity
@@ -196,20 +216,22 @@ def _exportar_bocetos(storage, destino: Path) -> None:
             dibujo.save(destino / f"{n}-boceto.jpg", quality=92)
             (destino / f"{n}-prenda.jpg").write_bytes(storage.read(prenda.image_key))
             (destino / f"{n}-mascara.png").write_bytes(storage.read(prenda.mask_key))
-            fichas.append({
-                "nombre": b["nombre"],
-                "boceto": f"{n}-boceto.jpg",
-                "prenda": f"{n}-prenda.jpg",
-                "mascara": f"{n}-mascara.png",
-                "mask_coverage": prenda.mask_coverage,
-                "mask_suspect": prenda.mask_suspect,
-                "width": prenda.width,
-                "height": prenda.height,
-                "similarity": parecido,
-                "provider": prenda.provider,
-                "tokens_used": prenda.tokens_used,
-                "shape_category": prenda.shape_category,
-            })
+            fichas.append(
+                {
+                    "nombre": b["nombre"],
+                    "boceto": f"{n}-boceto.jpg",
+                    "prenda": f"{n}-prenda.jpg",
+                    "mascara": f"{n}-mascara.png",
+                    "mask_coverage": prenda.mask_coverage,
+                    "mask_suspect": prenda.mask_suspect,
+                    "width": prenda.width,
+                    "height": prenda.height,
+                    "similarity": parecido,
+                    "provider": prenda.provider,
+                    "tokens_used": prenda.tokens_used,
+                    "shape_category": prenda.shape_category,
+                }
+            )
             print(f"Boceto «{b['nombre']}»: parecido de silueta {parecido:.2f}.")
     (destino / "bocetos.json").write_text(
         json.dumps({"bocetos": fichas}, ensure_ascii=False, indent=1), encoding="utf-8"
@@ -225,7 +247,7 @@ def _importar_bocetos(session, storage, origen: Path, user_id: int) -> dict[str,
     repo = GarmentUploadRepository(session)
     ids = {}
     for f in json.loads(archivo.read_text(encoding="utf-8"))["bocetos"]:
-        guardar = lambda nombre, carpeta: storage.save(  # noqa: E731
+        guardar = lambda nombre, carpeta, f=f: storage.save(  # noqa: E731
             (origen / f[nombre]).read_bytes(), folder=carpeta, extension=Path(f[nombre]).suffix
         )
         prenda = repo.create(
@@ -236,8 +258,19 @@ def _importar_bocetos(session, storage, origen: Path, user_id: int) -> dict[str,
             sketch_key=guardar("boceto", FOLDER_UPLOADS),
             image_key=guardar("prenda", FOLDER_UPLOADS),
             mask_key=guardar("mascara", FOLDER_MASKS),
-            **{c: f[c] for c in ("mask_coverage", "mask_suspect", "width", "height",
-                                 "similarity", "provider", "tokens_used", "shape_category")},
+            **{
+                c: f[c]
+                for c in (
+                    "mask_coverage",
+                    "mask_suspect",
+                    "width",
+                    "height",
+                    "similarity",
+                    "provider",
+                    "tokens_used",
+                    "shape_category",
+                )
+            },
         )
         ids[f["nombre"]] = prenda.id
     return ids
@@ -347,8 +380,7 @@ def sembrar(catalogo: Path, prendas: Path, tela_propia: Path) -> None:
             storage,
         )
         por_nombre = {
-            t.name: t.id
-            for t in session.scalars(select(Fabric).where(Fabric.owner_id.is_(None)))
+            t.name: t.id for t in session.scalars(select(Fabric).where(Fabric.owner_id.is_(None)))
         }
         plan = {p: list(ts) for p, ts in PRUEBAS.items()}
         plan.update({p: list(ts) for p, ts in PRUEBAS_DE_BOCETOS.items() if p in bocetos})

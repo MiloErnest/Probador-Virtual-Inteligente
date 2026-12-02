@@ -368,7 +368,9 @@ def zona_editable(
     # Solo en la prenda que el analizador VE: lo añadido por color junto a ella
     # puede ser pared (en la 25, el fondo gris junto al cuello), y una pared
     # que el modelo no toca tiene, claro, los mismos detalles que la foto.
-    restos = restos_de_la_vieja(diferencia, nueva, etiquetada, lado, persona=persona, generada=generada)
+    restos = restos_de_la_vieja(
+        diferencia, nueva, etiquetada, lado, persona=persona, generada=generada
+    )
 
     # La ropa que no es de la prenda: fuera donde tapaba piel o fondo.
     inventada = _ropa_inventada(suave_g, nueva, paleta, lado)
@@ -487,7 +489,9 @@ def _mismo_detalle(a: np.ndarray, b: np.ndarray) -> np.ndarray:
     import cv2
 
     def detalle(x: np.ndarray) -> np.ndarray:
-        gris = cv2.cvtColor(np.clip(x, 0, 255).astype(np.uint8), cv2.COLOR_RGB2GRAY).astype(np.float32)
+        gris = cv2.cvtColor(np.clip(x, 0, 255).astype(np.uint8), cv2.COLOR_RGB2GRAY).astype(
+            np.float32
+        )
         return gris - cv2.GaussianBlur(gris, (0, 0), 3)
 
     da, db = detalle(a), detalle(b)
@@ -569,7 +573,12 @@ def _brazos_al_aire(
         puntos = np.stack([xs, ys], axis=1).astype(np.float32)
         centro = puntos.mean(axis=0)
         valores, vectores = np.linalg.eigh(np.cov((puntos - centro).T))
-        return centro, vectores[:, -1], vectores[:, 0], float(np.sqrt(valores[-1] / max(float(valores[0]), 1e-6)))
+        return (
+            centro,
+            vectores[:, -1],
+            vectores[:, 0],
+            float(np.sqrt(valores[-1] / max(float(valores[0]), 1e-6))),
+        )
 
     def tramo(gy, gx, fy, fx, union) -> None:
         """Un trozo recto del brazo generado (gy, gx) y el brazo de la foto que le toca (fy, fx)."""
@@ -581,7 +590,9 @@ def _brazos_al_aire(
             # sale de una manga larga, o un brazo doblado por el codo.
             de_la_foto = marco(fx, fy)
             if de_la_foto[3] >= BRAZO_RECTO:
-                centro, largo, ancho_, _ = de_la_foto  # la mano no tiene eje; el brazo de la foto, sí
+                centro, largo, ancho_, _ = (
+                    de_la_foto  # la mano no tiene eje; el brazo de la foto, sí
+                )
             elif union is None and len(gy) > 200:
                 # Doblado: cada mitad es más recta. El corte entre las dos no
                 # es un dobladillo, y cada mitad lo sabe por dónde queda la otra.
@@ -614,7 +625,9 @@ def _brazos_al_aire(
             # El dobladillo: hasta dónde llega la piel generada, a cada ancho.
             cerca = np.abs(s - extremo) <= max(2.0 * hueco, 0.75 * ancho)
             casilla = np.round((c[cerca] - c.min()) / 2.0).astype(np.int64)
-            limite = np.full(int(casilla.max()) + 1, np.inf if signo > 0 else -np.inf, dtype=np.float32)
+            limite = np.full(
+                int(casilla.max()) + 1, np.inf if signo > 0 else -np.inf, dtype=np.float32
+            )
             (np.minimum if signo > 0 else np.maximum).at(limite, casilla, s[cerca])
             con_dato = np.nonzero(np.isfinite(limite))[0]
             # Del perfil del extremo, solo lo que da a ropa es dobladillo. Con
@@ -622,8 +635,15 @@ def _brazos_al_aire(
             # del perfil es el costado del brazo, que da al fondo: ajustando
             # la recta a las dos mitades salía una diagonal que no era nada.
             en_c_todas = con_dato * 2.0 + float(c.min())
-            fuera = centro + (limite[con_dato] - signo * 4.0)[:, None] * largo + en_c_todas[:, None] * ancho_
-            fx_, fy_ = np.round(fuera[:, 0]).astype(np.int64), np.round(fuera[:, 1]).astype(np.int64)
+            fuera = (
+                centro
+                + (limite[con_dato] - signo * 4.0)[:, None] * largo
+                + en_c_todas[:, None] * ancho_
+            )
+            fx_, fy_ = (
+                np.round(fuera[:, 0]).astype(np.int64),
+                np.round(fuera[:, 1]).astype(np.int64),
+            )
             cabe = (fx_ >= 0) & (fx_ < ancho_total) & (fy_ >= 0) & (fy_ < alto)
             da_a_ropa = np.zeros(len(con_dato), dtype=bool)
             da_a_ropa[cabe] = ropa_generada[fy_[cabe], fx_[cabe]]
@@ -633,7 +653,9 @@ def _brazos_al_aire(
             # chaqueta de manga larga, de la que solo asoma la mano, eso
             # devolvía el brazo entero de la foto y borraba la manga.
             pendiente, origen = 0.0, extremo
-            orilla = max(1, round(0.15 * len(con_dato)))  # las esquinas redondeadas no son dobladillo
+            orilla = max(
+                1, round(0.15 * len(con_dato))
+            )  # las esquinas redondeadas no son dobladillo
             centrales = con_dato[orilla:-orilla] if len(con_dato) > 2 * orilla + 4 else con_dato
             if len(centrales) >= 5:
                 en_c = centrales * 2.0 + float(c.min())
@@ -643,7 +665,9 @@ def _brazos_al_aire(
             dentro &= (fs >= recta) if signo > 0 else (fs <= recta)
         al_aire[fy[dentro], fx[dentro]] = True
 
-    cuantas_g, etiquetas_g, stats_g, _ = cv2.connectedComponentsWithStats(en_generada.astype(np.uint8), 8)
+    cuantas_g, etiquetas_g, stats_g, _ = cv2.connectedComponentsWithStats(
+        en_generada.astype(np.uint8), 8
+    )
     _, etiquetas_f = cv2.connectedComponents(en_foto.astype(np.uint8), connectivity=8)
     for k in range(1, cuantas_g):
         if stats_g[k, cv2.CC_STAT_AREA] < minimo:
@@ -753,7 +777,9 @@ def _solida(figura: np.ndarray, lado: int) -> np.ndarray:
     cerrada = cv2.morphologyEx(figura.astype(np.uint8), cv2.MORPH_CLOSE, disco)
     cuantas, etiquetas = cv2.connectedComponents(1 - cerrada, connectivity=4)
     exterior = np.zeros(cuantas, dtype=bool)
-    exterior[np.concatenate([etiquetas[0], etiquetas[-1], etiquetas[:, 0], etiquetas[:, -1]])] = True
+    exterior[np.concatenate([etiquetas[0], etiquetas[-1], etiquetas[:, 0], etiquetas[:, -1]])] = (
+        True
+    )
     exterior[0] = False
     return ~exterior[etiquetas]
 
@@ -832,9 +858,10 @@ def _prenda_vieja_sin_etiqueta(
 
     radio = max(3, round(ALCANCE_DE_PRENDA_VIEJA * lado))
     peso = media_de_caja(vieja.astype(np.float32), radio)
-    color = np.stack(
-        [media_de_caja(persona[..., c] * vieja, radio) for c in range(3)], axis=-1
-    ) / np.maximum(peso, 1e-6)[..., None]
+    color = (
+        np.stack([media_de_caja(persona[..., c] * vieja, radio) for c in range(3)], axis=-1)
+        / np.maximum(peso, 1e-6)[..., None]
+    )
     candidata = (
         np.isin(partes, list(PUEDE_SER_PRENDA_VIEJA))
         & (peso > 0.01)
@@ -842,7 +869,9 @@ def _prenda_vieja_sin_etiqueta(
     )
     # Solo lo que toca la prenda reconocida: se crece desde ella a través de
     # las candidatas, y lo que queda suelto no cuenta.
-    cuantas, etiquetas = cv2.connectedComponents((candidata | vieja).astype(np.uint8), connectivity=8)
+    cuantas, etiquetas = cv2.connectedComponents(
+        (candidata | vieja).astype(np.uint8), connectivity=8
+    )
     unidas = np.zeros(cuantas, dtype=bool)
     unidas[np.unique(etiquetas[vieja])] = True
     unidas[0] = False

@@ -54,7 +54,12 @@ class UserRepository:
         claves: list[str] = []
         uid = user.id
         for fila in self.session.scalars(select(TryOn).where(TryOn.user_id == uid)):
-            claves += [fila.output_image_key, fila.garment_image_key, fila.raw_output_key, fila.zone_key]
+            claves += [
+                fila.output_image_key,
+                fila.garment_image_key,
+                fila.raw_output_key,
+                fila.zone_key,
+            ]
         for fila in self.session.scalars(select(PersonPhoto).where(PersonPhoto.user_id == uid)):
             claves.append(fila.image_key)
         for fila in self.session.scalars(select(FabricTrial).where(FabricTrial.user_id == uid)):

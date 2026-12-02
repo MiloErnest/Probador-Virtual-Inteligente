@@ -12,7 +12,6 @@ from fastapi.testclient import TestClient
 from app.core.security import create_access_token
 from tests.conftest import REGISTERED_USER, auth_headers, register_and_login
 
-
 # --- Login -------------------------------------------------------------------
 
 
@@ -143,9 +142,7 @@ def test_a_malformed_token_is_rejected(client: TestClient) -> None:
     assert response.status_code == 401
 
 
-def test_a_tampered_signature_is_rejected(
-    client: TestClient, user_token: tuple[dict, str]
-) -> None:
+def test_a_tampered_signature_is_rejected(client: TestClient, user_token: tuple[dict, str]) -> None:
     _, token = user_token
     tampered = token[:-4] + ("aaaa" if not token.endswith("aaaa") else "bbbb")
 
@@ -154,9 +151,7 @@ def test_a_tampered_signature_is_rejected(
     assert response.status_code == 401
 
 
-def test_an_expired_token_is_rejected(
-    client: TestClient, user_token: tuple[dict, str]
-) -> None:
+def test_an_expired_token_is_rejected(client: TestClient, user_token: tuple[dict, str]) -> None:
     user, _ = user_token
     expired, _ = create_access_token(user["id"], expires_minutes=-1)
 
@@ -229,9 +224,7 @@ def test_protected_endpoints_reject_anonymous_requests(
         ("GET", "/api/fabrics"),
     ],
 )
-def test_public_endpoints_stay_public(
-    client: TestClient, method: str, path: str
-) -> None:
+def test_public_endpoints_stay_public(client: TestClient, method: str, path: str) -> None:
     """El catálogo y el estado del sistema se consultan sin cuenta."""
     response = client.request(method, path)
 

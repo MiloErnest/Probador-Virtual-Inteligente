@@ -32,9 +32,7 @@ def test_register_user_returns_created_without_exposing_the_hash(
 
 
 def test_email_is_normalised_to_lowercase(client: TestClient) -> None:
-    response = client.post(
-        "/api/users", json={**VALID_USER, "email": "Ana@Example.COM"}
-    )
+    response = client.post("/api/users", json={**VALID_USER, "email": "Ana@Example.COM"})
 
     assert response.status_code == 201
     assert response.json()["email"] == "ana@example.com"

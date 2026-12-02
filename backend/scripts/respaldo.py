@@ -64,7 +64,11 @@ def _tamano(ruta: Path) -> str:
 
 
 def main() -> int:
-    destino_base = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(os.environ["USERPROFILE"]) / "Respaldos-TRAMA"
+    destino_base = (
+        Path(sys.argv[1])
+        if len(sys.argv) > 1
+        else Path(os.environ["USERPROFILE"]) / "Respaldos-TRAMA"
+    )
     carpeta = destino_base / datetime.now().strftime("%Y-%m-%d_%H%M")
     carpeta.mkdir(parents=True, exist_ok=True)
 
@@ -72,9 +76,18 @@ def main() -> int:
     entorno = dict(os.environ, PGPASSWORD=url.password or "")
     volcado = carpeta / f"{url.database}.dump"
     orden = [
-        _pg_dump(), "-Fc", "--no-owner",
-        "-h", url.host or "localhost", "-p", str(url.port or 5432),
-        "-U", url.username or "", "-f", str(volcado), url.database or "",
+        _pg_dump(),
+        "-Fc",
+        "--no-owner",
+        "-h",
+        url.host or "localhost",
+        "-p",
+        str(url.port or 5432),
+        "-U",
+        url.username or "",
+        "-f",
+        str(volcado),
+        url.database or "",
     ]
     hecho = subprocess.run(orden, env=entorno, capture_output=True, text=True)
     if hecho.returncode != 0:
@@ -96,7 +109,7 @@ def main() -> int:
 
     print(
         "\nPara restaurar:\n"
-        f"  pg_restore --clean --if-exists -h localhost -U {url.username} -d {url.database} \"{volcado}\"\n"
+        f'  pg_restore --clean --if-exists -h localhost -U {url.username} -d {url.database} "{volcado}"\n'
         f"  y descomprimir storage.zip sobre {almacen}"
     )
     return 0

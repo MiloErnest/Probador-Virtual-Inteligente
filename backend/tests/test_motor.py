@@ -59,7 +59,7 @@ def test_el_borde_se_lleva_al_contorno_real_de_la_foto() -> None:
     guia[:, borde:] = 40  # prenda oscura a la derecha
     for desplazamiento in (6, -6):
         mascara = np.zeros_like(guia)
-        mascara[:, borde - desplazamiento:] = 255
+        mascara[:, borde - desplazamiento :] = 255
         alfa = _pegar_al_borde(
             Image.fromarray(mascara), Image.fromarray(guia).convert("RGB"), (lado, alto)
         )
@@ -89,7 +89,9 @@ def test_el_canto_de_una_prenda_clara_no_se_agujerea() -> None:
 
     mascara = np.zeros((alto, lado), dtype=np.uint8)
     mascara[:, borde_izq:borde_der] = 255
-    alfa = np.asarray(_pegar_al_borde(Image.fromarray(mascara), guia, (lado, alto)), dtype=np.float32)
+    alfa = np.asarray(
+        _pegar_al_borde(Image.fromarray(mascara), guia, (lado, alto)), dtype=np.float32
+    )
     dentro = alfa[:, borde_izq + 3 : borde_der - 3] / 255.0
     assert dentro.min() > 0.97, f"hay huecos dentro de la prenda (mínimo {dentro.min():.2f})"
 
@@ -111,7 +113,9 @@ def test_el_canto_se_mezcla_con_el_fondo_y_no_con_la_prenda_vieja() -> None:
     oscura = Image.new("RGB", (32, 32), (40, 40, 40))
 
     salida = np.asarray(
-        retexturizar(Image.fromarray(foto), Image.fromarray(mascara), oscura, repeticiones=3).imagen,
+        retexturizar(
+            Image.fromarray(foto), Image.fromarray(mascara), oscura, repeticiones=3
+        ).imagen,
         dtype=np.float32,
     )
     canto = salida[40:80, 20:24].mean()

@@ -64,8 +64,10 @@ def main() -> int:
             print("No hay telas que procesar.")
             return 1
 
-        print(f"Modelo: {settings.OPENAI_TEXTURE_MODEL} "
-              f"(calidad {settings.OPENAI_TEXTURE_QUALITY})")
+        print(
+            f"Modelo: {settings.OPENAI_TEXTURE_MODEL} "
+            f"(calidad {settings.OPENAI_TEXTURE_QUALITY})"
+        )
         print(f"{len(telas)} tela(s). {'APLICANDO' if aplicar else 'Simulacro'}.\n")
 
         if not aplicar:

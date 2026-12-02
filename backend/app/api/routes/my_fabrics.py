@@ -106,7 +106,9 @@ async def create_my_fabric(
 
 
 @router.get("/{fabric_id}", response_model=FabricRead, summary="Obtener una tela mía")
-def get_my_fabric(fabric_id: int, service: FabricServiceDep, current_user: CurrentUserDep) -> FabricRead:
+def get_my_fabric(
+    fabric_id: int, service: FabricServiceDep, current_user: CurrentUserDep
+) -> FabricRead:
     try:
         return service.get_own(fabric_id, current_user.id)
     except NotFoundError as exc:
@@ -139,7 +141,9 @@ def update_my_fabric(
         "se borra con sus imágenes."
     ),
 )
-def delete_my_fabric(fabric_id: int, service: FabricServiceDep, current_user: CurrentUserDep) -> Response:
+def delete_my_fabric(
+    fabric_id: int, service: FabricServiceDep, current_user: CurrentUserDep
+) -> Response:
     try:
         service.delete_own(fabric_id, current_user.id)
     except NotFoundError as exc:

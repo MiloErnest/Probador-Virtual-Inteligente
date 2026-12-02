@@ -1,0 +1,58 @@
+# Integración continua (Ep2-Hu5): en cada subida a main, y en cada pull
+# request, se ejecuta lo mismo que en local. Si algo falla, GitHub lo marca en
+# el commit con una cruz roja.
+#
+# No gasta dinero: las pruebas fuerzan AI_PROVIDER y VTO_PROVIDER a "none"
+# (conftest.py) y usan SQLite en memoria; no hace falta ningún secreto.
+name: Pruebas
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-dev.txt
+      - name: Dependencias
+        run: pip install -r requirements-dev.txt
+      - name: Linter (ruff)
+        run: ruff check .
+      - name: Formato (ruff format)
+        run: ruff format --check .
+      - name: Pruebas (pytest)
+        run: pytest
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Dependencias
+        run: npm ci
+      - name: Linter (ESLint)
+        run: npm run lint
+      - name: Formato (Prettier)
+        run: npm run format:check
+      - name: Tipos y compilación
+        run: npm run build

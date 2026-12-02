@@ -174,15 +174,15 @@ export default function TrialPage() {
     }
   }
 
-  const porId = useMemo(
-    () => new Map((telas ?? []).map((t) => [t.id, t] as const)),
-    [telas],
-  )
+  const porId = useMemo(() => new Map((telas ?? []).map((t) => [t.id, t] as const)), [telas])
 
   // Ep14-Hu3: que el lector de pantalla diga cuándo termina o falla una prueba.
   useAnunciarCambios(
     pruebas,
-    useCallback((p: Trial) => `La prueba con ${porId.get(p.fabric_id)?.name ?? 'la tela'}`, [porId]),
+    useCallback(
+      (p: Trial) => `La prueba con ${porId.get(p.fabric_id)?.name ?? 'la tela'}`,
+      [porId],
+    ),
   )
 
   // La más reciente de cada tela, solo cuando hay más de una: es la que se
@@ -193,7 +193,11 @@ export default function TrialPage() {
     for (const p of pruebas) {
       cuantas.set(p.fabric_id, (cuantas.get(p.fabric_id) ?? 0) + 1)
       const vista = ultima.get(p.fabric_id)
-      if (!vista || p.created_at > vista.created_at || (p.created_at === vista.created_at && p.id > vista.id)) {
+      if (
+        !vista ||
+        p.created_at > vista.created_at ||
+        (p.created_at === vista.created_at && p.id > vista.id)
+      ) {
         ultima.set(p.fabric_id, p)
       }
     }
@@ -202,7 +206,10 @@ export default function TrialPage() {
     )
   }, [pruebas])
 
-  const telasVisibles = useMemo(() => (telas ?? []).filter((t) => t.texture_url && t.active), [telas])
+  const telasVisibles = useMemo(
+    () => (telas ?? []).filter((t) => t.texture_url && t.active),
+    [telas],
+  )
 
   const [soloElegidas, setSoloElegidas] = useState(false)
   // Ep14-Hu6: la comparación también como tabla, para quien no ve las imágenes.
@@ -222,7 +229,8 @@ export default function TrialPage() {
     hijos.forEach((hijo, i) => {
       const suCentro = hijo.offsetLeft + hijo.offsetWidth / 2
       const mejor = hijos[actual]
-      if (Math.abs(suCentro - centro) < Math.abs(mejor.offsetLeft + mejor.offsetWidth / 2 - centro)) actual = i
+      if (Math.abs(suCentro - centro) < Math.abs(mejor.offsetLeft + mejor.offsetWidth / 2 - centro))
+        actual = i
     })
     setDiapositiva({ actual: actual + 1, total: hijos.length })
   }, [])
@@ -301,54 +309,58 @@ export default function TrialPage() {
       )}
 
       {lista && (
-      <section className="space-y-4">
-        <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
-          <h2 className="rotulo">Elige una tela</h2>
-          <p className="text-[11px] text-ink-60">
-            En segundos, gratis, y siempre el mismo resultado.
-          </p>
-        </div>
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+            <h2 className="rotulo">Elige una tela</h2>
+            <p className="text-[11px] text-ink-60">
+              En segundos, gratis, y siempre el mismo resultado.
+            </p>
+          </div>
 
-        {telas === null ? (
-          <LoadingBlock label="Cargando telas…" />
-        ) : telasVisibles.length === 0 ? (
-          <EmptyBlock
-            title="No hay telas que se puedan probar"
-            detail="Para estampar una tela hace falta su mosaico, y ninguna lo tiene cargado. Súbelo desde el catálogo."
-          />
-        ) : (
-          <ul className="grid grid-cols-3 gap-3 sm:grid-cols-5 lg:grid-cols-8">
-            {telasVisibles.map((tela) => (
-              <li key={tela.id}>
-                <button
-                  type="button"
-                  onClick={() => probar(tela)}
-                  disabled={lanzando !== null}
-                  title={`${tela.name}${tela.composition ? ` · ${tela.composition}` : ''}`}
-                  className="group block w-full text-left disabled:opacity-50"
-                >
-                  <span
-                    className="block aspect-square overflow-hidden rounded border border-ink-10 transition group-hover:border-ink"
-                    style={{ backgroundColor: tela.color_hex ?? '#f7f7f5' }}
+          {telas === null ? (
+            <LoadingBlock label="Cargando telas…" />
+          ) : telasVisibles.length === 0 ? (
+            <EmptyBlock
+              title="No hay telas que se puedan probar"
+              detail="Para estampar una tela hace falta su mosaico, y ninguna lo tiene cargado. Súbelo desde el catálogo."
+            />
+          ) : (
+            <ul className="grid grid-cols-3 gap-3 sm:grid-cols-5 lg:grid-cols-8">
+              {telasVisibles.map((tela) => (
+                <li key={tela.id}>
+                  <button
+                    type="button"
+                    onClick={() => probar(tela)}
+                    disabled={lanzando !== null}
+                    title={`${tela.name}${tela.composition ? ` · ${tela.composition}` : ''}`}
+                    className="group block w-full text-left disabled:opacity-50"
                   >
-                    {tela.texture_url && (
-                      <img
-                        src={tela.texture_url}
-                        alt={tela.accessible_description || tela.name}
-                        loading="lazy"
-                        className="h-full w-full object-cover"
-                      />
-                    )}
-                  </span>
-                  <span className="mt-1.5 block truncate text-[11px] leading-tight text-ink-60">
-                    {lanzando === tela.id ? 'Lanzando…' : tela.own ? `${tela.name} · mía` : tela.name}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+                    <span
+                      className="block aspect-square overflow-hidden rounded border border-ink-10 transition group-hover:border-ink"
+                      style={{ backgroundColor: tela.color_hex ?? '#f7f7f5' }}
+                    >
+                      {tela.texture_url && (
+                        <img
+                          src={tela.texture_url}
+                          alt={tela.accessible_description || tela.name}
+                          loading="lazy"
+                          className="h-full w-full object-cover"
+                        />
+                      )}
+                    </span>
+                    <span className="mt-1.5 block truncate text-[11px] leading-tight text-ink-60">
+                      {lanzando === tela.id
+                        ? 'Lanzando…'
+                        : tela.own
+                          ? `${tela.name} · mía`
+                          : tela.name}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       )}
 
       <section id="comparar" className="scroll-mt-24 space-y-4">
@@ -398,68 +410,70 @@ export default function TrialPage() {
           <TablaDeComparacion prenda={prenda.name} pruebas={pruebasVisibles} porId={porId} />
         ) : (
           <>
-          <p className="text-xs text-ink-60 sm:hidden" aria-hidden>
-            {diapositiva.total > 0 && `${diapositiva.actual} de ${diapositiva.total} · desliza para ver la siguiente`}
-          </p>
-          <div
-            ref={(caja) => {
-              carrusel.current = caja
-              if (caja && diapositiva.total !== caja.children.length) window.requestAnimationFrame(medirCarrusel)
-            }}
-            onScroll={medirCarrusel}
-            className="-mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-5 px-5 pb-2 [&>*]:w-[85%] [&>*]:shrink-0 [&>*]:snap-center sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 sm:pb-0 sm:[&>*]:w-auto lg:grid-cols-3 xl:grid-cols-4"
-          >
-            {/* En una prenda de boceto, el dibujo va antes que nada: es de
+            <p className="text-xs text-ink-60 sm:hidden" aria-hidden>
+              {diapositiva.total > 0 &&
+                `${diapositiva.actual} de ${diapositiva.total} · desliza para ver la siguiente`}
+            </p>
+            <div
+              ref={(caja) => {
+                carrusel.current = caja
+                if (caja && diapositiva.total !== caja.children.length)
+                  window.requestAnimationFrame(medirCarrusel)
+              }}
+              onScroll={medirCarrusel}
+              className="-mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-5 px-5 pb-2 [&>*]:w-[85%] [&>*]:shrink-0 [&>*]:snap-center sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 sm:pb-0 sm:[&>*]:w-auto lg:grid-cols-3 xl:grid-cols-4"
+            >
+              {/* En una prenda de boceto, el dibujo va antes que nada: es de
                 donde salió todo lo demás. */}
-            {prenda.sketch_url && (
-              <figure className="space-y-2">
-                <div className="aspect-[4/5] overflow-hidden rounded border border-ink-10 bg-bone">
-                  <img
-                    src={prenda.sketch_url}
-                    alt={`Boceto de ${prenda.name}`}
-                    className="h-full w-full object-contain"
-                  />
-                </div>
-                <figcaption className="text-xs font-medium">Tu boceto</figcaption>
-              </figure>
-            )}
+              {prenda.sketch_url && (
+                <figure className="space-y-2">
+                  <div className="aspect-[4/5] overflow-hidden rounded border border-ink-10 bg-bone">
+                    <img
+                      src={prenda.sketch_url}
+                      alt={`Boceto de ${prenda.name}`}
+                      className="h-full w-full object-contain"
+                    />
+                  </div>
+                  <figcaption className="text-xs font-medium">Tu boceto</figcaption>
+                </figure>
+              )}
 
-            {/* La prenda original va la primera, como referencia. Comparar
+              {/* La prenda original va la primera, como referencia. Comparar
                 cuatro telas sin ver de qué se partía no dice nada. */}
-            {lista && (
-            <figure className="space-y-2">
-              <div className="aspect-[4/5] overflow-hidden rounded border border-ink bg-bone">
-                {prenda.image_url && (
-                  <img
-                    src={prenda.image_url}
-                    alt={
-                      prenda.kind === 'sketch'
-                        ? `Prenda generada por la IA a partir del boceto ${prenda.name}, sin tela probada`
-                        : `${prenda.name}, la prenda original, sin tela probada`
-                    }
-                    className="h-full w-full object-contain"
-                  />
-                )}
-              </div>
-              <figcaption className="text-xs font-medium">
-                {prenda.kind === 'sketch' ? 'Prenda generada' : 'Original'}
-              </figcaption>
-            </figure>
-            )}
+              {lista && (
+                <figure className="space-y-2">
+                  <div className="aspect-[4/5] overflow-hidden rounded border border-ink bg-bone">
+                    {prenda.image_url && (
+                      <img
+                        src={prenda.image_url}
+                        alt={
+                          prenda.kind === 'sketch'
+                            ? `Prenda generada por la IA a partir del boceto ${prenda.name}, sin tela probada`
+                            : `${prenda.name}, la prenda original, sin tela probada`
+                        }
+                        className="h-full w-full object-contain"
+                      />
+                    )}
+                  </div>
+                  <figcaption className="text-xs font-medium">
+                    {prenda.kind === 'sketch' ? 'Prenda generada' : 'Original'}
+                  </figcaption>
+                </figure>
+              )}
 
-            {pruebasVisibles.map((prueba) => (
-              <ResultadoDePrueba
-                key={prueba.id}
-                prueba={prueba}
-                tela={porId.get(prueba.fabric_id)}
-                prendaNombre={prenda.name}
-                masReciente={masRecientes.has(prueba.id)}
-                onRepetir={repetir}
-                onBorrar={borrar}
-                onActualizar={actualizar}
-              />
-            ))}
-          </div>
+              {pruebasVisibles.map((prueba) => (
+                <ResultadoDePrueba
+                  key={prueba.id}
+                  prueba={prueba}
+                  tela={porId.get(prueba.fabric_id)}
+                  prendaNombre={prenda.name}
+                  masReciente={masRecientes.has(prueba.id)}
+                  onRepetir={repetir}
+                  onBorrar={borrar}
+                  onActualizar={actualizar}
+                />
+              ))}
+            </div>
           </>
         )}
       </section>
@@ -495,12 +509,24 @@ function TablaDeComparacion({
         </caption>
         <thead>
           <tr className="border-b border-ink text-[11px] uppercase tracking-rotulo text-ink-60">
-            <th scope="col" className="py-2 pr-4 font-semibold">Tela</th>
-            <th scope="col" className="py-2 pr-4 font-semibold">Cómo es</th>
-            <th scope="col" className="py-2 pr-4 font-semibold">Precio</th>
-            <th scope="col" className="py-2 pr-4 font-semibold">Elegida</th>
-            <th scope="col" className="py-2 pr-4 font-semibold">Nota</th>
-            <th scope="col" className="py-2 font-semibold">Estado</th>
+            <th scope="col" className="py-2 pr-4 font-semibold">
+              Tela
+            </th>
+            <th scope="col" className="py-2 pr-4 font-semibold">
+              Cómo es
+            </th>
+            <th scope="col" className="py-2 pr-4 font-semibold">
+              Precio
+            </th>
+            <th scope="col" className="py-2 pr-4 font-semibold">
+              Elegida
+            </th>
+            <th scope="col" className="py-2 pr-4 font-semibold">
+              Nota
+            </th>
+            <th scope="col" className="py-2 font-semibold">
+              Estado
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -515,13 +541,17 @@ function TablaDeComparacion({
                   {tela ? tela.accessible_description.replace(`${tela.name}: `, '') : '—'}
                 </td>
                 <td className="py-3 pr-4 tabular-nums">
-                  {tela?.price_per_meter != null ? `${tela.price_per_meter.toFixed(2)} ${tela.currency} / m` : 'Sin precio'}
+                  {tela?.price_per_meter != null
+                    ? `${tela.price_per_meter.toFixed(2)} ${tela.currency} / m`
+                    : 'Sin precio'}
                 </td>
                 <td className="py-3 pr-4">{prueba.is_favorite ? '★ Sí' : 'No'}</td>
                 <td className="py-3 pr-4 text-ink-80">{prueba.notes || 'Sin nota'}</td>
                 <td className="py-3">
                   {ESTADO[prueba.status]}
-                  {prueba.status === 'failed' && prueba.error_message ? `: ${prueba.error_message}` : ''}
+                  {prueba.status === 'failed' && prueba.error_message
+                    ? `: ${prueba.error_message}`
+                    : ''}
                 </td>
               </tr>
             )
@@ -569,7 +599,9 @@ function ResultadoDePrueba({
           <span className="pill absolute left-2 top-2 bg-paper/90 backdrop-blur">Más reciente</span>
         )}
         {prueba.is_favorite && (
-          <span className="pill absolute right-2 top-2 border-ink bg-ink text-paper">★ Elegida</span>
+          <span className="pill absolute right-2 top-2 border-ink bg-ink text-paper">
+            ★ Elegida
+          </span>
         )}
         {/* En el carrusel del celular (Ep9-Hu11), el nombre de la tela va sobre
             la imagen: deslizando, el pie queda lejos. */}

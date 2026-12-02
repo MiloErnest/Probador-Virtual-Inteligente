@@ -81,7 +81,11 @@ def test_sin_verificar_no_se_prueba_una_tela_con_ia(
     ).json()
     respuesta = client.post(
         "/api/trials",
-        json={"garment_upload_id": prenda["id"], "fabric_id": fabric_with_texture["id"], "method": "ai"},
+        json={
+            "garment_upload_id": prenda["id"],
+            "fabric_id": fabric_with_texture["id"],
+            "method": "ai",
+        },
         headers=auth_headers(token),
     )
     assert respuesta.status_code == 403

@@ -19,10 +19,9 @@ from __future__ import annotations
 import io
 import logging
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import numpy as np
-
 from PIL import Image, ImageOps
 
 from app.core.config import settings
@@ -91,7 +90,7 @@ class PersonPhotoService:
             image_key=self.storage.save(buffer.getvalue(), folder=FOLDER_PEOPLE, extension=".jpg"),
             width=imagen.width,
             height=imagen.height,
-            consent_at=datetime.now(timezone.utc),
+            consent_at=datetime.now(UTC),
         )
         return self.to_read(foto)
 
@@ -214,7 +213,11 @@ class TryOnService:
         elif prueba.garment_upload_id is not None:
             prenda = self.uploads.get_by_id(prueba.garment_upload_id)
         nombre = nombre_de_archivo(
-            "probador", prenda.name if prenda else None, tela, fecha=prueba.created_at, extension=".jpg"
+            "probador",
+            prenda.name if prenda else None,
+            tela,
+            fecha=prueba.created_at,
+            extension=".jpg",
         )
         return self.storage.read(prueba.output_image_key), nombre
 

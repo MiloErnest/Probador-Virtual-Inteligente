@@ -15,8 +15,8 @@ from pydantic import BaseModel, Field
 
 from app.api.deps import COOKIE_DE_SESION, CorreoDep, CurrentUserDep, UserServiceDep
 from app.core.config import settings
-from app.services.correo import enviar_verificacion
 from app.schemas.user import UserCreate, UserRead
+from app.services.correo import enviar_verificacion
 from app.services.exceptions import ConflictError, ValidationError
 
 router = APIRouter(prefix="/users", tags=["users"])
@@ -86,7 +86,9 @@ class AccountDelete(BaseModel):
         "pruebas, con sus archivos, y la cuenta. No se puede deshacer (Ep4-Hu4)."
     ),
 )
-def delete_me(data: AccountDelete, current_user: CurrentUserDep, service: UserServiceDep) -> Response:
+def delete_me(
+    data: AccountDelete, current_user: CurrentUserDep, service: UserServiceDep
+) -> Response:
     # POST y no DELETE con cuerpo: algunos proxies descartan el cuerpo de un DELETE.
     try:
         service.delete_account(current_user, data.password)

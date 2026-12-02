@@ -39,9 +39,7 @@ TOKEN_TYPE_ACCESS = "access"
 # igualmente cuesta el mismo tiempo que una comprobación real, de modo que
 # el tiempo de respuesta no revela qué correos están registrados.
 # Corresponde a una contraseña aleatoria que nadie conoce.
-DUMMY_PASSWORD_HASH = bcrypt.hashpw(
-    bcrypt.gensalt(), bcrypt.gensalt()
-).decode("utf-8")
+DUMMY_PASSWORD_HASH = bcrypt.hashpw(bcrypt.gensalt(), bcrypt.gensalt()).decode("utf-8")
 
 
 class InvalidTokenError(Exception):
@@ -52,9 +50,7 @@ def hash_password(password: str) -> str:
     """Devuelve el hash bcrypt de una contraseña en texto plano."""
     password_bytes = password.encode("utf-8")
     if len(password_bytes) > MAX_PASSWORD_BYTES:
-        raise ValueError(
-            f"La contraseña excede el límite de {MAX_PASSWORD_BYTES} bytes de bcrypt."
-        )
+        raise ValueError(f"La contraseña excede el límite de {MAX_PASSWORD_BYTES} bytes de bcrypt.")
     return bcrypt.hashpw(password_bytes, bcrypt.gensalt()).decode("utf-8")
 
 
@@ -67,9 +63,7 @@ def verify_password(password: str, password_hash: str) -> bool:
         return False
 
 
-def create_access_token(
-    user_id: int, *, expires_minutes: int | None = None
-) -> tuple[str, int]:
+def create_access_token(user_id: int, *, expires_minutes: int | None = None) -> tuple[str, int]:
     """Emite un token de acceso para un usuario.
 
     Devuelve `(token, segundos_de_validez)`. El segundo valor va en la
@@ -80,9 +74,7 @@ def create_access_token(
     (RFC 7519) define `sub` como StringOrURI, y las librerías que validan
     estrictamente rechazan un `sub` numérico.
     """
-    minutes = (
-        settings.ACCESS_TOKEN_EXPIRE_MINUTES if expires_minutes is None else expires_minutes
-    )
+    minutes = settings.ACCESS_TOKEN_EXPIRE_MINUTES if expires_minutes is None else expires_minutes
     issued_at = datetime.now(UTC)
     expires_at = issued_at + timedelta(minutes=minutes)
 

@@ -102,7 +102,11 @@ def test_hu7_no_cuesta_dinero(auth_client: TestClient, monkeypatch) -> None:
 
     monkeypatch.setattr(tejido_ia, "sintetizar_mosaico", prohibido)
     monkeypatch.setattr(tejido_ia, "reconstruir_estampado", prohibido)
-    for tipo, foto in (("solid", foto_lisa()), ("stripes", foto_rayas()), ("print", foto_estampada())):
+    for tipo, foto in (
+        ("solid", foto_lisa()),
+        ("stripes", foto_rayas()),
+        ("print", foto_estampada()),
+    ):
         _subir(auth_client, f"Sin coste {tipo}", foto, tipo)
 
 
@@ -147,7 +151,10 @@ def test_hu8_la_tela_de_otro_responde_404(client: TestClient, user_token) -> Non
 
     yo = auth_headers(token)
     assert client.get(f"/api/my-fabrics/{ajena['id']}", headers=yo).status_code == 404
-    assert client.patch(f"/api/my-fabrics/{ajena['id']}", json={"name": "x"}, headers=yo).status_code == 404
+    assert (
+        client.patch(f"/api/my-fabrics/{ajena['id']}", json={"name": "x"}, headers=yo).status_code
+        == 404
+    )
     assert client.delete(f"/api/my-fabrics/{ajena['id']}", headers=yo).status_code == 404
     # Tampoco por el catálogo, ni con token ni sin él.
     assert client.get(f"/api/fabrics/{ajena['id']}", headers=yo).status_code == 404
@@ -155,7 +162,9 @@ def test_hu8_la_tela_de_otro_responde_404(client: TestClient, user_token) -> Non
     assert ajena["id"] not in [t["id"] for t in client.get("/api/my-fabrics", headers=yo).json()]
 
 
-def test_hu8_no_se_puede_probar_una_prenda_con_la_tela_de_otro(client: TestClient, user_token) -> None:
+def test_hu8_no_se_puede_probar_una_prenda_con_la_tela_de_otro(
+    client: TestClient, user_token
+) -> None:
     _, token = user_token
     _, token_otro = register_and_login(client, email="otro-taller-2@example.com")
     ajena = client.post(
@@ -223,7 +232,9 @@ def test_hu9_la_vista_previa_no_guarda_nada(auth_client: TestClient) -> None:
 
 def test_hu9_una_raya_sale_vertical_aunque_la_foto_sea_horizontal() -> None:
     """La raya se coloca en vertical en el mosaico; la veta la gira en cada pieza."""
-    hecha = tela_propia.digitalizar(Image.open(io.BytesIO(foto_rayas(horizontales=True))), "stripes")
+    hecha = tela_propia.digitalizar(
+        Image.open(io.BytesIO(foto_rayas(horizontales=True))), "stripes"
+    )
     px = np.asarray(hecha.mosaico.convert("L"), dtype=np.float32)
     assert px.mean(axis=0).std() > 5 * px.mean(axis=1).std()
 
@@ -248,7 +259,9 @@ def test_hu9_se_puede_ajustar_la_repeticion(auth_client: TestClient) -> None:
 
 def _avisos(client: TestClient, foto: bytes, tipo: str = "print") -> list[str]:
     respuesta = client.post(
-        "/api/my-fabrics/preview", data={"pattern": tipo}, files={"file": ("t.png", foto, "image/png")}
+        "/api/my-fabrics/preview",
+        data={"pattern": tipo},
+        files={"file": ("t.png", foto, "image/png")},
     )
     assert respuesta.status_code == 200, respuesta.text
     return respuesta.json()["warnings"]
@@ -298,7 +311,11 @@ def test_hu11_se_editan_nombre_composicion_y_repeticion(auth_client: TestClient)
     tela = _subir(auth_client, "Borrador", foto_lisa())
     respuesta = auth_client.patch(
         f"/api/my-fabrics/{tela['id']}",
-        json={"name": "Paño definitivo", "composition": "80% lana, 20% poliamida", "default_repeat": 9},
+        json={
+            "name": "Paño definitivo",
+            "composition": "80% lana, 20% poliamida",
+            "default_repeat": 9,
+        },
     )
     assert respuesta.status_code == 200, respuesta.text
     editada = respuesta.json()
@@ -351,7 +368,9 @@ def test_hu11_las_telas_del_catalogo_no_se_editan_ni_borran_como_mias(
 
 def test_hu11_una_tela_mia_no_se_toca_por_el_camino_del_catalogo(auth_client: TestClient) -> None:
     tela = _subir(auth_client, "Mía de verdad", foto_lisa())
-    assert auth_client.patch(f"/api/fabrics/{tela['id']}", json={"active": False}).status_code == 404
+    assert (
+        auth_client.patch(f"/api/fabrics/{tela['id']}", json={"active": False}).status_code == 404
+    )
 
 
 # --- Limitación #56: una foto subexpuesta, con el fondo blanco de referencia --

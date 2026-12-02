@@ -121,7 +121,7 @@ TELAS_SATINADAS = ("silk", "satin", "sateen", "taffeta", "seda", "satén", "raso
 
 
 def acabado_de(descripcion: str) -> str:
-    """"satinado" si la tela brilla, "mate" si no.
+    """ "satinado" si la tela brilla, "mate" si no.
 
     Decide cuánto brillo hereda la tela nueva de las luces de la foto: una
     camiseta de algodón no debe salir con el brillo de la cazadora de cuero

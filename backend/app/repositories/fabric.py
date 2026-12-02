@@ -52,13 +52,17 @@ class FabricRepository:
         Las retiradas no cuentan: si borró «Lino crudo» y vuelve a subirla, no
         tiene sentido decirle que ya la tiene.
         """
-        return self.session.execute(
-            select(Fabric).where(
-                Fabric.name == name,
-                Fabric.owner_id == owner_id,
-                Fabric.active.is_(True),
+        return (
+            self.session.execute(
+                select(Fabric).where(
+                    Fabric.name == name,
+                    Fabric.owner_id == owner_id,
+                    Fabric.active.is_(True),
+                )
             )
-        ).scalars().first()
+            .scalars()
+            .first()
+        )
 
     def list(
         self,
@@ -89,7 +93,8 @@ class FabricRepository:
             # telas, no millones.
             palabras = _sin_tildes(search).split()
             telas = [
-                t for t in self.session.execute(stmt).scalars()
+                t
+                for t in self.session.execute(stmt).scalars()
                 if all(p in _texto_de_busqueda(t) for p in palabras)
             ]
             return telas[offset : offset + limit]
@@ -110,7 +115,9 @@ class FabricRepository:
     def count_trials(self, fabric_id: int) -> int:
         return int(
             self.session.execute(
-                select(func.count()).select_from(FabricTrial).where(FabricTrial.fabric_id == fabric_id)
+                select(func.count())
+                .select_from(FabricTrial)
+                .where(FabricTrial.fabric_id == fabric_id)
             ).scalar_one()
         )
 
@@ -139,6 +146,16 @@ def _sin_tildes(texto: str) -> str:
 
 
 def _texto_de_busqueda(tela: Fabric) -> str:
-    return _sin_tildes(" ".join(
-        v for v in (tela.name, tela.reference, tela.composition, tela.color_name, tela.description) if v
-    ))
+    return _sin_tildes(
+        " ".join(
+            v
+            for v in (
+                tela.name,
+                tela.reference,
+                tela.composition,
+                tela.color_name,
+                tela.description,
+            )
+            if v
+        )
+    )

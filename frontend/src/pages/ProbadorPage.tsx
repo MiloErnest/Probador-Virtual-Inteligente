@@ -90,7 +90,10 @@ export default function ProbadorPage() {
   const parteDeLaUrl = useRef<string | null>(params.get('parte'))
   const [probadas, setProbadas] = useState<TryOn[]>([])
   // Ep14-Hu3: que el lector de pantalla diga cuándo termina o falla una prueba.
-  useAnunciarCambios(probadas, useCallback(() => 'La prueba en tu foto', []))
+  useAnunciarCambios(
+    probadas,
+    useCallback(() => 'La prueba en tu foto', []),
+  )
   const [fallo, setFallo] = useState<string | null>(null)
   const [lanzando, setLanzando] = useState(false)
 
@@ -256,9 +259,9 @@ export default function ProbadorPage() {
         <div className="mt-4 border-b border-ink-10 pb-6">
           <h1 className="font-display text-titulo">Pruébatela</h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-60">
-            Sube una foto tuya y elige una prenda de tu taller, con la tela que escogiste. La
-            prenda es exactamente la de tu prueba de tela: no se vuelve a dibujar. Da igual
-            la postura: de pie, sentada, de lado.
+            Sube una foto tuya y elige una prenda de tu taller, con la tela que escogiste. La prenda
+            es exactamente la de tu prueba de tela: no se vuelve a dibujar. Da igual la postura: de
+            pie, sentada, de lado.
           </p>
         </div>
       </header>
@@ -270,10 +273,9 @@ export default function ProbadorPage() {
           Hugging Face.
         </p>
         <p>
-          Del resultado solo se toma la prenda, y la piel que la prenda nueva destapa o tapa.
-          Tu cara, tu pelo, el resto de tu ropa y el fondo son los de tu foto original, píxel a
-          píxel. Es gratis, con un número limitado de pruebas al día, y tarda alrededor de
-          medio minuto.
+          Del resultado solo se toma la prenda, y la piel que la prenda nueva destapa o tapa. Tu
+          cara, tu pelo, el resto de tu ropa y el fondo son los de tu foto original, píxel a píxel.
+          Es gratis, con un número limitado de pruebas al día, y tarda alrededor de medio minuto.
         </p>
       </Notice>
 
@@ -335,20 +337,23 @@ export default function ProbadorPage() {
           ))}
         </div>
         <p className="text-xs text-ink-60">
-          Decide qué ropa de tu foto se cambia: una camisa no toca el pantalón; un vestido
-          sustituye las dos.
+          Decide qué ropa de tu foto se cambia: una camisa no toca el pantalón; un vestido sustituye
+          las dos.
           {prendaElegida?.shape_category && !formaDistinta && (
             <> Propuesta por la forma de la prenda.</>
           )}
         </p>
         {formaDistinta && (
-          <div role="alert" className="max-w-2xl border-l-2 border-ink pl-4 text-sm leading-relaxed">
+          <div
+            role="alert"
+            className="max-w-2xl border-l-2 border-ink pl-4 text-sm leading-relaxed"
+          >
             <p className="font-medium">
               Por su forma, esta prenda parece «{CATEGORY_LABELS[formaDistinta]}».
             </p>
             <p className="text-ink-80">
-              {AVISO_DE_CATEGORIA[categoria][formaDistinta]} Puedes probarla igual, pero gastará
-              una prueba de tu cuota.{' '}
+              {AVISO_DE_CATEGORIA[categoria][formaDistinta]} Puedes probarla igual, pero gastará una
+              prueba de tu cuota.{' '}
               <button
                 type="button"
                 className="underline underline-offset-4"
@@ -362,7 +367,12 @@ export default function ProbadorPage() {
       </section>
 
       <div className="flex flex-wrap items-center gap-4 border-t border-ink-10 pt-6">
-        <button type="button" className="btn-primary" disabled={!listo || lanzando} onClick={probar}>
+        <button
+          type="button"
+          className="btn-primary"
+          disabled={!listo || lanzando}
+          onClick={probar}
+        >
           {lanzando ? 'Enviando…' : 'Probármela'}
         </button>
         {!listo && (
@@ -375,7 +385,9 @@ export default function ProbadorPage() {
       <section id="tus-pruebas" className="scroll-mt-28 space-y-4">
         <div className="flex items-baseline justify-between gap-4">
           <h2 className="rotulo">Tus pruebas</h2>
-          {enMarcha && <span className="text-xs text-ink-60">Vistiendo… (alrededor de medio minuto)</span>}
+          {enMarcha && (
+            <span className="text-xs text-ink-60">Vistiendo… (alrededor de medio minuto)</span>
+          )}
         </div>
         {probadasIniciales.loading ? (
           <LoadingBlock label="Cargando tus pruebas…" />
@@ -529,10 +541,10 @@ function ElegirFoto({
           className="mt-0.5 h-4 w-4 shrink-0 accent-black"
         />
         <span>
-          <strong className="font-medium">Autorizo el tratamiento de mi foto</strong> para
-          probarme prendas: se guarda en este servidor sin metadatos, se envía a Hugging Face
-          (FASHN VTON) solo para vestirme, y la puedo borrar cuando quiera con el botón «Borrar»,
-          que borra también sus pruebas. Ley 1581 de 2012.
+          <strong className="font-medium">Autorizo el tratamiento de mi foto</strong> para probarme
+          prendas: se guarda en este servidor sin metadatos, se envía a Hugging Face (FASHN VTON)
+          solo para vestirme, y la puedo borrar cuando quiera con el botón «Borrar», que borra
+          también sus pruebas. Ley 1581 de 2012.
         </span>
       </label>
       <p className="text-xs leading-relaxed text-ink-60">
@@ -663,15 +675,15 @@ function ElegirPrenda({
           {(prendas ?? [])
             .filter((p) => p.status === 'ready')
             .map((p) => (
-            <Miniatura
-              key={p.id}
-              imagen={p.image_url}
-              titulo={p.name}
-              detalle={p.kind === 'sketch' ? 'De boceto' : undefined}
-              elegida={esta({ tipo: 'prenda', id: p.id })}
-              onElegir={() => onElegir({ tipo: 'prenda', id: p.id })}
-            />
-          ))}
+              <Miniatura
+                key={p.id}
+                imagen={p.image_url}
+                titulo={p.name}
+                detalle={p.kind === 'sketch' ? 'De boceto' : undefined}
+                elegida={esta({ tipo: 'prenda', id: p.id })}
+                onElegir={() => onElegir({ tipo: 'prenda', id: p.id })}
+              />
+            ))}
         </ul>
       )}
     </div>
@@ -705,9 +717,18 @@ function Miniatura({
             elegida ? 'border-ink' : 'border-transparent group-hover:border-ink-20'
           }`}
         >
-          {imagen && <img src={imagen} alt={titulo} loading="lazy" className="h-full w-full object-contain" />}
+          {imagen && (
+            <img
+              src={imagen}
+              alt={titulo}
+              loading="lazy"
+              className="h-full w-full object-contain"
+            />
+          )}
         </span>
-        <span className={`mt-1 block truncate text-[11px] ${elegida ? 'font-medium' : 'text-ink-60'}`}>
+        <span
+          className={`mt-1 block truncate text-[11px] ${elegida ? 'font-medium' : 'text-ink-60'}`}
+        >
           {elegida ? `✓ ${titulo}` : titulo}
         </span>
         {detalle && <span className="block truncate text-[10px] text-ink-60">{detalle}</span>}
@@ -741,7 +762,11 @@ function ResultadoDePrueba({
       <figure className="space-y-2">
         <div className="aspect-[3/4] overflow-hidden rounded border border-ink-10 bg-bone">
           {probada.person_image_url && (
-            <img src={probada.person_image_url} alt="Tu foto, antes de probarte la prenda" className="h-full w-full object-contain" />
+            <img
+              src={probada.person_image_url}
+              alt="Tu foto, antes de probarte la prenda"
+              className="h-full w-full object-contain"
+            />
           )}
         </div>
         <figcaption className="text-xs text-ink-60">Tu foto</figcaption>
@@ -758,7 +783,11 @@ function ResultadoDePrueba({
             />
           ) : (
             probada.output_image_url && (
-              <img src={probada.output_image_url} alt={`Tu foto con ${llevaPuesto} puesta`} className="h-full w-full object-contain" />
+              <img
+                src={probada.output_image_url}
+                alt={`Tu foto con ${llevaPuesto} puesta`}
+                className="h-full w-full object-contain"
+              />
             )
           )}
           {enCurso && (
@@ -796,7 +825,11 @@ function ResultadoDePrueba({
       <div className="space-y-3">
         <div className="aspect-[3/4] overflow-hidden rounded border border-ink-10 bg-white">
           {probada.garment_image_url && (
-            <img src={probada.garment_image_url} alt={`La prenda que se envió al modelo: ${llevaPuesto}`} className="h-full w-full object-contain" />
+            <img
+              src={probada.garment_image_url}
+              alt={`La prenda que se envió al modelo: ${llevaPuesto}`}
+              className="h-full w-full object-contain"
+            />
           )}
         </div>
         <div className="space-y-1 text-[11px] text-ink-60">
@@ -804,20 +837,25 @@ function ResultadoDePrueba({
           <p>{CATEGORY_LABELS[probada.category]}</p>
           {probada.duration_ms !== null && <p>{(probada.duration_ms / 1000).toFixed(0)} s</p>}
           {probada.edited_fraction !== null && (
-            <p>Del modelo: {(probada.edited_fraction * 100).toFixed(0)}% de la foto. El resto es tu foto.</p>
+            <p>
+              Del modelo: {(probada.edited_fraction * 100).toFixed(0)}% de la foto. El resto es tu
+              foto.
+            </p>
           )}
           {probada.discarded_fraction !== null && probada.discarded_fraction >= 0.01 && (
             <p>
-              Deshecho: el modelo cambió un {(probada.discarded_fraction * 100).toFixed(0)}% fuera de la
-              prenda (fondo, manos); ahí está tu foto original.
+              Deshecho: el modelo cambió un {(probada.discarded_fraction * 100).toFixed(0)}% fuera
+              de la prenda (fondo, manos); ahí está tu foto original.
             </p>
           )}
         </div>
-        {probada.notice && <p className="break-words text-[11px] leading-relaxed text-ink-80">{probada.notice}</p>}
+        {probada.notice && (
+          <p className="break-words text-[11px] leading-relaxed text-ink-80">{probada.notice}</p>
+        )}
         {repetible && (
           <p className="text-[11px] leading-relaxed text-ink-60">
-            ¿Algo que no está en tu prenda? Pide otra variante: el modelo la vuelve a generar
-            de otra forma. Gasta una prueba de tu cuota.
+            ¿Algo que no está en tu prenda? Pide otra variante: el modelo la vuelve a generar de
+            otra forma. Gasta una prueba de tu cuota.
           </p>
         )}
         <div className="flex flex-wrap gap-3">
@@ -897,7 +935,11 @@ function Comparador({
     : undefined
   return (
     <div className="absolute inset-0 select-none">
-      <img src={despues} alt={`Tu foto con ${llevaPuesto} puesta`} className="absolute inset-0 h-full w-full object-contain" />
+      <img
+        src={despues}
+        alt={`Tu foto con ${llevaPuesto} puesta`}
+        className="absolute inset-0 h-full w-full object-contain"
+      />
       <img
         src={antes}
         alt="Tu foto, para comparar"

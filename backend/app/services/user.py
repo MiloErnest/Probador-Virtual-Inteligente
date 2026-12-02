@@ -86,11 +86,15 @@ class UserService:
         try:
             user_id, email = decode_email_verification_token(token)
         except InvalidTokenError as exc:
-            raise ValidationError("El enlace no es válido o ha caducado. Pide otro desde tu perfil.") from exc
+            raise ValidationError(
+                "El enlace no es válido o ha caducado. Pide otro desde tu perfil."
+            ) from exc
 
         user = self.repository.get_by_id(user_id)
         if user is None or not user.is_active or user.email != email:
-            raise ValidationError("El enlace no es válido o ha caducado. Pide otro desde tu perfil.")
+            raise ValidationError(
+                "El enlace no es válido o ha caducado. Pide otro desde tu perfil."
+            )
 
         if user.email_verified_at is None:
             user.email_verified_at = datetime.now(UTC)

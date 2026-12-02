@@ -21,17 +21,18 @@ Revises: 32d71eca2214
 Create Date: 2026-10-01 13:15:56.334542+00:00
 
 """
-from typing import Sequence, Union
 
-from alembic import op
+from collections.abc import Sequence
+
 import sqlalchemy as sa
 
+from alembic import op
 
 # revision identifiers, used by Alembic.
-revision: str = '570ce5046f74'
-down_revision: Union[str, Sequence[str], None] = '32d71eca2214'
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+revision: str = "570ce5046f74"
+down_revision: str | Sequence[str] | None = "32d71eca2214"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 SIN_PRENDA = (
     "Este boceto se subió cuando la tela se pintaba sobre el dibujo. Ahora la IA "
@@ -41,25 +42,41 @@ SIN_PRENDA = (
 
 def upgrade() -> None:
     """Upgrade schema."""
-    op.add_column('garment_uploads', sa.Column('status', sa.Enum('ready', 'pending', 'processing', 'failed', name='garmentstatus', native_enum=False, length=32), server_default='ready', nullable=False))
-    op.add_column('garment_uploads', sa.Column('sketch_key', sa.String(length=512), nullable=True))
-    op.add_column('garment_uploads', sa.Column('error_message', sa.Text(), nullable=True))
-    op.add_column('garment_uploads', sa.Column('similarity', sa.Float(), nullable=True))
-    op.add_column('garment_uploads', sa.Column('provider', sa.String(length=64), nullable=True))
-    op.add_column('garment_uploads', sa.Column('tokens_used', sa.Integer(), nullable=True))
+    op.add_column(
+        "garment_uploads",
+        sa.Column(
+            "status",
+            sa.Enum(
+                "ready",
+                "pending",
+                "processing",
+                "failed",
+                name="garmentstatus",
+                native_enum=False,
+                length=32,
+            ),
+            server_default="ready",
+            nullable=False,
+        ),
+    )
+    op.add_column("garment_uploads", sa.Column("sketch_key", sa.String(length=512), nullable=True))
+    op.add_column("garment_uploads", sa.Column("error_message", sa.Text(), nullable=True))
+    op.add_column("garment_uploads", sa.Column("similarity", sa.Float(), nullable=True))
+    op.add_column("garment_uploads", sa.Column("provider", sa.String(length=64), nullable=True))
+    op.add_column("garment_uploads", sa.Column("tokens_used", sa.Integer(), nullable=True))
 
     prendas = sa.table(
-        'garment_uploads',
-        sa.column('kind', sa.String),
-        sa.column('status', sa.String),
-        sa.column('image_key', sa.String),
-        sa.column('sketch_key', sa.String),
-        sa.column('error_message', sa.Text),
+        "garment_uploads",
+        sa.column("kind", sa.String),
+        sa.column("status", sa.String),
+        sa.column("image_key", sa.String),
+        sa.column("sketch_key", sa.String),
+        sa.column("error_message", sa.Text),
     )
     op.execute(
         prendas.update()
-        .where(prendas.c.kind == 'sketch')
-        .values(status='failed', sketch_key=prendas.c.image_key, error_message=SIN_PRENDA)
+        .where(prendas.c.kind == "sketch")
+        .values(status="failed", sketch_key=prendas.c.image_key, error_message=SIN_PRENDA)
     )
 
 
@@ -69,9 +86,9 @@ def downgrade() -> None:
     Las prendas ya generadas se quedan en `image_key`: el dibujo de esos
     bocetos deja de estar referenciado, aunque su archivo sigue en el almacén.
     """
-    op.drop_column('garment_uploads', 'tokens_used')
-    op.drop_column('garment_uploads', 'provider')
-    op.drop_column('garment_uploads', 'similarity')
-    op.drop_column('garment_uploads', 'error_message')
-    op.drop_column('garment_uploads', 'sketch_key')
-    op.drop_column('garment_uploads', 'status')
+    op.drop_column("garment_uploads", "tokens_used")
+    op.drop_column("garment_uploads", "provider")
+    op.drop_column("garment_uploads", "similarity")
+    op.drop_column("garment_uploads", "error_message")
+    op.drop_column("garment_uploads", "sketch_key")
+    op.drop_column("garment_uploads", "status")

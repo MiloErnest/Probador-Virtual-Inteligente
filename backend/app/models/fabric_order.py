@@ -23,9 +23,7 @@ from app.models.base import Base, TimestampMixin
 
 class FabricOrder(Base, TimestampMixin):
     __tablename__ = "fabric_orders"
-    __table_args__ = (
-        CheckConstraint("meters > 0", name="ck_fabric_orders_metros_positivos"),
-    )
+    __table_args__ = (CheckConstraint("meters > 0", name="ck_fabric_orders_metros_positivos"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(

@@ -116,7 +116,9 @@ export default function FabricsPage() {
 
       {!loading && !error && data?.length === 0 && (busqueda || pattern) && (
         <EmptyBlock
-          title={busqueda ? `Ninguna tela coincide con «${busqueda}»` : 'Ninguna tela con ese dibujo'}
+          title={
+            busqueda ? `Ninguna tela coincide con «${busqueda}»` : 'Ninguna tela con ese dibujo'
+          }
           detail="Prueba con otra palabra: el nombre, la composición (lino, algodón), el color o la referencia."
         />
       )}
@@ -141,8 +143,8 @@ export default function FabricsPage() {
 
       <div className="flex flex-col items-start gap-4 border-t border-ink-10 pt-8 sm:flex-row sm:items-center sm:justify-between">
         <p className="max-w-lg text-sm text-ink-60">
-          Para ver una tela sobre tu diseño, sube una fotografía de la prenda en tu
-          taller, o genera la prenda a partir de un boceto.
+          Para ver una tela sobre tu diseño, sube una fotografía de la prenda en tu taller, o genera
+          la prenda a partir de un boceto.
         </p>
         <Link to={isAuthenticated ? '/taller' : '/entrar'} className="btn-primary shrink-0">
           {isAuthenticated ? 'Ir a mi taller' : 'Entrar'}
@@ -207,12 +209,15 @@ function FichaDeTela({ tela }: { tela: Fabric }) {
           {/* Las telas digitalizadas de una foto no traen ficha: composición,
               gramaje y precio no se leen en una imagen y no se inventan. Se
               dice, para que el hueco no parezca un olvido. */}
-          {!tela.composition && !tela.weight_gsm && !tela.width_cm && tela.price_per_meter === null && (
-            <div>
-              <dt className="sr-only">Ficha técnica</dt>
-              <dd className="italic text-ink-60">Por completar en tienda</dd>
-            </div>
-          )}
+          {!tela.composition &&
+            !tela.weight_gsm &&
+            !tela.width_cm &&
+            tela.price_per_meter === null && (
+              <div>
+                <dt className="sr-only">Ficha técnica</dt>
+                <dd className="italic text-ink-60">Por completar en tienda</dd>
+              </div>
+            )}
         </dl>
 
         {tela.price_per_meter !== null && (

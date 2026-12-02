@@ -114,9 +114,7 @@ class MotorOpenAI:
         # así que la prenda va primera y el mosaico detrás, como referencia.
         imagenes = [("prenda.png", _a_png(prenda), "image/png")]
         if peticion.mosaico is not None:
-            muestra = peticion.mosaico.convert("RGB").resize(
-                (512, 512), Image.Resampling.LANCZOS
-            )
+            muestra = peticion.mosaico.convert("RGB").resize((512, 512), Image.Resampling.LANCZOS)
             imagenes.append(("tela.png", _a_png(muestra), "image/png"))
 
         peticion_api = {
@@ -337,8 +335,7 @@ def _instruccion(
         # La tela YA está puesta. Pedirle que la ponga otra vez sería invitarle
         # a rehacer la prenda, que es justo lo que no queremos.
         return (
-            muestra
-            + f"The FIRST image already shows the correct garment with the correct "
+            muestra + f"The FIRST image already shows the correct garment with the correct "
             f"fabric ({tela}) applied. Your ONLY task is to make that fabric look like a real "
             "photograph: realistic weave and thread texture, natural sheen, believable "
             "soft shadows inside the folds that are already there. "

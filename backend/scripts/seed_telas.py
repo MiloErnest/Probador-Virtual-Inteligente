@@ -236,9 +236,7 @@ def main() -> None:
                 session.flush()
                 buffer = io.BytesIO()
                 dibujar().save(buffer, format="PNG", optimize=True)
-                clave = storage.save(
-                    buffer.getvalue(), folder=FOLDER_FABRICS, extension=".png"
-                )
+                clave = storage.save(buffer.getvalue(), folder=FOLDER_FABRICS, extension=".png")
                 # El mosaico sirve también de foto de catálogo mientras no haya
                 # una de verdad: enseña el tejido, que es lo que importa.
                 tela.texture_key = clave

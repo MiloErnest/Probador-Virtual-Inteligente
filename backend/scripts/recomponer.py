@@ -97,7 +97,9 @@ def main() -> int:
                     parametros=prueba.model_params,
                 )
             except ErrorDeMotor as exc:
-                print(f"  #{prueba.id}: la composición nueva la rechaza ({exc}). Se deja como está.")
+                print(
+                    f"  #{prueba.id}: la composición nueva la rechaza ({exc}). Se deja como está."
+                )
                 continue
 
             # Cuánto cambia: fracción de la foto con una diferencia que se ve.

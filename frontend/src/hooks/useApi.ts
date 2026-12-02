@@ -15,10 +15,7 @@ interface ApiState<T> {
   error: string | null
 }
 
-export function useApi<T>(
-  fetcher: (signal: AbortSignal) => Promise<T>,
-  deps: unknown[] = [],
-) {
+export function useApi<T>(fetcher: (signal: AbortSignal) => Promise<T>, deps: unknown[] = []) {
   const [state, setState] = useState<ApiState<T>>({
     data: null,
     loading: true,

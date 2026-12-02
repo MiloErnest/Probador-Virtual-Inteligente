@@ -76,8 +76,7 @@ def sintetizar_mosaico(
     """
     if not settings.OPENAI_API_KEY:
         raise ErrorDeMotor(
-            "Falta OPENAI_API_KEY en backend/.env. Se obtiene en "
-            "platform.openai.com/api-keys."
+            "Falta OPENAI_API_KEY en backend/.env. Se obtiene en " "platform.openai.com/api-keys."
         )
 
     import openai
@@ -249,12 +248,17 @@ def hacer_repetible(imagen: Image.Image) -> Image.Image:
     px = np.asarray(imagen.convert("RGB"), dtype=np.float32) / 255.0
     alto, ancho = px.shape[:2]
     lado = min(alto, ancho)
-    px = px[(alto - lado) // 2 : (alto - lado) // 2 + lado, (ancho - lado) // 2 : (ancho - lado) // 2 + lado]
+    px = px[
+        (alto - lado) // 2 : (alto - lado) // 2 + lado,
+        (ancho - lado) // 2 : (ancho - lado) // 2 + lado,
+    ]
 
     # Se reescala ANTES de fundir: después, el reescalado trataría el borde como
     # borde y no como la continuación del lado opuesto, y rompería la junta.
     recorte = Image.fromarray(np.clip(px * 255.0, 0, 255).astype(np.uint8), mode="RGB")
-    px = np.asarray(recorte.resize((LADO, LADO), Image.Resampling.LANCZOS), dtype=np.float32) / 255.0
+    px = (
+        np.asarray(recorte.resize((LADO, LADO), Image.Resampling.LANCZOS), dtype=np.float32) / 255.0
+    )
 
     for eje in (1, 0):
         px = _fundir(px, eje, _desplazamiento(px, eje))
@@ -361,7 +365,7 @@ def _fundir(px: np.ndarray, eje: int, desplazamiento: int) -> np.ndarray:
     coste_izquierda = diferencia[:, :banda].copy()
     coste_izquierda[:, :margen] = prohibido
     coste_izquierda[:, -margen:] = prohibido
-    coste_derecha = diferencia[:, n - banda:].copy()
+    coste_derecha = diferencia[:, n - banda :].copy()
     coste_derecha[:, :margen] = prohibido
     coste_derecha[:, -margen:] = prohibido
 

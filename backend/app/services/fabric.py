@@ -162,7 +162,9 @@ class FabricService:
             weight_gsm=tela.weight_gsm,
             width_cm=tela.width_cm,
             # NUMERIC llega como Decimal; el contrato lo publica como número.
-            price_per_meter=float(tela.price_per_meter) if tela.price_per_meter is not None else None,
+            price_per_meter=float(tela.price_per_meter)
+            if tela.price_per_meter is not None
+            else None,
             currency=tela.currency,
             color_name=tela.color_name,
             color_hex=tela.color_hex,
@@ -204,7 +206,8 @@ class FabricService:
         buffer = io.BytesIO()
         hecha.mosaico.save(buffer, format="JPEG", quality=88)
         return FabricPreview(
-            mosaic_data_url="data:image/jpeg;base64," + base64.b64encode(buffer.getvalue()).decode(),
+            mosaic_data_url="data:image/jpeg;base64,"
+            + base64.b64encode(buffer.getvalue()).decode(),
             color_hex=hecha.color_hex,
             seam=round(hecha.junta, 2),
             seam_limit=tela_propia.JUNTA_MAXIMA,
@@ -250,7 +253,9 @@ class FabricService:
         # el JPEG lo convierte en bloques que después se repiten por la prenda.
         buffer = io.BytesIO()
         hecha.mosaico.save(buffer, format="PNG", optimize=True)
-        clave_mosaico = self.storage.save(buffer.getvalue(), folder=FOLDER_FABRICS, extension=".png")
+        clave_mosaico = self.storage.save(
+            buffer.getvalue(), folder=FOLDER_FABRICS, extension=".png"
+        )
 
         tela = self.repository.create(
             name=nombre,

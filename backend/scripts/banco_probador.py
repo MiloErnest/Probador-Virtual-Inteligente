@@ -40,8 +40,16 @@ from app.textil import ErrorDeMotor
 
 ALTO_DE_LA_HOJA = 640
 COLUMNAS = [
-    "prueba", "categoria", "editado", "deshecho", "inventado", "restos",
-    "brazo_devuelto", "fondo_rellenado", "cambia_respecto_a_lo_guardado", "aviso",
+    "prueba",
+    "categoria",
+    "editado",
+    "deshecho",
+    "inventado",
+    "restos",
+    "brazo_devuelto",
+    "fondo_rellenado",
+    "cambia_respecto_a_lo_guardado",
+    "aviso",
 ]
 
 
@@ -50,8 +58,14 @@ def _hoja(paneles: list[tuple[str, Image.Image]]) -> Image.Image:
     for titulo, imagen in paneles:
         imagen = imagen.convert("RGB")
         ancho = round(imagen.width * ALTO_DE_LA_HOJA / imagen.height)
-        escalados.append((titulo, imagen.resize((ancho, ALTO_DE_LA_HOJA), Image.Resampling.LANCZOS)))
-    hoja = Image.new("RGB", (sum(i.width for _, i in escalados) + 8 * (len(escalados) + 1), ALTO_DE_LA_HOJA + 40), "white")
+        escalados.append(
+            (titulo, imagen.resize((ancho, ALTO_DE_LA_HOJA), Image.Resampling.LANCZOS))
+        )
+    hoja = Image.new(
+        "RGB",
+        (sum(i.width for _, i in escalados) + 8 * (len(escalados) + 1), ALTO_DE_LA_HOJA + 40),
+        "white",
+    )
     dibujo = ImageDraw.Draw(hoja)
     x = 8
     for titulo, imagen in escalados:
@@ -79,7 +93,9 @@ def main() -> int:
         for prueba in pruebas:
             if solo and prueba.id not in solo:
                 continue
-            if prueba.status is not TrialStatus.COMPLETED or not (prueba.raw_output_key and prueba.raw_box):
+            if prueba.status is not TrialStatus.COMPLETED or not (
+                prueba.raw_output_key and prueba.raw_box
+            ):
                 continue
             foto = sesion.get(PersonPhoto, prueba.person_photo_id)
             try:
@@ -92,13 +108,17 @@ def main() -> int:
                 continue
             caja = tuple(int(v) for v in prueba.raw_box.split(","))
             try:
-                hoy = recomponer(persona, caja, cruda, prenda, prueba.category, proveedor=prueba.provider or "")
+                hoy = recomponer(
+                    persona, caja, cruda, prenda, prueba.category, proveedor=prueba.provider or ""
+                )
             except ErrorDeMotor as exc:
                 print(f"  #{prueba.id}: la composición de hoy la rechaza ({exc}).")
                 continue
 
             zona = hoy.zona
-            distinto = np.abs(np.asarray(hoy.imagen, np.int16) - np.asarray(guardada, np.int16)).max(axis=2)
+            distinto = np.abs(
+                np.asarray(hoy.imagen, np.int16) - np.asarray(guardada, np.int16)
+            ).max(axis=2)
             parte = (caja[2] - caja[0]) * (caja[3] - caja[1]) / (persona.width * persona.height)
             fila = {
                 "prueba": prueba.id,
@@ -115,14 +135,18 @@ def main() -> int:
             filas.append(fila)
 
             mapa = Image.new("L", persona.size, 0)
-            mapa.paste(Image.fromarray(np.clip(hoy.alfa * 255 + 0.5, 0, 255).astype(np.uint8)), caja[:2])
-            _hoja([
-                ("Foto", persona.crop(caja)),
-                ("Lo que devolvió el modelo", cruda),
-                ("Guardado", guardada.crop(caja)),
-                ("Hoy", hoy.imagen.crop(caja)),
-                ("Zona tomada del modelo", mapa.crop(caja)),
-            ]).save(salida / f"prueba-{prueba.id}.jpg", quality=88)
+            mapa.paste(
+                Image.fromarray(np.clip(hoy.alfa * 255 + 0.5, 0, 255).astype(np.uint8)), caja[:2]
+            )
+            _hoja(
+                [
+                    ("Foto", persona.crop(caja)),
+                    ("Lo que devolvió el modelo", cruda),
+                    ("Guardado", guardada.crop(caja)),
+                    ("Hoy", hoy.imagen.crop(caja)),
+                    ("Zona tomada del modelo", mapa.crop(caja)),
+                ]
+            ).save(salida / f"prueba-{prueba.id}.jpg", quality=88)
             print(
                 f"  #{prueba.id} ({fila['categoria']}): editado {fila['editado']:.1%}, "
                 f"deshecho {fila['deshecho']:.1%}, restos {fila['restos']:.2%}, "

@@ -1,6 +1,6 @@
 """Acceso a datos de las prendas subidas por el usuario."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
@@ -76,7 +76,7 @@ class GarmentUploadRepository:
         (`FabricTrialRepository.contar_ia_hoy`), y con la misma ventana móvil.
         Las que fallaron no cuentan: casi siempre fallan antes de generar.
         """
-        desde = datetime.now(timezone.utc) - timedelta(hours=24)
+        desde = datetime.now(UTC) - timedelta(hours=24)
         return int(
             self.session.execute(
                 select(func.count())

@@ -69,7 +69,9 @@ def medidas(mascara: Image.Image) -> dict[str, float] | None:
     filas = m.sum(axis=1) / ancho
 
     def tramo(desde: float, hasta: float) -> float:
-        return float(filas[int(desde * alto) : max(int(hasta * alto), int(desde * alto) + 1)].mean())
+        return float(
+            filas[int(desde * alto) : max(int(hasta * alto), int(desde * alto) + 1)].mean()
+        )
 
     cuarto = m[int(0.75 * alto) :]
     return {

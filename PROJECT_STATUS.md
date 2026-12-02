@@ -33,7 +33,35 @@ decidió el usuario.
   Migración `b968645c0370`; `tests/test_pedidos.py`. NO se vio en el navegador
   con sesión: hay que mirarlo entrando con la cuenta.
 
-232 pruebas automáticas, todas en verde.
+- **Solo la tienda da de alta telas del catálogo (Ep12-Hu3).** Columna
+  `users.is_admin` (migración `846dca3a97cd`) y `get_current_admin` en las
+  rutas de alta, edición y subida de imágenes del catálogo: un cliente recibe
+  403. Se nombra con `python -m scripts.administrador correo`; registrarse
+  pidiendo `is_admin` no lo da. Cerrada así la limitación #11.
+- **Enderezar la foto de un boceto en papel (Ep10-Hu8).** `app/textil/enderezar.py`:
+  encuentra la hoja (por brillo y por bordes), la endereza con una homografía
+  y deja el papel blanco dividiendo por su brillo, estimado por bloques; los
+  bloques con el color de la tinta y no del papel se rellenan desde los
+  vecinos, para que un relleno de rotulador no se borre como si fuera sombra.
+  Medido con los dos bocetos del usuario puestos en tres fotos simuladas
+  (madera, mesa clara, sin sombra): esquinas a menos del 0,3 % del lado y el
+  papel a 255 también bajo la sombra. Se descartó, midiéndolo, distinguir el
+  sombreado a lápiz por su vecindario: oscurecía poco los trazos (146 → 140) y
+  dejaba gris el papel junto a la sombra. En Bocetos se ven la foto y la hoja
+  enderezada lado a lado, y se elige cuál se sube ANTES de generar.
+- **Linter, formateador e integración continua (Ep2-Hu5).** ruff (backend,
+  `ruff.toml`) y ESLint + Prettier (frontend), versiones exactas; todo el
+  código formateado una vez. `.github/workflows/pruebas.yml` ejecuta en cada
+  subida a `main` lo mismo que en local: linter, formato, pytest y la
+  compilación del frontend. No se ha visto correr todavía: hace falta subir.
+- **Ep8-Hu8 (acabados por tela) NO se construyó, y está medido por qué.** El
+  motor ya distingue mate y satinado por las palabras de la ficha. Calcularlo
+  desde el MOSAICO, como pide la historia, no es fiable: en los 29 mosaicos
+  del catálogo lo que separa las estadísticas (grano, ondulación, sesgo,
+  fracción de luces) es el DIBUJO —rayas, vichy, estampados—, y el tafetán de
+  seda da números casi iguales que la franela de lana y el lino.
+
+247 pruebas automáticas, todas en verde.
 
 ---
 

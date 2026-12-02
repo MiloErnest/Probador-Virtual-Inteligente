@@ -18,8 +18,9 @@ Dos decisiones importantes viven aquí:
 
 from logging.config import fileConfig
 
-from alembic import context
 from sqlalchemy import engine_from_config, pool
+
+from alembic import context
 
 # `prepend_sys_path = .` en alembic.ini hace importable el paquete `app`
 # cuando se ejecuta `alembic` desde la carpeta `backend/`.

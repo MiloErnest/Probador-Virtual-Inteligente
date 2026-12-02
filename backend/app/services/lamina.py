@@ -51,7 +51,9 @@ def componer_lamina(
     for imagen, nombre, referencia in piezas:
         imagen = imagen.convert("RGB")
         ancho = round(imagen.width * ALTO / imagen.height)
-        imagenes.append((imagen.resize((ancho, ALTO), Image.Resampling.LANCZOS), nombre, referencia))
+        imagenes.append(
+            (imagen.resize((ancho, ALTO), Image.Resampling.LANCZOS), nombre, referencia)
+        )
 
     filas = [imagenes[i : i + POR_FILA] for i in range(0, len(imagenes), POR_FILA)]
     ancho_fila = [sum(im.width for im, _, _ in fila) + HUECO * (len(fila) - 1) for fila in filas]
@@ -64,16 +66,24 @@ def componer_lamina(
     dibujo.text((MARGEN, MARGEN - 8), titulo or "Comparación de telas", fill=TINTA, font=grande)
 
     y = CABECERA
-    for fila, ancho_de_esta in zip(filas, ancho_fila):
+    for fila, ancho_de_esta in zip(filas, ancho_fila, strict=False):
         x = (ancho - ancho_de_esta) // 2
         for imagen, nombre, referencia in fila:
             lamina.paste(imagen, (x, y))
             dibujo.rectangle((x, y, x + imagen.width - 1, y + ALTO - 1), outline=(220, 220, 220))
-            dibujo.text((x, y + ALTO + 14), _recortar_texto(dibujo, nombre, normal, imagen.width),
-                        fill=TINTA, font=normal)
+            dibujo.text(
+                (x, y + ALTO + 14),
+                _recortar_texto(dibujo, nombre, normal, imagen.width),
+                fill=TINTA,
+                font=normal,
+            )
             if referencia:
-                dibujo.text((x, y + ALTO + 48), _recortar_texto(dibujo, f"Ref. {referencia}", pequena, imagen.width),
-                            fill=GRIS, font=pequena)
+                dibujo.text(
+                    (x, y + ALTO + 48),
+                    _recortar_texto(dibujo, f"Ref. {referencia}", pequena, imagen.width),
+                    fill=GRIS,
+                    font=pequena,
+                )
             x += imagen.width + HUECO
         y += ALTO + PIE + HUECO
 

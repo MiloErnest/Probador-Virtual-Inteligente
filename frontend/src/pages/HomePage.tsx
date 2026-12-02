@@ -61,9 +61,9 @@ export default function HomePage() {
 
         <div className="mt-8 flex flex-col gap-8 border-t border-ink-10 pt-8 sm:flex-row sm:items-start sm:justify-between">
           <p className="max-w-lg text-base leading-relaxed text-ink-80">
-            Hoy, para saber cómo queda una prenda en una tela hay que pedir muestras y
-            probarlas una por una. Eso cuesta tiempo, dinero y material. Aquí subes tu
-            prenda, eliges telas del catálogo y las comparas en minutos.
+            Hoy, para saber cómo queda una prenda en una tela hay que pedir muestras y probarlas una
+            por una. Eso cuesta tiempo, dinero y material. Aquí subes tu prenda, eliges telas del
+            catálogo y las comparas en minutos.
           </p>
 
           <div className="flex shrink-0 flex-wrap gap-3">
@@ -130,39 +130,36 @@ export default function HomePage() {
         <div className="grid gap-10 border-t border-ink-10 pt-10 sm:grid-cols-[1fr_1.4fr] sm:gap-16">
           <div>
             <p className="rotulo">Cómo se hace</p>
-            <h2 className="mt-4 font-display text-titulo">
-              Los pliegues son los de tu foto.
-            </h2>
+            <h2 className="mt-4 font-display text-titulo">Los pliegues son los de tu foto.</h2>
           </div>
 
           <div className="space-y-5 text-sm leading-relaxed text-ink-80">
             <p>
-              Una fotografía ya contiene lo difícil: dónde hay un pliegue, dónde da la luz,
-              dónde cae una sombra. Esa información depende de la <em>forma</em> de la
-              prenda, no de su color, así que se puede separar y reutilizar con otra tela.
+              Una fotografía ya contiene lo difícil: dónde hay un pliegue, dónde da la luz, dónde
+              cae una sombra. Esa información depende de la <em>forma</em> de la prenda, no de su
+              color, así que se puede separar y reutilizar con otra tela.
             </p>
             <p>
-              Por eso el resultado no es una tela pegada encima: cae por donde caía la
-              original, respeta las costuras y los botones, y el estampado se dobla con los
-              pliegues. Es instantáneo, no cuesta nada, y sale idéntico cada vez — que es lo
-              único que hace honesta una comparación entre cuatro telas.
+              Por eso el resultado no es una tela pegada encima: cae por donde caía la original,
+              respeta las costuras y los botones, y el estampado se dobla con los pliegues. Es
+              instantáneo, no cuesta nada, y sale idéntico cada vez — que es lo único que hace
+              honesta una comparación entre cuatro telas.
             </p>
             <p>
-              <strong className="font-medium">Con un boceto, primero la prenda.</strong> Un
-              dibujo todavía no tiene pliegues de verdad, así que la IA generativa lo
-              convierte, una sola vez, en la fotografía de la prenda. Las telas se prueban
-              después sobre ella, con el mismo método exacto.
+              <strong className="font-medium">Con un boceto, primero la prenda.</strong> Un dibujo
+              todavía no tiene pliegues de verdad, así que la IA generativa lo convierte, una sola
+              vez, en la fotografía de la prenda. Las telas se prueban después sobre ella, con el
+              mismo método exacto.
             </p>
             <p>
               <strong className="font-medium">Y en una persona.</strong> Para verte la prenda
-              puesta, un modelo abierto de prueba virtual la adapta a tu cuerpo y a tu postura.
-              De su resultado solo se toma la prenda: tu cara, tu pelo y el fondo son los de tu
-              foto.
+              puesta, un modelo abierto de prueba virtual la adapta a tu cuerpo y a tu postura. De
+              su resultado solo se toma la prenda: tu cara, tu pelo y el fondo son los de tu foto.
             </p>
             <p className="text-ink-60">
-              Lo que no hace, y conviene saberlo: no cambia cómo <em>cae</em> la tela. Si la
-              foto es de un vestido fluido, una lona rígida caerá como el vestido. Simular el
-              tejido es otro problema, y bastante mayor.
+              Lo que no hace, y conviene saberlo: no cambia cómo <em>cae</em> la tela. Si la foto es
+              de un vestido fluido, una lona rígida caerá como el vestido. Simular el tejido es otro
+              problema, y bastante mayor.
             </p>
           </div>
         </div>

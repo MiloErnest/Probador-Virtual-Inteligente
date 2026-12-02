@@ -32,12 +32,12 @@ ALLOWED_IMAGE_TYPES: dict[str, str] = {
 }
 
 # Carpetas lógicas dentro del almacén.
-FOLDER_FABRICS = "fabrics"      # catálogo de telas: foto y mosaico
-FOLDER_UPLOADS = "uploads"      # prendas y bocetos que sube el usuario
-FOLDER_MASKS = "masks"          # recorte de cada prenda subida, cacheado
-FOLDER_TRIALS = "trials"        # resultados de las pruebas de tela
-FOLDER_PEOPLE = "people"        # fotos de personas, sin metadatos
-FOLDER_TRY_ONS = "tryons"       # prendas enviadas y resultados sobre persona
+FOLDER_FABRICS = "fabrics"  # catálogo de telas: foto y mosaico
+FOLDER_UPLOADS = "uploads"  # prendas y bocetos que sube el usuario
+FOLDER_MASKS = "masks"  # recorte de cada prenda subida, cacheado
+FOLDER_TRIALS = "trials"  # resultados de las pruebas de tela
+FOLDER_PEOPLE = "people"  # fotos de personas, sin metadatos
+FOLDER_TRY_ONS = "tryons"  # prendas enviadas y resultados sobre persona
 
 
 class Storage(Protocol):

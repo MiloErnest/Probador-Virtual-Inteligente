@@ -1,6 +1,6 @@
 """Acceso a datos de las pruebas de tela."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
@@ -17,9 +17,7 @@ class FabricTrialRepository:
 
     def get_for_user(self, trial_id: int, user_id: int) -> FabricTrial | None:
         return self.session.execute(
-            select(FabricTrial).where(
-                FabricTrial.id == trial_id, FabricTrial.user_id == user_id
-            )
+            select(FabricTrial).where(FabricTrial.id == trial_id, FabricTrial.user_id == user_id)
         ).scalar_one_or_none()
 
     def list_for_user(
@@ -57,7 +55,7 @@ class FabricTrialRepository:
         natural, alguien que agota el límite a las 23:50 lo tiene entero otra
         vez diez minutos después.
         """
-        desde = datetime.now(timezone.utc) - timedelta(hours=24)
+        desde = datetime.now(UTC) - timedelta(hours=24)
         return int(
             self.session.execute(
                 select(func.count())

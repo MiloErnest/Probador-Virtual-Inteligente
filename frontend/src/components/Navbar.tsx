@@ -107,7 +107,11 @@ export default function Navbar() {
           <HealthBadge />
 
           {isAuthenticated ? (
-            <button type="button" className="btn-ghost hidden px-4 py-1.5 md:inline-flex" onClick={salir}>
+            <button
+              type="button"
+              className="btn-ghost hidden px-4 py-1.5 md:inline-flex"
+              onClick={salir}
+            >
               Salir
             </button>
           ) : (

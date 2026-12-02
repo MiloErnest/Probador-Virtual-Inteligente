@@ -41,8 +41,11 @@ def media_en_ventana(campo: np.ndarray, radio: int, eje: int) -> np.ndarray:
     lado = 2 * radio + 1
     tamano = (lado, 1) if eje == 1 else (1, lado)
     return cv2.boxFilter(
-        np.ascontiguousarray(campo, dtype=np.float32), -1, tamano,
-        normalize=True, borderType=cv2.BORDER_REPLICATE,
+        np.ascontiguousarray(campo, dtype=np.float32),
+        -1,
+        tamano,
+        normalize=True,
+        borderType=cv2.BORDER_REPLICATE,
     )
 
 

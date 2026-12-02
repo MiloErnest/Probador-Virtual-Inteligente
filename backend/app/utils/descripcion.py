@@ -80,7 +80,7 @@ DIBUJOS: dict[str, str] = {
 def _lab(hexa: str) -> tuple[float, float, float]:
     """sRGB (#RRGGBB) → CIELAB, con el blanco de referencia D65."""
     h = hexa.lstrip("#")
-    rgb = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    rgb = [int(h[i : i + 2], 16) / 255 for i in (0, 2, 4)]
     lineal = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
     r, g, b = lineal
     x = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047

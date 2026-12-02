@@ -29,8 +29,8 @@ from app.repositories.fabric_trial import FabricTrialRepository
 from app.repositories.garment_upload import GarmentUploadRepository
 from app.schemas.fabric_trial import TrialCreate, TrialRead, TrialUpdate
 from app.services.exceptions import NotFoundError, ValidationError
-from app.services.user import exigir_correo_verificado
 from app.services.storage import FOLDER_TRIALS, Storage
+from app.services.user import exigir_correo_verificado
 from app.textil import ErrorDeMotor, PeticionDeTela, motor_para
 from app.utils.descarga import nombre_de_archivo
 
@@ -191,8 +191,13 @@ class FabricTrialService:
             tela = self.fabrics.get_by_id(prueba.fabric_id)
             imagen = Image.open(io.BytesIO(self.storage.read(prueba.output_image_key)))
             imagen.load()
-            piezas.append((imagen, tela.name if tela else f"Tela {prueba.fabric_id}",
-                           tela.reference if tela else None))
+            piezas.append(
+                (
+                    imagen,
+                    tela.name if tela else f"Tela {prueba.fabric_id}",
+                    tela.reference if tela else None,
+                )
+            )
         prenda = self.uploads.get_by_id(self._get_or_fail(trial_ids[0], user_id).garment_upload_id)
         return componer_lamina(piezas, titulo=prenda.name if prenda else None)
 
@@ -321,9 +326,9 @@ class FabricTrialService:
     def _comprobar_techo_de_gasto(self, user_id: int) -> None:
         # El techo es uno solo: suma las pruebas con IA y las prendas generadas
         # a partir de bocetos, que salen de la misma cuenta.
-        usadas = self.repository.contar_ia_hoy(
+        usadas = self.repository.contar_ia_hoy(user_id) + self.uploads.contar_bocetos_generados_hoy(
             user_id
-        ) + self.uploads.contar_bocetos_generados_hoy(user_id)
+        )
         if usadas >= settings.AI_TRIALS_PER_USER_PER_DAY:
             raise ValidationError(
                 f"Has llegado al límite de {settings.AI_TRIALS_PER_USER_PER_DAY} "

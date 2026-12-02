@@ -102,9 +102,7 @@ def test_sin_ia_configurada_el_boceto_falla_diciendo_que_hacer(
     assert "prenda generada" in rechazada.json()["detail"]
 
 
-def test_un_proveedor_desconocido_falla_en_voz_alta(
-    auth_client: TestClient, monkeypatch
-) -> None:
+def test_un_proveedor_desconocido_falla_en_voz_alta(auth_client: TestClient, monkeypatch) -> None:
     monkeypatch.setattr(settings, "AI_PROVIDER", "otro")
     subido = subir_boceto(auth_client)
 
@@ -154,9 +152,7 @@ def test_una_prenda_fallida_se_reintenta_en_la_misma_fila(
     assert len(auth_client.get("/api/garment-uploads").json()) == 1
 
 
-def test_una_fotografia_no_tiene_variantes(
-    auth_client: TestClient, uploaded_garment: dict
-) -> None:
+def test_una_fotografia_no_tiene_variantes(auth_client: TestClient, uploaded_garment: dict) -> None:
     respuesta = auth_client.post(f"/api/garment-uploads/{uploaded_garment['id']}/variants")
     assert respuesta.status_code == 422
 

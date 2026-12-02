@@ -53,7 +53,9 @@ def trials_sheet(
     try:
         numeros = [int(v) for v in ids.split(",") if v.strip()]
     except ValueError as exc:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "`ids` son números separados por comas.") from exc
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY, "`ids` son números separados por comas."
+        ) from exc
     try:
         png = service.lamina(numeros, current_user.id)
     except NotFoundError as exc:
@@ -61,13 +63,13 @@ def trials_sheet(
     except ValidationError as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
     nombre = nombre_de_archivo("comparacion", fecha=None, extension=".png")
-    return Response(png, media_type="image/png", headers={"Content-Disposition": cabecera_de_descarga(nombre)})
+    return Response(
+        png, media_type="image/png", headers={"Content-Disposition": cabecera_de_descarga(nombre)}
+    )
 
 
 @router.get("/{trial_id}", response_model=TrialRead, summary="Una prueba")
-def get_trial(
-    trial_id: int, service: TrialServiceDep, current_user: CurrentUserDep
-) -> TrialRead:
+def get_trial(trial_id: int, service: TrialServiceDep, current_user: CurrentUserDep) -> TrialRead:
     try:
         return service.get(trial_id, current_user.id)
     except NotFoundError as exc:
@@ -154,19 +156,23 @@ def update_trial(
     response_class=Response,
     responses={200: {"content": {"image/jpeg": {}}}},
 )
-def download_trial(trial_id: int, service: TrialServiceDep, current_user: CurrentUserDep) -> Response:
+def download_trial(
+    trial_id: int, service: TrialServiceDep, current_user: CurrentUserDep
+) -> Response:
     try:
         datos, nombre = service.descarga(trial_id, current_user.id)
     except NotFoundError as exc:
         raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc)) from exc
     except ValidationError as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
-    return Response(datos, media_type="image/jpeg", headers={"Content-Disposition": cabecera_de_descarga(nombre)})
+    return Response(
+        datos,
+        media_type="image/jpeg",
+        headers={"Content-Disposition": cabecera_de_descarga(nombre)},
+    )
 
 
-@router.delete(
-    "/{trial_id}", response_model=MessageResponse, summary="Borrar una prueba"
-)
+@router.delete("/{trial_id}", response_model=MessageResponse, summary="Borrar una prueba")
 def delete_trial(
     trial_id: int, service: TrialServiceDep, current_user: CurrentUserDep
 ) -> MessageResponse:

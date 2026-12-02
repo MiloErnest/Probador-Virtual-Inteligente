@@ -57,7 +57,8 @@ from dataclasses import dataclass
 import numpy as np
 from PIL import Image
 
-from app.textil.filtros import desenfocar as _desenfocar, reescalar
+from app.textil.filtros import desenfocar as _desenfocar
+from app.textil.filtros import reescalar
 from app.textil.veta import coordenadas_de_la_veta
 
 #: Pesos de luminancia de la Rec. 709. El ojo no reparte por igual entre los
@@ -272,9 +273,10 @@ def _fondo_del_canto(original: np.ndarray, alfa: np.ndarray) -> np.ndarray:
     peso = media_de_caja(fondo_puro, radio)
     if not (peso > 0.05).any():
         return original
-    cerca = np.stack(
-        [media_de_caja(original[..., c] * fondo_puro, radio) for c in range(3)], axis=-1
-    ) / np.maximum(peso, 1e-6)[..., None]
+    cerca = (
+        np.stack([media_de_caja(original[..., c] * fondo_puro, radio) for c in range(3)], axis=-1)
+        / np.maximum(peso, 1e-6)[..., None]
+    )
     # Un canto sin fondo puro cerca —la prenda pegada al marco de la foto— se
     # queda como estaba.
     usar = (canto & (peso > 0.05))[..., None]
@@ -395,9 +397,12 @@ def _tender_la_tela(
     ancho_prenda = max(ancho_prenda, 8)
 
     lado = max(8, round(ancho_prenda / max(1, repeticiones)))
-    mosaico = np.asarray(
-        tela.convert("RGB").resize((lado, lado), Image.Resampling.LANCZOS), dtype=np.float32
-    ) / 255.0
+    mosaico = (
+        np.asarray(
+            tela.convert("RGB").resize((lado, lado), Image.Resampling.LANCZOS), dtype=np.float32
+        )
+        / 255.0
+    )
 
     if coordenadas is not None:
         x, y = coordenadas[0].copy(), coordenadas[1].copy()
@@ -434,8 +439,11 @@ def _tender_la_tela(
     x = np.mod(x, lado).astype(np.float32)
     y = np.mod(y, lado).astype(np.float32)
     return cv2.remap(
-        np.ascontiguousarray(mosaico, dtype=np.float32), x, y,
-        interpolation=cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP,
+        np.ascontiguousarray(mosaico, dtype=np.float32),
+        x,
+        y,
+        interpolation=cv2.INTER_LINEAR,
+        borderMode=cv2.BORDER_WRAP,
     )
 
 

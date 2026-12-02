@@ -47,8 +47,14 @@ export default {
         // puntos de ruptura. Un titular no deberia cambiar de tamano de golpe
         // al girar el movil.
         display: ['clamp(2.5rem, 7vw, 5rem)', { lineHeight: '0.98', letterSpacing: '-0.03em' }],
-        titulo: ['clamp(1.75rem, 3.6vw, 2.75rem)', { lineHeight: '1.06', letterSpacing: '-0.02em' }],
-        seccion: ['clamp(1.25rem, 2.2vw, 1.6rem)', { lineHeight: '1.15', letterSpacing: '-0.01em' }],
+        titulo: [
+          'clamp(1.75rem, 3.6vw, 2.75rem)',
+          { lineHeight: '1.06', letterSpacing: '-0.02em' },
+        ],
+        seccion: [
+          'clamp(1.25rem, 2.2vw, 1.6rem)',
+          { lineHeight: '1.15', letterSpacing: '-0.01em' },
+        ],
       },
       letterSpacing: {
         rotulo: '0.18em',

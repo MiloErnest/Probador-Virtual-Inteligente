@@ -16,7 +16,14 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 
-import { POR_DEFECTO, aplicar, guardar, hayAlgoActivo, leer, type Preferencias } from './preferencias'
+import {
+  POR_DEFECTO,
+  aplicar,
+  guardar,
+  hayAlgoActivo,
+  leer,
+  type Preferencias,
+} from './preferencias'
 
 export default function MenuAccesibilidad() {
   const [abierto, setAbierto] = useState(false)
@@ -74,7 +81,10 @@ export default function MenuAccesibilidad() {
         <IconoPersona />
         <span className="sr-only">Menú de accesibilidad (Ctrl+U)</span>
         {hayAlgoActivo(p) && (
-          <span aria-hidden className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-ink bg-paper" />
+          <span
+            aria-hidden
+            className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-ink bg-paper"
+          />
         )}
       </button>
 
@@ -106,8 +116,12 @@ export default function MenuAccesibilidad() {
               activa={p.contraste > 0}
               etiqueta="Contraste +"
               estado={CONTRASTES[p.contraste]}
-              onClick={() => cambiar({ contraste: ((p.contraste + 1) % 3) as Preferencias['contraste'] })}
-              icono={<span className="block h-5 w-5 rounded-full border-2 border-current bg-[linear-gradient(90deg,currentColor_50%,transparent_50%)]" />}
+              onClick={() =>
+                cambiar({ contraste: ((p.contraste + 1) % 3) as Preferencias['contraste'] })
+              }
+              icono={
+                <span className="block h-5 w-5 rounded-full border-2 border-current bg-[linear-gradient(90deg,currentColor_50%,transparent_50%)]" />
+              }
             />
             <Opcion
               activa={p.texto > 0}
@@ -120,7 +134,11 @@ export default function MenuAccesibilidad() {
               activa={p.enlaces}
               etiqueta="Resaltar enlaces"
               onClick={() => cambiar({ enlaces: !p.enlaces })}
-              icono={<span className="text-sm font-semibold underline decoration-2 underline-offset-4">enlace</span>}
+              icono={
+                <span className="text-sm font-semibold underline decoration-2 underline-offset-4">
+                  enlace
+                </span>
+              }
             />
             <Opcion
               activa={p.espaciado}
@@ -138,13 +156,24 @@ export default function MenuAccesibilidad() {
               activa={p.sinImagenes}
               etiqueta="Ocultar imágenes"
               onClick={() => cambiar({ sinImagenes: !p.sinImagenes })}
-              icono={<span className="relative block h-5 w-6 rounded-sm border-2 border-current"><span className="absolute left-1/2 top-1/2 h-0.5 w-8 -translate-x-1/2 -translate-y-1/2 -rotate-[35deg] bg-current" /></span>}
+              icono={
+                <span className="relative block h-5 w-6 rounded-sm border-2 border-current">
+                  <span className="absolute left-1/2 top-1/2 h-0.5 w-8 -translate-x-1/2 -translate-y-1/2 -rotate-[35deg] bg-current" />
+                </span>
+              }
             />
             <Opcion
               activa={p.dislexia}
               etiqueta="Letra para dislexia"
               onClick={() => cambiar({ dislexia: !p.dislexia })}
-              icono={<span className="text-lg font-bold leading-none" style={{ fontFamily: 'Verdana, sans-serif' }}>Df</span>}
+              icono={
+                <span
+                  className="text-lg font-bold leading-none"
+                  style={{ fontFamily: 'Verdana, sans-serif' }}
+                >
+                  Df
+                </span>
+              }
             />
             <Opcion
               activa={p.cursorGrande}
@@ -164,13 +193,16 @@ export default function MenuAccesibilidad() {
               disabled={!hayAlgoActivo(p)}
               className="flex min-h-[5.5rem] flex-col items-center justify-center gap-2 rounded border border-dashed border-ink-40 bg-paper px-2 py-3 text-center text-xs font-medium transition hover:border-ink disabled:opacity-40"
             >
-              <span aria-hidden className="text-xl leading-none">↺</span>
+              <span aria-hidden className="text-xl leading-none">
+                ↺
+              </span>
               Restablecer todo
             </button>
           </div>
 
           <p className="border-t border-ink-10 px-4 py-2.5 text-[11px] leading-snug text-ink-60">
-            Se recuerda en este navegador. Para el lector de pantalla: Narrador (Ctrl+Windows+Enter) o NVDA.
+            Se recuerda en este navegador. Para el lector de pantalla: Narrador (Ctrl+Windows+Enter)
+            o NVDA.
           </p>
         </div>
       )}
@@ -198,7 +230,9 @@ function Opcion({
       aria-pressed={activa}
       onClick={onClick}
       className={`flex min-h-[5.5rem] flex-col items-center justify-center gap-2 rounded border-2 px-2 py-3 text-center text-xs font-medium transition ${
-        activa ? 'border-ink bg-ink text-paper' : 'border-transparent bg-paper text-ink hover:border-ink-20'
+        activa
+          ? 'border-ink bg-ink text-paper'
+          : 'border-transparent bg-paper text-ink hover:border-ink-20'
       }`}
     >
       <span aria-hidden className="flex h-6 items-center">
@@ -207,13 +241,19 @@ function Opcion({
       <span>
         {etiqueta}
         {estado && (
-          <span className={`mt-0.5 block text-[11px] font-normal ${activa ? 'text-paper/80' : 'text-ink-60'}`}>
+          <span
+            className={`mt-0.5 block text-[11px] font-normal ${activa ? 'text-paper/80' : 'text-ink-60'}`}
+          >
             {estado}
           </span>
         )}
       </span>
       {/* La forma también lo dice, no solo el color invertido: una marca. */}
-      {activa && <span aria-hidden className="text-[11px]">✓ Activado</span>}
+      {activa && (
+        <span aria-hidden className="text-[11px]">
+          ✓ Activado
+        </span>
+      )}
     </button>
   )
 }
@@ -238,7 +278,14 @@ function GuiaDeLectura() {
 
 function IconoPersona() {
   return (
-    <svg aria-hidden viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="1.8">
+    <svg
+      aria-hidden
+      viewBox="0 0 24 24"
+      className="h-7 w-7"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+    >
       <circle cx="12" cy="4.5" r="2" fill="currentColor" stroke="none" />
       <path d="M4 8.5c2.6.8 5.3 1.2 8 1.2s5.4-.4 8-1.2" strokeLinecap="round" />
       <path d="M12 9.7v5.3M12 15l-3.2 6M12 15l3.2 6" strokeLinecap="round" />

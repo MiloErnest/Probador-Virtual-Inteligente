@@ -22,13 +22,15 @@ import enum
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
-    Enum as SAEnum,
     ForeignKey,
     Integer,
     String,
     Text,
+    false,
 )
-from sqlalchemy import false
+from sqlalchemy import (
+    Enum as SAEnum,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, TimestampMixin

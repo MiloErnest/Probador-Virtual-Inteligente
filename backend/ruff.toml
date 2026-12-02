@@ -1,0 +1,21 @@
+# Linter y formateador del backend (Ep2-Hu5). La versión está fijada en
+# requirements-dev.txt; la integración continua ejecuta lo mismo:
+#
+#     ruff check .
+#     ruff format --check .
+#
+line-length = 100
+target-version = "py312"
+extend-exclude = ["storage", ".venv"]
+
+[lint]
+# Errores de pyflakes y pycodestyle, importaciones ordenadas, bugbear (fallos
+# probables) y pyupgrade (sintaxis de la versión de Python que usamos).
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = [
+    "E501",  # la longitud la decide el formateador; quedan textos y comentarios largos
+    "B008",  # `File(...)`, `Query(...)` en los argumentos es como se declara en FastAPI
+]
+
+[lint.isort]
+known-first-party = ["app", "scripts", "tests"]
