@@ -27,8 +27,8 @@ from app.services.exceptions import AuthenticationError
 from app.services.fabric import FabricService
 from app.services.fabric_order import FabricOrderService
 from app.services.fabric_trial import FabricTrialService
-from app.services.limite_intentos import LimiteDeIntentos
 from app.services.garment_upload import GarmentUploadService
+from app.services.limite_intentos import LimiteDeIntentos
 from app.services.storage import Storage, get_storage
 from app.services.trial_jobs import run_sketch_job, run_trial_job, run_try_on_job
 from app.services.try_on import PersonPhotoService, TryOnService
@@ -64,9 +64,7 @@ def get_fabric_service(session: SessionDep, storage: StorageDep) -> FabricServic
     return FabricService(FabricRepository(session), storage)
 
 
-def get_garment_upload_service(
-    session: SessionDep, storage: StorageDep
-) -> GarmentUploadService:
+def get_garment_upload_service(session: SessionDep, storage: StorageDep) -> GarmentUploadService:
     return GarmentUploadService(
         GarmentUploadRepository(session), FabricTrialRepository(session), storage
     )
@@ -137,9 +135,7 @@ LimiteDeLoginDep = Annotated[LimiteDeIntentos, Depends(get_limite_de_login)]
 CorreoDep = Annotated[Correo, Depends(get_correo)]
 AuthServiceDep = Annotated[AuthService, Depends(get_auth_service)]
 FabricServiceDep = Annotated[FabricService, Depends(get_fabric_service)]
-GarmentUploadServiceDep = Annotated[
-    GarmentUploadService, Depends(get_garment_upload_service)
-]
+GarmentUploadServiceDep = Annotated[GarmentUploadService, Depends(get_garment_upload_service)]
 SketchRunnerDep = Annotated[Callable[[int], None], Depends(get_sketch_runner)]
 TrialServiceDep = Annotated[FabricTrialService, Depends(get_trial_service)]
 
@@ -201,8 +197,10 @@ def get_current_user(
         token = credentials.credentials
     else:
         token = request.cookies.get(COOKIE_DE_SESION)
-        if token and request.method not in METODOS_SEGUROS and not request.headers.get(
-            CABECERA_ANTI_CSRF
+        if (
+            token
+            and request.method not in METODOS_SEGUROS
+            and not request.headers.get(CABECERA_ANTI_CSRF)
         ):
             raise unauthorized
 
@@ -216,3 +214,20 @@ def get_current_user(
 
 
 CurrentUserDep = Annotated[User, Depends(get_current_user)]
+
+
+def get_current_admin(current_user: CurrentUserDep) -> User:
+    """La tienda (Ep12-Hu3): el único que da de alta y edita telas del catálogo.
+
+    Aquí SÍ es un 403 y no un 404: el catálogo es público, la tela existe y
+    cualquiera la ve. Lo que falta no es saber si existe, es el permiso.
+    """
+    if not current_user.is_admin:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Solo la tienda puede dar de alta o editar las telas del catálogo.",
+        )
+    return current_user
+
+
+AdminUserDep = Annotated[User, Depends(get_current_admin)]

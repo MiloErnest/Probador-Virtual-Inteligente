@@ -32,6 +32,8 @@ import {
   createGarmentVariant,
   deleteGarmentUpload,
   fetchGarmentUploads,
+  type HojaDelBoceto,
+  straightenSketch,
   uploadGarment,
 } from '@/services/endpoints'
 import type { GarmentUpload } from '@/types'
@@ -43,6 +45,21 @@ const CORTE_MS = 150_000
 
 const soloBocetos = (prendas: GarmentUpload[]) => prendas.filter((p) => p.kind === 'sketch')
 
+/** La hoja enderezada que se ofrece antes de generar (Ep10-Hu8). */
+interface Enderezada {
+  archivo: File
+  url: string
+  original: string
+  hoja: HojaDelBoceto
+}
+
+const QUE_SE_HIZO: Record<HojaDelBoceto, string> = {
+  encontrada: 'Hemos encontrado la hoja: está enderezada y el papel queda blanco, sin sombras.',
+  'ya-recta': 'La foto ya era la hoja: solo se ha blanqueado el papel.',
+  'no-encontrada':
+    'No hemos encontrado los bordes de la hoja: solo se ha blanqueado el papel. Si se ve peor, usa tu foto tal cual.',
+}
+
 export default function BocetosPage() {
   const fetcher = useCallback((signal: AbortSignal) => fetchGarmentUploads(signal), [])
   const { data, loading, error } = useApi(fetcher)
@@ -52,13 +69,58 @@ export default function BocetosPage() {
 
   const [bocetos, setBocetos] = useState<GarmentUpload[]>([])
   // Ep14-Hu3: que el lector de pantalla diga cuándo la IA termina la prenda o falla.
-  useAnunciarCambios(bocetos, useCallback((b: GarmentUpload) => `La prenda del boceto ${b.name}`, []))
+  useAnunciarCambios(
+    bocetos,
+    useCallback((b: GarmentUpload) => `La prenda del boceto ${b.name}`, []),
+  )
   const [nombre, setNombre] = useState('')
   const [archivo, setArchivo] = useState<File | null>(null)
   const [subiendo, setSubiendo] = useState(false)
   const [pidiendo, setPidiendo] = useState<number | null>(null)
   const [fallo, setFallo] = useState<string | null>(null)
   const entradaRef = useRef<HTMLInputElement | null>(null)
+
+  // Ep10-Hu8: la foto de un boceto en papel se endereza (gratis) y se enseña
+  // ANTES de generar, que es lo que se cobra.
+  const [enderezada, setEnderezada] = useState<Enderezada | null>(null)
+  const [enderezando, setEnderezando] = useState(false)
+  const [usarEnderezada, setUsarEnderezada] = useState(true)
+  const pedidoActual = useRef(0)
+
+  useEffect(
+    () => () => {
+      if (enderezada) {
+        URL.revokeObjectURL(enderezada.url)
+        URL.revokeObjectURL(enderezada.original)
+      }
+    },
+    [enderezada],
+  )
+
+  async function elegirArchivo(nuevo: File | null) {
+    setArchivo(nuevo)
+    setEnderezada(null)
+    const pedido = ++pedidoActual.current
+    if (nuevo === null) return
+    setEnderezando(true)
+    try {
+      const { blob, hoja } = await straightenSketch(nuevo)
+      if (pedido !== pedidoActual.current) return
+      const base = nuevo.name.replace(/\.[^.]+$/, '')
+      const archivoEnderezado = new File([blob], `${base}-enderezado.png`, { type: 'image/png' })
+      setEnderezada({
+        archivo: archivoEnderezado,
+        url: URL.createObjectURL(blob),
+        original: URL.createObjectURL(nuevo),
+        hoja,
+      })
+      setUsarEnderezada(hoja !== 'no-encontrada')
+    } catch {
+      // Sin vista previa se sube la foto tal cual: enderezar es una ayuda.
+    } finally {
+      if (pedido === pedidoActual.current) setEnderezando(false)
+    }
+  }
 
   useEffect(() => {
     if (data) setBocetos(soloBocetos(data))
@@ -105,10 +167,12 @@ export default function BocetosPage() {
     setFallo(null)
     setSubiendo(true)
     try {
-      const nuevo = await uploadGarment(nombre.trim() || archivo.name, 'sketch', archivo)
+      const elegido = enderezada && usarEnderezada ? enderezada.archivo : archivo
+      const nuevo = await uploadGarment(nombre.trim() || archivo.name, 'sketch', elegido)
       setBocetos((actuales) => [nuevo, ...actuales])
       setNombre('')
       setArchivo(null)
+      setEnderezada(null)
       if (entradaRef.current) entradaRef.current.value = ''
     } catch (causa) {
       setFallo(causa instanceof Error ? causa.message : 'No se pudo subir el boceto.')
@@ -151,8 +215,8 @@ export default function BocetosPage() {
         <div className="mt-4 border-b border-ink-10 pb-6">
           <h1 className="font-display text-titulo">De tu boceto a la prenda</h1>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink-60">
-            Sube el dibujo de una prenda que todavía no existe. La IA la convierte en su
-            fotografía, y sobre ella pruebas las telas del catálogo como con cualquier otra.
+            Sube el dibujo de una prenda que todavía no existe. La IA la convierte en su fotografía,
+            y sobre ella pruebas las telas del catálogo como con cualquier otra.
           </p>
         </div>
       </header>
@@ -202,28 +266,83 @@ export default function BocetosPage() {
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
                 required
-                onChange={(e) => setArchivo(e.target.files?.[0] ?? null)}
+                onChange={(e) => elegirArchivo(e.target.files?.[0] ?? null)}
                 className="block w-full text-sm text-ink-60 file:mr-3 file:rounded-full file:border file:border-ink-20 file:bg-paper file:px-4 file:py-1.5 file:text-sm file:text-ink hover:file:border-ink"
               />
               <p className="text-xs leading-relaxed text-ink-60">
-                La prenda entera y de frente. Si el dibujo tiene color, se respeta; si es
-                solo lápiz, la prenda sale en tela cruda, sin teñir.
+                La prenda entera y de frente. Si el dibujo tiene color, se respeta; si es solo
+                lápiz, la prenda sale en tela cruda, sin teñir. Si es una foto del papel, la
+                enderezamos antes, sin coste.
               </p>
             </div>
 
-            <button type="submit" className="btn-primary w-full" disabled={subiendo || !archivo}>
+            <div aria-live="polite" className="space-y-3">
+              {enderezando && <p className="text-xs text-ink-60">Enderezando la hoja…</p>}
+              {enderezada && (
+                <>
+                  <div className="grid grid-cols-2 gap-3">
+                    <figure className="space-y-1">
+                      <img
+                        src={enderezada.original}
+                        alt="Tu foto del boceto, tal como la hiciste"
+                        className="aspect-[3/4] w-full rounded border border-ink-10 bg-bone object-contain"
+                      />
+                      <figcaption className="text-[11px] text-ink-60">Tu foto</figcaption>
+                    </figure>
+                    <figure className="space-y-1">
+                      <img
+                        src={enderezada.url}
+                        alt="El boceto enderezado, con el papel blanco"
+                        className="aspect-[3/4] w-full rounded border border-ink-10 bg-paper object-contain"
+                      />
+                      <figcaption className="text-[11px] text-ink-60">Enderezada</figcaption>
+                    </figure>
+                  </div>
+                  <p className="text-xs leading-relaxed text-ink-80">
+                    {QUE_SE_HIZO[enderezada.hoja]}
+                  </p>
+                  <fieldset className="space-y-1.5">
+                    <legend className="sr-only">Qué imagen se usa para generar la prenda</legend>
+                    <label className="accion flex items-center gap-2 text-sm">
+                      <input
+                        type="radio"
+                        name="que-subir"
+                        checked={usarEnderezada}
+                        onChange={() => setUsarEnderezada(true)}
+                      />
+                      Usar la hoja enderezada
+                    </label>
+                    <label className="accion flex items-center gap-2 text-sm">
+                      <input
+                        type="radio"
+                        name="que-subir"
+                        checked={!usarEnderezada}
+                        onChange={() => setUsarEnderezada(false)}
+                      />
+                      Usar mi foto tal cual
+                    </label>
+                  </fieldset>
+                </>
+              )}
+            </div>
+
+            <button
+              type="submit"
+              className="btn-primary w-full"
+              disabled={subiendo || !archivo || enderezando}
+            >
               {subiendo ? 'Subiendo…' : 'Generar la prenda'}
             </button>
           </form>
 
           <Notice title="Lo que hace la IA aquí, y lo que cuesta">
             <p>
-              Interpreta tu dibujo: la prenda se parecerá a él, pero no es un calco. Por eso
-              la ves siempre junto al boceto, y puedes pedir otra variante.
+              Interpreta tu dibujo: la prenda se parecerá a él, pero no es un calco. Por eso la ves
+              siempre junto al boceto, y puedes pedir otra variante.
             </p>
             <p>
-              Cada prenda generada tarda alrededor de un minuto y gasta tokens de OpenAI. El
-              tope son 20 cada 24 h. Probarle telas después no gasta nada.
+              Cada prenda generada tarda alrededor de un minuto y gasta tokens de OpenAI. El tope
+              son 20 cada 24 h. Probarle telas después no gasta nada.
             </p>
           </Notice>
         </div>
@@ -343,7 +462,9 @@ function TarjetaDeBoceto({
 
         {lista && boceto.similarity !== null && (
           <p className="flex flex-wrap gap-x-2 text-[11px] text-ink-60">
-            <span>Silueta: {Math.round(boceto.similarity * 100)} % de coincidencia con el boceto</span>
+            <span>
+              Silueta: {Math.round(boceto.similarity * 100)} % de coincidencia con el boceto
+            </span>
             {boceto.tokens_used !== null && <span>{boceto.tokens_used} tokens</span>}
           </p>
         )}

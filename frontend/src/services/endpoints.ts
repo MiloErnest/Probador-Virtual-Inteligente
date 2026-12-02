@@ -138,13 +138,24 @@ export function fetchGarmentUpload(id: number, signal?: AbortSignal) {
  * `pending`: la IA genera su prenda en segundo plano —y se cobra—, así que hay
  * que sondear con `fetchGarmentUploads` hasta `ready` o `failed`.
  */
-export function uploadGarment(
-  name: string,
-  kind: GarmentKind,
-  file: File,
-  signal?: AbortSignal,
-) {
+export function uploadGarment(name: string, kind: GarmentKind, file: File, signal?: AbortSignal) {
   return api.postForm<GarmentUpload>('/garment-uploads', { file }, { name, kind }, { signal })
+}
+
+/** Lo que dice el servidor de la hoja al enderezar la foto de un boceto (Ep10-Hu8). */
+export type HojaDelBoceto = 'encontrada' | 'ya-recta' | 'no-encontrada'
+
+/**
+ * Endereza la foto de un boceto en papel y deja el papel blanco (Ep10-Hu8).
+ * Gratis y sin guardar nada: es la vista previa antes de generar.
+ */
+export async function straightenSketch(file: File, signal?: AbortSignal) {
+  const { blob, headers } = await api.postFormForFile(
+    '/garment-uploads/straighten',
+    { file },
+    { signal },
+  )
+  return { blob, hoja: (headers.get('X-Hoja') ?? 'no-encontrada') as HojaDelBoceto }
 }
 
 /**

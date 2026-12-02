@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, String
+from sqlalchemy import Boolean, DateTime, String, false
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, TimestampMixin
@@ -18,6 +18,13 @@ class User(Base, TimestampMixin):
 
     # Permite desactivar una cuenta sin borrarla.
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+
+    # La tienda (Ep12-Hu3): solo una cuenta así da de alta y edita las telas
+    # del catálogo público. No se consigue por la API: lo pone a mano
+    # `python -m scripts.administrador`, con acceso a la base.
+    is_admin: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=false(), nullable=False
+    )
 
     # Cuándo se comprobó que el buzón existe (Ep5-Hu7). Vacío: sin verificar, y
     # sin poder generar prendas con IA, que es lo que cuesta dinero. Una fecha

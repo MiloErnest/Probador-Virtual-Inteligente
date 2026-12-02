@@ -12,7 +12,6 @@ from fastapi.testclient import TestClient
 
 from tests.conftest import auth_headers, make_image_bytes, make_prenda_bytes, register_and_login
 
-
 # --- Catálogo de telas ------------------------------------------------------
 
 
@@ -62,9 +61,7 @@ def test_la_ficha_tecnica_se_guarda_entera(auth_client: TestClient) -> None:
 
 def test_un_color_mal_escrito_se_rechaza(auth_client: TestClient) -> None:
     """Un color inválido rompe la ficha en el navegador sin dar ninguna pista."""
-    respuesta = auth_client.post(
-        "/api/fabrics", json={"name": "Tela rara", "color_hex": "rojo"}
-    )
+    respuesta = auth_client.post("/api/fabrics", json={"name": "Tela rara", "color_hex": "rojo"})
     assert respuesta.status_code == 422
 
 
@@ -154,9 +151,7 @@ def test_las_prendas_de_otro_responden_404(client: TestClient, user_token) -> No
     )
     assert subida.status_code == 201
 
-    ajena = client.get(
-        f"/api/garment-uploads/{subida.json()['id']}", headers=auth_headers(token)
-    )
+    ajena = client.get(f"/api/garment-uploads/{subida.json()['id']}", headers=auth_headers(token))
     assert ajena.status_code == 404
 
 
@@ -319,13 +314,14 @@ def test_las_pruebas_de_otro_responden_404(client: TestClient, user_token) -> No
     _, token = user_token
     _, token_otro = register_and_login(client, email="ajeno@example.com")
 
+    # El catálogo lo da de alta la tienda (Ep12-Hu3); la prueba es del otro.
     tela = client.post(
-        "/api/fabrics", json={"name": "Tela ajena"}, headers=auth_headers(token_otro)
+        "/api/fabrics", json={"name": "Tela ajena"}, headers=auth_headers(token)
     ).json()
     client.post(
         f"/api/fabrics/{tela['id']}/texture",
         files={"file": ("t.png", make_image_bytes(64, 64, "navy"), "image/png")},
-        headers=auth_headers(token_otro),
+        headers=auth_headers(token),
     )
     prenda = client.post(
         "/api/garment-uploads",

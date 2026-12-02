@@ -28,6 +28,8 @@ export interface User {
   is_active: boolean
   /** Si confirmó su correo. Sin él no puede generar prendas con IA (Ep5-Hu7). */
   email_verified: boolean
+  /** La tienda (Ep12-Hu3): administra el catálogo de telas. */
+  is_admin: boolean
   created_at: string
   updated_at: string
 }

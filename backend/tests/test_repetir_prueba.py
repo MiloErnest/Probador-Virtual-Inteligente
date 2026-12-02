@@ -57,11 +57,12 @@ def test_repetir_la_prueba_de_otro_responde_404(client: TestClient, user_token) 
     _, token = user_token
     _, token_otro = register_and_login(client, email="repite-ajeno@example.com")
     otro = auth_headers(token_otro)
-    tela = client.post("/api/fabrics", json={"name": "Tela para repetir"}, headers=otro).json()
+    tienda = auth_headers(token)  # el catálogo lo da de alta la tienda (Ep12-Hu3)
+    tela = client.post("/api/fabrics", json={"name": "Tela para repetir"}, headers=tienda).json()
     client.post(
         f"/api/fabrics/{tela['id']}/texture",
         files={"file": ("t.png", make_prenda_bytes(64, 64), "image/png")},
-        headers=otro,
+        headers=tienda,
     )
     prenda = client.post(
         "/api/garment-uploads",
@@ -70,7 +71,9 @@ def test_repetir_la_prueba_de_otro_responde_404(client: TestClient, user_token) 
         headers=otro,
     ).json()
     prueba = client.post(
-        "/api/trials", json={"garment_upload_id": prenda["id"], "fabric_id": tela["id"]}, headers=otro
+        "/api/trials",
+        json={"garment_upload_id": prenda["id"], "fabric_id": tela["id"]},
+        headers=otro,
     ).json()
 
     respuesta = client.post(f"/api/trials/{prueba['id']}/repeat", headers=auth_headers(token))

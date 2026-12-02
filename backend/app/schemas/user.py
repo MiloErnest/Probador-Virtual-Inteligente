@@ -25,6 +25,8 @@ class UserRead(BaseModel):
     is_active: bool
     #: Si confirmó su correo (Ep5-Hu7). Sin él no puede generar prendas con IA.
     email_verified: bool = False
+    #: La tienda (Ep12-Hu3): la única que da de alta telas del catálogo.
+    is_admin: bool = False
     created_at: datetime
     updated_at: datetime
 

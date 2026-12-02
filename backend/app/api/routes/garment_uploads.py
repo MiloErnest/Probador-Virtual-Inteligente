@@ -4,7 +4,17 @@ Todo aquí exige token, y todo va filtrado por el usuario del token. El diseño
 de un taller no se comparte con el taller de al lado.
 """
 
-from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, Query, UploadFile, status
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    File,
+    Form,
+    HTTPException,
+    Query,
+    Response,
+    UploadFile,
+    status,
+)
 
 from app.api.deps import CurrentUserDep, GarmentUploadServiceDep, SketchRunnerDep
 from app.core.config import settings
@@ -37,6 +47,35 @@ def get_upload(
         return service.get(upload_id, current_user.id)
     except NotFoundError as exc:
         raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc)) from exc
+
+
+@router.post(
+    "/straighten",
+    summary="Enderezar la foto de un boceto en papel (gratis, no guarda nada)",
+    description=(
+        "Busca la hoja en la foto, corrige la perspectiva y deja el papel blanco, "
+        "sin la sombra del celular. Devuelve el PNG; la cabecera `X-Hoja` dice si "
+        "se encontró la hoja (`encontrada`), si la foto ya era la hoja "
+        "(`ya-recta`) o si no se encontró (`no-encontrada`: solo se blanquea). "
+        "No usa IA ni cuenta para el tope diario."
+    ),
+    response_class=Response,
+    responses={200: {"content": {"image/png": {}}}},
+)
+def straighten_sketch(
+    service: GarmentUploadServiceDep,
+    current_user: CurrentUserDep,
+    file: UploadFile = File(..., description="JPEG, PNG o WebP"),
+) -> Response:
+    try:
+        resultado = service.enderezar(file.file.read(), max_bytes=settings.max_upload_bytes)
+    except ValidationError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
+    return Response(
+        content=resultado.png,
+        media_type="image/png",
+        headers={"X-Hoja": resultado.hoja.value, "Cache-Control": "no-store"},
+    )
 
 
 @router.post(

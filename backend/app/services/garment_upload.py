@@ -35,12 +35,13 @@ from app.repositories.garment_upload import GarmentUploadRepository
 from app.schemas.garment_upload import GarmentUploadRead
 from app.services.exceptions import NotFoundError, ValidationError
 from app.services.images import validate_image
-from app.services.user import exigir_correo_verificado
 from app.services.storage import FOLDER_MASKS, FOLDER_UPLOADS, Storage
+from app.services.user import exigir_correo_verificado
 from app.textil import ErrorDeMotor, boceto_ia, segmentar_prenda
-
+from app.textil.enderezar import Enderezado, enderezar_boceto
 
 log = logging.getLogger(__name__)
+
 
 class GarmentUploadService:
     def __init__(
@@ -54,10 +55,24 @@ class GarmentUploadService:
         self.storage = storage
 
     def list(self, user_id: int, *, limit: int = 60, offset: int = 0) -> list[GarmentUploadRead]:
-        return [self.to_read(u) for u in self.repository.list_for_user(user_id, limit=limit, offset=offset)]
+        return [
+            self.to_read(u)
+            for u in self.repository.list_for_user(user_id, limit=limit, offset=offset)
+        ]
 
     def get(self, upload_id: int, user_id: int) -> GarmentUploadRead:
         return self.to_read(self._get_or_fail(upload_id, user_id))
+
+    @staticmethod
+    def enderezar(content: bytes, *, max_bytes: int) -> Enderezado:
+        """La foto de un boceto en papel, enderezada y con el papel blanco (Ep10-Hu8).
+
+        No guarda nada ni gasta nada: es la vista previa que el usuario mira
+        ANTES de pagar la generación. Si la acepta, sube esa imagen como
+        cualquier otro boceto.
+        """
+        validate_image(content, max_bytes=max_bytes)
+        return enderezar_boceto(content)
 
     def create(
         self,
@@ -271,9 +286,9 @@ class GarmentUploadService:
     def _comprobar_techo_de_gasto(self, user_id: int) -> None:
         # El techo es uno solo: suma las prendas generadas a partir de bocetos
         # y las pruebas con IA, que salen de la misma cuenta.
-        usadas = self.repository.contar_bocetos_generados_hoy(
+        usadas = self.repository.contar_bocetos_generados_hoy(user_id) + self.trials.contar_ia_hoy(
             user_id
-        ) + self.trials.contar_ia_hoy(user_id)
+        )
         if usadas >= settings.AI_TRIALS_PER_USER_PER_DAY:
             raise ValidationError(
                 f"Has llegado al límite de {settings.AI_TRIALS_PER_USER_PER_DAY} "

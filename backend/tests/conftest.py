@@ -36,8 +36,8 @@ que ningún test escriba en `backend/storage/`.
 import os
 import re
 from collections.abc import Generator
-from urllib.parse import unquote
 from pathlib import Path
+from urllib.parse import unquote
 
 import pytest
 from fastapi.testclient import TestClient
@@ -55,7 +55,7 @@ from app.api.deps import (
 from app.core.config import settings
 from app.core.database import get_session
 from app.main import app
-from app.models import Base
+from app.models import Base, User
 from app.repositories.fabric import FabricRepository
 from app.repositories.fabric_trial import FabricTrialRepository
 from app.repositories.garment_upload import GarmentUploadRepository
@@ -336,9 +336,16 @@ def auth_headers(token: str) -> dict[str, str]:
 
 
 @pytest.fixture
-def user_token(client: TestClient) -> tuple[dict[str, object], str]:
-    """Usuario registrado y con sesión iniciada."""
-    return register_and_login(client)
+def user_token(client: TestClient, db_session: Session) -> tuple[dict[str, object], str]:
+    """Usuario registrado y con sesión iniciada. Es la TIENDA (Ep12-Hu3).
+
+    Las pruebas que dan de alta telas del catálogo lo hacen con él. Los demás
+    usuarios que se registren en una prueba son clientes: no administran nada.
+    """
+    usuario, token = register_and_login(client)
+    db_session.get(User, usuario["id"]).is_admin = True
+    db_session.commit()
+    return {**usuario, "is_admin": True}, token
 
 
 @pytest.fixture

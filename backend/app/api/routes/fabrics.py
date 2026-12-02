@@ -2,17 +2,17 @@
 
 Reparto de acceso, igual que en el resto del proyecto:
   - Leer el catálogo es PÚBLICO. Es el escaparate de la tienda textil.
-  - Dar de alta una tela y subirle imágenes exige token.
+  - Dar de alta una tela, editarla y subirle imágenes es solo de la tienda
+    (`is_admin`, Ep12-Hu3): un cliente no puede llenar el catálogo. Sin sesión,
+    401; con sesión de un cliente, 403.
 
-Limitación conocida y aceptada: cualquier usuario registrado puede dar de alta
-telas, porque no existe la distinción usuario/administrador. Añadir un rol
-ahora sería infraestructura por adelantado (regla 11); llegará cuando haya un
-panel de administración que la necesite.
+Las telas que un usuario fotografía en su taller no pasan por aquí: van por
+`/api/my-fabrics` y solo las ve él.
 """
 
 from fastapi import APIRouter, File, HTTPException, Query, UploadFile, status
 
-from app.api.deps import CurrentUserDep, FabricServiceDep
+from app.api.deps import AdminUserDep, FabricServiceDep
 from app.core.config import settings
 from app.models.fabric import FabricPattern
 from app.schemas.fabric import FabricCreate, FabricRead, FabricUpdate
@@ -58,13 +58,16 @@ def get_fabric(fabric_id: int, service: FabricServiceDep) -> FabricRead:
     "",
     response_model=FabricRead,
     status_code=status.HTTP_201_CREATED,
-    summary="Dar de alta una tela (requiere autenticación)",
-    responses={401: {"description": "Falta el token o no es válido"}},
+    summary="Dar de alta una tela (solo la tienda)",
+    responses={
+        401: {"description": "Falta el token o no es válido"},
+        403: {"description": "La cuenta no es la de la tienda"},
+    },
 )
 def create_fabric(
-    payload: FabricCreate, service: FabricServiceDep, current_user: CurrentUserDep
+    payload: FabricCreate, service: FabricServiceDep, current_user: AdminUserDep
 ) -> FabricRead:
-    # `current_user` no se usa en el cuerpo: está aquí para exigir el token. La
+    # `current_user` no se usa en el cuerpo: está aquí para exigir la tienda. La
     # tela no se atribuye a quien la crea porque el catálogo es de la tienda,
     # no una colección por usuario.
     try:
@@ -76,13 +79,13 @@ def create_fabric(
 @router.patch(
     "/{fabric_id}",
     response_model=FabricRead,
-    summary="Editar la ficha de una tela (requiere autenticación)",
+    summary="Editar la ficha de una tela (solo la tienda)",
 )
 def update_fabric(
     fabric_id: int,
     payload: FabricUpdate,
     service: FabricServiceDep,
-    current_user: CurrentUserDep,
+    current_user: AdminUserDep,
 ) -> FabricRead:
     try:
         return service.update(fabric_id, payload)
@@ -93,12 +96,12 @@ def update_fabric(
 @router.post(
     "/{fabric_id}/photo",
     response_model=FabricRead,
-    summary="Subir la fotografía de catálogo (requiere autenticación)",
+    summary="Subir la fotografía de catálogo (solo la tienda)",
 )
 async def upload_photo(
     fabric_id: int,
     service: FabricServiceDep,
-    current_user: CurrentUserDep,
+    current_user: AdminUserDep,
     file: UploadFile = File(..., description="JPEG, PNG o WebP"),
 ) -> FabricRead:
     return await _guardar_imagen(service, fabric_id, file, es_mosaico=False)
@@ -117,7 +120,7 @@ async def upload_photo(
 async def upload_texture(
     fabric_id: int,
     service: FabricServiceDep,
-    current_user: CurrentUserDep,
+    current_user: AdminUserDep,
     file: UploadFile = File(..., description="JPEG, PNG o WebP"),
 ) -> FabricRead:
     return await _guardar_imagen(service, fabric_id, file, es_mosaico=True)

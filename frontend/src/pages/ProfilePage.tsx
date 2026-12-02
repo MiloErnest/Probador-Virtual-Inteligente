@@ -32,7 +32,10 @@ export default function ProfilePage() {
       const { message } = await resendVerification()
       setReenvio({ ok: true, texto: message })
     } catch (causa) {
-      setReenvio({ ok: false, texto: causa instanceof Error ? causa.message : 'No se pudo enviar.' })
+      setReenvio({
+        ok: false,
+        texto: causa instanceof Error ? causa.message : 'No se pudo enviar.',
+      })
     } finally {
       setReenviando(false)
     }
@@ -83,6 +86,7 @@ export default function ProfilePage() {
               ['Nombre', user.name],
               ['Correo electrónico', user.email],
               ['Correo confirmado', user.email_verified ? 'Sí' : 'No, todavía'],
+              ['Tipo de cuenta', user.is_admin ? 'Tienda: administra el catálogo' : 'Taller'],
               ['Cuenta creada', new Date(user.created_at).toLocaleDateString('es')],
             ]}
           />
@@ -112,9 +116,8 @@ export default function ProfilePage() {
             Cerrar sesión
           </button>
           <p className="mt-3 max-w-lg text-xs leading-relaxed text-ink-60">
-            Cerrar sesión borra la cookie de la sesión en este navegador. No hay lista de
-            revocación en el servidor: si alguien hubiera copiado el token, seguiría valiendo
-            hasta caducar.
+            Cerrar sesión borra la cookie de la sesión en este navegador. No hay lista de revocación
+            en el servidor: si alguien hubiera copiado el token, seguiría valiendo hasta caducar.
           </p>
         </div>
       </section>
@@ -133,7 +136,10 @@ export default function ProfilePage() {
             Quiero borrar mi cuenta
           </button>
         ) : (
-          <form onSubmit={borrarCuenta} className="mt-4 max-w-sm space-y-3 border-l-2 border-ink pl-4">
+          <form
+            onSubmit={borrarCuenta}
+            className="mt-4 max-w-sm space-y-3 border-l-2 border-ink pl-4"
+          >
             <label htmlFor="clave-borrar" className="block text-sm font-medium">
               Escribe tu contraseña para confirmar
             </label>
@@ -216,8 +222,8 @@ function MisPedidos() {
       {error && <ErrorBlock title="No se pudieron cargar tus pedidos" detail={error} />}
       {data && data.length === 0 && (
         <p className="mt-4 max-w-lg text-sm leading-relaxed text-ink-80">
-          Todavía no has pedido ninguna tela. Cuando una prueba te convenza, pulsa «Pedir esta
-          tela» debajo de ella.
+          Todavía no has pedido ninguna tela. Cuando una prueba te convenza, pulsa «Pedir esta tela»
+          debajo de ella.
         </p>
       )}
       {data && data.length > 0 && (
@@ -236,7 +242,9 @@ function MisPedidos() {
                 </span>
               </p>
               <p className="text-xs text-ink-60">
-                {pedido.fabric_reference ? `Referencia ${pedido.fabric_reference}` : 'Sin referencia'}
+                {pedido.fabric_reference
+                  ? `Referencia ${pedido.fabric_reference}`
+                  : 'Sin referencia'}
                 {' · '}
                 {pedido.fabric_trial_id !== null && pedido.garment_upload_id !== null ? (
                   <Link

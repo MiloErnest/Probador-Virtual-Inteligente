@@ -36,13 +36,14 @@ def test_con_la_cookie_una_peticion_que_cambia_algo_exige_la_cabecera_anti_csrf(
     client: TestClient,
 ) -> None:
     _entrar(client)
-    sin_cabecera = client.post("/api/fabrics", json={"name": "Desde otra web"})
+    # Un pedido de una prueba que no existe: con la sesión aceptada da 404, y
+    # sin ella, 401. Lo que se mira es cuál de los dos.
+    pedido = {"fabric_trial_id": 999999, "meters": 1}
+    sin_cabecera = client.post("/api/orders", json=pedido)
     assert sin_cabecera.status_code == 401, "una página ajena no puede usar la sesión"
 
-    con_cabecera = client.post(
-        "/api/fabrics", json={"name": "Desde la aplicación"}, headers={CABECERA_ANTI_CSRF: "1"}
-    )
-    assert con_cabecera.status_code == 201, con_cabecera.text
+    con_cabecera = client.post("/api/orders", json=pedido, headers={CABECERA_ANTI_CSRF: "1"})
+    assert con_cabecera.status_code == 404, con_cabecera.text
 
 
 def test_cerrar_sesion_borra_la_cookie(client: TestClient) -> None:

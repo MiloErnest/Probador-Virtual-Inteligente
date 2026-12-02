@@ -79,7 +79,12 @@ async function parseError(response: Response): Promise<ApiError> {
   return new ApiError(response.status, message)
 }
 
-async function request<T>(path: string, init: RequestInit, params?: Parameters<typeof buildUrl>[1]): Promise<T> {
+async function request<T>(
+  path: string,
+  init: RequestInit,
+  params?: Parameters<typeof buildUrl>[1],
+  leer: (response: Response) => Promise<T> = (response) => response.json() as Promise<T>,
+): Promise<T> {
   let response: Response
   try {
     // `include`: si la API está en otro origen (VITE_API_BASE_URL), la cookie
@@ -100,12 +105,19 @@ async function request<T>(path: string, init: RequestInit, params?: Parameters<t
 
   if (!response.ok) throw await parseError(response)
   if (response.status === 204) return undefined as T
-  return (await response.json()) as T
+  return leer(response)
 }
 
 export const api = {
-  get<T>(path: string, options: { params?: Parameters<typeof buildUrl>[1]; signal?: AbortSignal } = {}) {
-    return request<T>(path, { method: 'GET', headers: authHeaders(), signal: options.signal }, options.params)
+  get<T>(
+    path: string,
+    options: { params?: Parameters<typeof buildUrl>[1]; signal?: AbortSignal } = {},
+  ) {
+    return request<T>(
+      path,
+      { method: 'GET', headers: authHeaders(), signal: options.signal },
+      options.params,
+    )
   },
 
   post<T>(path: string, body: unknown, options: { signal?: AbortSignal } = {}) {
@@ -156,6 +168,27 @@ export const api = {
     for (const [name, file] of Object.entries(files)) formData.append(name, file)
     for (const [name, value] of Object.entries(fields)) formData.append(name, String(value))
     // Sin Content-Type manual: el navegador debe añadir el boundary de multipart.
-    return request<T>(path, { method: 'POST', headers: authHeaders(), body: formData, signal: options.signal })
+    return request<T>(path, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: formData,
+      signal: options.signal,
+    })
+  },
+
+  /** Como `postForm`, pero la respuesta es un archivo (una imagen) y no JSON. */
+  postFormForFile(
+    path: string,
+    files: Record<string, File>,
+    options: { signal?: AbortSignal } = {},
+  ) {
+    const formData = new FormData()
+    for (const [name, file] of Object.entries(files)) formData.append(name, file)
+    return request<{ blob: Blob; headers: Headers }>(
+      path,
+      { method: 'POST', headers: authHeaders(), body: formData, signal: options.signal },
+      undefined,
+      async (response) => ({ blob: await response.blob(), headers: response.headers }),
+    )
   },
 }
