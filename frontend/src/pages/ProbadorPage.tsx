@@ -24,6 +24,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 
 import { EmptyBlock, ErrorBlock, LoadingBlock, Notice } from '@/components/StateBlocks'
 import { useAncla } from '@/hooks/useAncla'
+import BotonCompartir from '@/components/BotonCompartir'
 import { useAnunciarCambios } from '@/hooks/useAnunciarCambios'
 import { useApi } from '@/hooks/useApi'
 import {
@@ -824,10 +825,17 @@ function ResultadoDePrueba({
             <a
               href={downloadUrls.tryOn(probada.id)}
               download
-              className="text-[11px] text-ink underline underline-offset-4"
+              className="accion text-[11px] text-ink underline underline-offset-4"
             >
               Descargar
             </a>
+          )}
+          {terminada && (
+            <BotonCompartir
+              url={downloadUrls.tryOn(probada.id)}
+              titulo={`Mi prueba: ${llevaPuesto}`}
+              className="accion text-[11px] text-ink underline underline-offset-4"
+            />
           )}
           {repetible && (
             <button

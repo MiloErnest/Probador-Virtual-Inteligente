@@ -26,11 +26,12 @@
  * antes de llegar a esta pantalla.
  */
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 
 import { EmptyBlock, ErrorBlock, LoadingBlock, Notice } from '@/components/StateBlocks'
 import { useAncla } from '@/hooks/useAncla'
+import BotonCompartir from '@/components/BotonCompartir'
 import { useAnunciarCambios } from '@/hooks/useAnunciarCambios'
 import { useApi } from '@/hooks/useApi'
 import {
@@ -205,6 +206,25 @@ export default function TrialPage() {
   const [soloElegidas, setSoloElegidas] = useState(false)
   // Ep14-Hu6: la comparación también como tabla, para quien no ve las imágenes.
   const [enTabla, setEnTabla] = useState(false)
+
+  // Ep9-Hu11: en el celular, la comparación es un carrusel que se desliza
+  // (una prueba por pantalla) y dice en cuál se está. Desde 640 px sigue la
+  // cuadrícula lado a lado.
+  const carrusel = useRef<HTMLDivElement | null>(null)
+  const [diapositiva, setDiapositiva] = useState({ actual: 1, total: 0 })
+  const medirCarrusel = useCallback(() => {
+    const caja = carrusel.current
+    if (!caja) return
+    const hijos = [...caja.children] as HTMLElement[]
+    const centro = caja.scrollLeft + caja.clientWidth / 2
+    let actual = 0
+    hijos.forEach((hijo, i) => {
+      const suCentro = hijo.offsetLeft + hijo.offsetWidth / 2
+      const mejor = hijos[actual]
+      if (Math.abs(suCentro - centro) < Math.abs(mejor.offsetLeft + mejor.offsetWidth / 2 - centro)) actual = i
+    })
+    setDiapositiva({ actual: actual + 1, total: hijos.length })
+  }, [])
   const elegidas = pruebas.filter((p) => p.is_favorite).length
   const pruebasVisibles = soloElegidas ? pruebas.filter((p) => p.is_favorite) : pruebas
   // Ep9-Hu9: la lámina lleva lo que se está comparando, las elegidas primero,
@@ -376,7 +396,18 @@ export default function TrialPage() {
         ) : enTabla ? (
           <TablaDeComparacion prenda={prenda.name} pruebas={pruebasVisibles} porId={porId} />
         ) : (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <>
+          <p className="text-xs text-ink-60 sm:hidden" aria-hidden>
+            {diapositiva.total > 0 && `${diapositiva.actual} de ${diapositiva.total} · desliza para ver la siguiente`}
+          </p>
+          <div
+            ref={(caja) => {
+              carrusel.current = caja
+              if (caja && diapositiva.total !== caja.children.length) window.requestAnimationFrame(medirCarrusel)
+            }}
+            onScroll={medirCarrusel}
+            className="-mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-5 px-5 pb-2 [&>*]:w-[85%] [&>*]:shrink-0 [&>*]:snap-center sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 sm:pb-0 sm:[&>*]:w-auto lg:grid-cols-3 xl:grid-cols-4"
+          >
             {/* En una prenda de boceto, el dibujo va antes que nada: es de
                 donde salió todo lo demás. */}
             {prenda.sketch_url && (
@@ -428,6 +459,7 @@ export default function TrialPage() {
               />
             ))}
           </div>
+          </>
         )}
       </section>
     </div>
@@ -537,6 +569,16 @@ function ResultadoDePrueba({
         )}
         {prueba.is_favorite && (
           <span className="pill absolute right-2 top-2 border-ink bg-ink text-paper">★ Elegida</span>
+        )}
+        {/* En el carrusel del celular (Ep9-Hu11), el nombre de la tela va sobre
+            la imagen: deslizando, el pie queda lejos. */}
+        {tela && (
+          <span
+            aria-hidden
+            className="pill absolute bottom-2 left-2 max-w-[calc(100%-1rem)] truncate border-ink-20 bg-paper/90 text-ink backdrop-blur sm:hidden"
+          >
+            {tela.name}
+          </span>
         )}
 
         {enCurso && (
@@ -661,6 +703,13 @@ function ResultadoDePrueba({
             >
               Descargar
             </a>
+          )}
+          {prueba.status === 'completed' && (
+            <BotonCompartir
+              url={downloadUrls.trial(prueba.id)}
+              titulo={`${prendaNombre} con ${tela?.name ?? 'la tela probada'}`}
+              className="accion text-[11px] text-ink underline underline-offset-4"
+            />
           )}
         </div>
 

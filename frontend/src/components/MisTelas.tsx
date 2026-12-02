@@ -16,6 +16,7 @@ import { useCallback, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 
+import BotonCamara from '@/components/BotonCamara'
 import { EmptyBlock, ErrorBlock, LoadingBlock, Notice } from '@/components/StateBlocks'
 import { useApi } from '@/hooks/useApi'
 import {
@@ -206,6 +207,14 @@ export default function MisTelas() {
                 anularVista()
               }}
               className="block w-full text-sm text-ink-60 file:mr-3 file:rounded-full file:border file:border-ink-20 file:bg-paper file:px-4 file:py-1.5 file:text-sm file:text-ink hover:file:border-ink"
+            />
+            <BotonCamara
+              entrada={entradaRef}
+              texto="Hacer foto de la tela"
+              onFoto={(foto) => {
+                setArchivo(foto)
+                anularVista()
+              }}
             />
             <p className="text-xs leading-relaxed text-ink-60">
               De frente, con la tela llenando el encuadre y luz de ventana sin sol directo.
