@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 
 import { useAuth } from '@/auth/AuthContext'
 import AuthLayout from '@/components/AuthLayout'
+import EntrarConGoogle, { mensajeDeGoogle } from '@/components/EntrarConGoogle'
 import { ErrorBlock } from '@/components/StateBlocks'
 
 export default function LoginPage() {
@@ -13,7 +14,9 @@ export default function LoginPage() {
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [error, setError] = useState<string | null>(null)
+  // Si se vuelve de Google con un fallo, el servidor dice el motivo en ?google=.
+  const [parametros] = useSearchParams()
+  const [error, setError] = useState<string | null>(() => mensajeDeGoogle(parametros.get('google')))
   const [enviando, setEnviando] = useState(false)
 
   // A dónde volver tras identificarse: la página que intentaba abrirse, o el
@@ -101,6 +104,8 @@ export default function LoginPage() {
           {enviando ? 'Entrando…' : 'Entrar'}
         </button>
       </form>
+
+      <EntrarConGoogle />
 
       <p className="mt-6 text-sm text-ink-60">
         ¿Todavía no tienes cuenta?{' '}

@@ -352,8 +352,14 @@ export function logout() {
 }
 
 /** Borra la cuenta y todo lo que subió (Ep4-Hu4). Pide la contraseña. */
-export function deleteAccount(password: string) {
-  return api.post<void>('/users/me/delete', { password })
+/** La contraseña o, en una cuenta de Google sin contraseña, el correo. */
+export function deleteAccount(confirmacion: { password?: string; email?: string }) {
+  return api.post<void>('/users/me/delete', confirmacion)
+}
+
+/** Si el servidor tiene configurado «Entrar con Google» (Ep5-Hu5). */
+export function fetchGoogleDisponible(signal?: AbortSignal) {
+  return api.get<{ disponible: boolean }>('/auth/google', { signal })
 }
 
 /** Quién soy, según la cookie de sesión. Restaura la sesión al cargar. */

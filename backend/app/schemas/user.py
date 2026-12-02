@@ -27,6 +27,9 @@ class UserRead(BaseModel):
     email_verified: bool = False
     #: La tienda (Ep12-Hu3): la única que da de alta telas del catálogo.
     is_admin: bool = False
+    #: Falso en una cuenta que entra solo con Google (Ep5-Hu5): para borrarla
+    #: se escribe el correo en vez de la contraseña.
+    has_password: bool = True
     created_at: datetime
     updated_at: datetime
 

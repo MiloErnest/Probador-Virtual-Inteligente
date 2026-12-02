@@ -19,7 +19,10 @@ hay lista de revocación. Lo que sí garantiza es que el navegador ya no lo
 manda.
 """
 
+import secrets
+
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response, status
+from fastapi.responses import RedirectResponse
 
 from app.api.deps import (
     COOKIE_DE_SESION,
@@ -33,6 +36,7 @@ from app.core.config import settings
 from app.schemas.auth import LoginRequest, TokenResponse
 from app.schemas.common import MessageResponse
 from app.schemas.user import UserRead, VerifyEmailRequest
+from app.services import google
 from app.services.correo import enviar_verificacion
 from app.services.exceptions import AuthenticationError, ValidationError
 from app.services.limite_intentos import clave_de_cuenta, clave_de_ip
@@ -185,3 +189,112 @@ def read_current_user(current_user: CurrentUserDep) -> UserRead:
     sesión.
     """
     return UserRead.model_validate(current_user)
+
+
+# --- Entrar con Google (Ep5-Hu5) -------------------------------------------
+#
+# Flujo de redirección web: el navegador va a Google y vuelve con un código. El
+# `state` aleatorio viaja en la dirección Y en una cookie: si al volver no
+# coinciden, la vuelta no la empezó este navegador (otra web intentando meter
+# al usuario en una cuenta ajena) y se rechaza. Cada error vuelve a /entrar
+# con un motivo corto que la página traduce; nunca se ve un JSON.
+
+COOKIE_DE_GOOGLE = "probador_google"
+RUTA_DE_GOOGLE = f"{settings.API_PREFIX}/auth/google"
+
+
+@router.get(
+    "/google",
+    summary="Si se puede entrar con Google",
+    description="Público. Sin el cliente OAuth configurado, el botón no se enseña.",
+)
+def google_disponible() -> dict[str, bool]:
+    return {"disponible": settings.google_configurado}
+
+
+def _a_entrar(motivo: str) -> RedirectResponse:
+    respuesta = RedirectResponse(f"/entrar?google={motivo}", status.HTTP_303_SEE_OTHER)
+    respuesta.delete_cookie(COOKIE_DE_GOOGLE, path=RUTA_DE_GOOGLE)
+    return respuesta
+
+
+@router.get(
+    "/google/start",
+    summary="Empezar a entrar con Google",
+    response_class=RedirectResponse,
+    responses={303: {"description": "A Google"}, 404: {"description": "Sin configurar"}},
+)
+def google_empezar() -> RedirectResponse:
+    if not settings.google_configurado:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Entrar con Google no está configurado.")
+    estado = secrets.token_urlsafe(32)
+    respuesta = RedirectResponse(
+        google.url_de_autorizacion(
+            client_id=settings.GOOGLE_CLIENT_ID,
+            redirect_uri=settings.GOOGLE_REDIRECT_URI,
+            estado=estado,
+        ),
+        status.HTTP_303_SEE_OTHER,
+    )
+    respuesta.set_cookie(
+        COOKIE_DE_GOOGLE,
+        estado,
+        max_age=600,
+        httponly=True,
+        # Lax sí viaja en la vuelta desde Google: es una navegación de nivel
+        # superior con GET. Strict no viajaría y el login fallaría siempre.
+        samesite="lax",
+        secure=settings.ENVIRONMENT == "production",
+        path=RUTA_DE_GOOGLE,
+    )
+    return respuesta
+
+
+@router.get(
+    "/google/callback",
+    summary="Vuelta de Google",
+    response_class=RedirectResponse,
+    responses={303: {"description": "Al taller con la sesión iniciada, o a /entrar con el motivo"}},
+)
+def google_volver(
+    service: UserServiceDep,
+    auth: AuthServiceDep,
+    request: Request,
+    code: str = "",
+    state: str = "",
+    error: str = "",
+) -> RedirectResponse:
+    if not settings.google_configurado:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Entrar con Google no está configurado.")
+    if error:
+        # access_denied: el usuario pulsó «Cancelar» en Google.
+        return _a_entrar("cancelado" if error == "access_denied" else "fallo")
+    guardado = request.cookies.get(COOKIE_DE_GOOGLE, "")
+    if not code or not state or not guardado or not secrets.compare_digest(state, guardado):
+        return _a_entrar("estado")
+    try:
+        cuenta = google.canjear_codigo(
+            code,
+            client_id=settings.GOOGLE_CLIENT_ID,
+            client_secret=settings.GOOGLE_CLIENT_SECRET,
+            redirect_uri=settings.GOOGLE_REDIRECT_URI,
+        )
+        user = service.entrar_con_google(cuenta.email, cuenta.nombre)
+    except google.ErrorDeGoogle as exc:
+        return _a_entrar(exc.motivo)
+    except AuthenticationError:
+        return _a_entrar("desactivada")
+
+    access_token, expires_in = auth.issue_token(user)
+    respuesta = RedirectResponse("/taller", status.HTTP_303_SEE_OTHER)
+    respuesta.delete_cookie(COOKIE_DE_GOOGLE, path=RUTA_DE_GOOGLE)
+    respuesta.set_cookie(
+        COOKIE_DE_SESION,
+        access_token,
+        max_age=expires_in,
+        httponly=True,
+        samesite="lax",
+        secure=settings.ENVIRONMENT == "production",
+        path=settings.API_PREFIX,
+    )
+    return respuesta

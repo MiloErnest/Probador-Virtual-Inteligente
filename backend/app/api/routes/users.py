@@ -74,7 +74,9 @@ def get_user(user_id: int, current_user: CurrentUserDep) -> UserRead:
 
 
 class AccountDelete(BaseModel):
-    password: str = Field(min_length=1, max_length=128)
+    #: La contraseña; o, en una cuenta de Google sin contraseña, el correo.
+    password: str = Field(default="", max_length=128)
+    email: str = Field(default="", max_length=255)
 
 
 @router.post(
@@ -82,7 +84,7 @@ class AccountDelete(BaseModel):
     status_code=status.HTTP_204_NO_CONTENT,
     summary="Borrar mi cuenta y todo lo que subí",
     description=(
-        "Pide la contraseña. Borra fotos, prendas, bocetos, telas propias y "
+        "Pide la contraseña (o el correo, en una cuenta de Google). Borra fotos, prendas, bocetos, telas propias y "
         "pruebas, con sus archivos, y la cuenta. No se puede deshacer (Ep4-Hu4)."
     ),
 )
@@ -91,7 +93,7 @@ def delete_me(
 ) -> Response:
     # POST y no DELETE con cuerpo: algunos proxies descartan el cuerpo de un DELETE.
     try:
-        service.delete_account(current_user, data.password)
+        service.delete_account(current_user, data.password, data.email)
     except ValidationError as exc:
         raise HTTPException(status.HTTP_403_FORBIDDEN, str(exc)) from exc
     respuesta = Response(status_code=status.HTTP_204_NO_CONTENT)

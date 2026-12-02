@@ -14,7 +14,8 @@ class User(Base, TimestampMixin):
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
-    password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    # Vacío: la cuenta entra solo con Google (Ep5-Hu5) y no tiene contraseña.
+    password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
 
     # Permite desactivar una cuenta sin borrarla.
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
@@ -37,6 +38,10 @@ class User(Base, TimestampMixin):
     @property
     def email_verified(self) -> bool:
         return self.email_verified_at is not None
+
+    @property
+    def has_password(self) -> bool:
+        return self.password_hash is not None
 
     def __repr__(self) -> str:
         return f"<User id={self.id} email={self.email!r}>"

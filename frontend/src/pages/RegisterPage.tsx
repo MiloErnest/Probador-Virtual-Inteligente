@@ -4,6 +4,7 @@ import { Link, Navigate, useNavigate } from 'react-router-dom'
 
 import { useAuth } from '@/auth/AuthContext'
 import AuthLayout from '@/components/AuthLayout'
+import EntrarConGoogle from '@/components/EntrarConGoogle'
 import { ErrorBlock } from '@/components/StateBlocks'
 
 // Los mismos límites que valida el backend (app/schemas/user.py). Se repiten
@@ -128,6 +129,8 @@ export default function RegisterPage() {
           {enviando ? 'Creando…' : 'Crear cuenta'}
         </button>
       </form>
+
+      <EntrarConGoogle texto="Crear la cuenta con Google" />
 
       <p className="mt-6 text-sm text-ink-60">
         ¿Ya tienes cuenta?{' '}

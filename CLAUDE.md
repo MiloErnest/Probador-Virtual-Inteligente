@@ -124,11 +124,20 @@ Python 3.12.10 · Node 24.19.0 / npm 11.17.0 · PostgreSQL 16.15-3 · gh 2.100.0
 Base `vfit`, rol de aplicación `vfit` / `vfit_dev_password`. Son las mismas
 credenciales que `docker-compose.yml`, a propósito.
 
+**La aplicación entera en Docker** (Ep2-Hu6, 02/12/2026): se entra por
+`http://localhost:3000`, Nginx reenvía `/api` y `/media` y el backend no
+publica puerto. El PostgreSQL del equipo ocupa el 5432, así que:
+
+```powershell
+$env:DB_PORT = "5433"; docker compose --profile full up -d --build
+```
+
 Ejecutar pruebas: `pytest` desde `backend/` con el venv activo. Usan SQLite en
-memoria — **no necesitan PostgreSQL levantado**. Son 247: las del contrato de la
+memoria — **no necesitan PostgreSQL levantado**. Son 263: las del contrato de la
 API; en `tests/test_motor.py`, las propiedades medidas del motor — cada una
 es un caso que falló de verdad antes de arreglarse—; en `tests/test_mis_telas.py`,
 una por criterio de aceptación de Ep6-Hu7 a Hu11; y en
+`tests/test_google.py`, entrar con Google sin llamar a Google; en
 `tests/test_probador.py`, la garantía del probador con un modelo que inventa
 fondo, como el de verdad, y los defectos medidos el 10 y el 12/11/2026 con sus
 salidas reales; y en `tests/test_sprint11.py`, una por criterio de las 20
@@ -896,8 +905,10 @@ conseguirlo por la API, a propósito: lo pone `python -m scripts.administrador
 correo@ejemplo.com` (`--quitar` para retirarlo). En las pruebas, el usuario de
 `auth_client` es la tienda y los demás que se registran son clientes.
 
-Públicos: `/api/health`, el catálogo de telas en lectura, `POST /api/users` y
-`POST /api/auth/login`. Todo lo demás —prendas, telas propias, pruebas, fotos
+Públicos: `/api/health`, el catálogo de telas en lectura, `POST /api/users`,
+`POST /api/auth/login` y entrar con Google (`/api/auth/google`, `/start`,
+`/callback`; Ep5-Hu5, `app/services/google.py`). Una cuenta de Google no tiene
+contraseña (`has_password` falso): para borrarla se escribe el correo. Todo lo demás —prendas, telas propias, pruebas, fotos
 de persona y pruebas sobre ellas— exige `Authorization: Bearer <token>`.
 
 El catálogo (`/api/fabrics`) busca SOLO telas con `owner_id` vacío, y las telas

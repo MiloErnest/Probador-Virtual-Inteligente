@@ -20,7 +20,8 @@ COPY . .
 # La URL de la API se resuelve en tiempo de COMPILACION, no de ejecucion:
 # Vite sustituye import.meta.env.VITE_* dentro del bundle. Por eso llega como
 # argumento de build y no como variable de entorno del contenedor.
-ARG VITE_API_BASE_URL=http://localhost:8000
+# VACIA: la API va por el mismo origen, y Nginx la reenvia (nginx.conf).
+ARG VITE_API_BASE_URL=
 ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
 
 RUN npm run build

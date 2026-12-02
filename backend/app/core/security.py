@@ -54,8 +54,16 @@ def hash_password(password: str) -> str:
     return bcrypt.hashpw(password_bytes, bcrypt.gensalt()).decode("utf-8")
 
 
-def verify_password(password: str, password_hash: str) -> bool:
-    """Comprueba una contraseña contra su hash. Nunca lanza excepción."""
+def verify_password(password: str, password_hash: str | None) -> bool:
+    """Comprueba una contraseña contra su hash. Nunca lanza excepción.
+
+    Sin hash (una cuenta que entra con Google) no hay contraseña que valga,
+    pero se gasta el mismo tiempo de bcrypt: que la respuesta no delate que
+    esa cuenta existe y no tiene contraseña.
+    """
+    if password_hash is None:
+        password_hash = DUMMY_PASSWORD_HASH
+        password = ""  # el señuelo es el hash de una sal aleatoria: nada coincide
     try:
         return bcrypt.checkpw(password.encode("utf-8"), password_hash.encode("utf-8"))
     except (ValueError, TypeError):

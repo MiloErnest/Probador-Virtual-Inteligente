@@ -16,6 +16,24 @@
       "port": 8000
     },
     {
+      "name": "backend-google-falso",
+      "cwd": "backend",
+      "runtimeExecutable": ".venv/Scripts/python.exe",
+      "runtimeArgs": [
+        "-m",
+        "uvicorn",
+        "app.main:app",
+        "--port",
+        "8000"
+      ],
+      "env": {
+        "GOOGLE_CLIENT_ID": "cliente-falso-para-ver-el-boton.apps.googleusercontent.com",
+        "GOOGLE_CLIENT_SECRET": "no-es-un-secreto",
+        "GOOGLE_REDIRECT_URI": "http://localhost:5173/api/auth/google/callback"
+      },
+      "port": 8000
+    },
+    {
       "name": "frontend",
       "cwd": "frontend",
       "runtimeExecutable": "C:/Program Files/nodejs/node.exe",

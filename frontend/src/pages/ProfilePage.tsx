@@ -58,7 +58,7 @@ export default function ProfilePage() {
     setEnviando(true)
     setFalloAlBorrar(null)
     try {
-      await deleteAccount(clave)
+      await deleteAccount(user?.has_password === false ? { email: clave } : { password: clave })
       logout()
       navigate('/', { replace: true })
     } catch (causa) {
@@ -141,12 +141,14 @@ export default function ProfilePage() {
             className="mt-4 max-w-sm space-y-3 border-l-2 border-ink pl-4"
           >
             <label htmlFor="clave-borrar" className="block text-sm font-medium">
-              Escribe tu contraseña para confirmar
+              {user?.has_password === false
+                ? 'Tu cuenta entra con Google y no tiene contraseña: escribe tu correo para confirmar'
+                : 'Escribe tu contraseña para confirmar'}
             </label>
             <input
               id="clave-borrar"
-              type="password"
-              autoComplete="current-password"
+              type={user?.has_password === false ? 'email' : 'password'}
+              autoComplete={user?.has_password === false ? 'off' : 'current-password'}
               value={clave}
               onChange={(e) => setClave(e.target.value)}
               required

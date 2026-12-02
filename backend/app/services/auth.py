@@ -37,6 +37,8 @@ class AuthService:
             verify_password(password, DUMMY_PASSWORD_HASH)
             raise AuthenticationError("Correo electrónico o contraseña incorrectos.")
 
+        # Una cuenta sin contraseña (entra con Google) falla aquí igual que
+        # una contraseña equivocada: mismo mensaje y mismo tiempo.
         if not verify_password(password, user.password_hash):
             raise AuthenticationError("Correo electrónico o contraseña incorrectos.")
 

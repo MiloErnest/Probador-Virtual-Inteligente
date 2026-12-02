@@ -12,6 +12,9 @@
 #       Toda la aplicacion en contenedores: base de datos, backend y frontend.
 #       Para comprobar que el proyecto arranca de cero en una maquina limpia,
 #       o para enseñarselo a alguien sin que instale Python ni Node.
+#       Se entra por http://localhost:3000: Nginx sirve el frontend y reenvia
+#       /api y /media al backend, que no publica puerto. Construidas y
+#       probadas por primera vez el 02/12/2026 (Ep2-Hu6).
 #
 # Los perfiles de Compose son lo que permite tener las dos cosas en un solo
 # archivo: un servicio con `profiles` NO se levanta salvo que se pida ese
@@ -31,7 +34,9 @@ services:
       POSTGRES_DB: vfit
     ports:
       # Expuesto en el host para que uvicorn (fuera de Docker) pueda conectarse.
-      - "5432:5432"
+      # Si ya hay un PostgreSQL instalado en el equipo, ocupa el 5432:
+      #   $env:DB_PORT = "5433"; docker compose --profile full up -d --build
+      - "${DB_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -67,12 +72,16 @@ services:
       # Clave de desarrollo. En un despliegue real esto vendria de un gestor
       # de secretos, no del archivo de Compose (regla 7).
       SECRET_KEY: clave-solo-para-el-entorno-de-docker-local
-      CORS_ORIGINS: http://localhost:5173,http://localhost:3000
-      # El navegador pide las imagenes al puerto publicado en el host, no al
-      # nombre interno del contenedor.
-      PUBLIC_BASE_URL: http://localhost:8000
-    ports:
-      - "8000:8000"
+      # Vacio: las URL de las imagenes son relativas (/media/...) y las sirve
+      # el mismo origen que la pagina; Nginx las reenvia. Con una direccion
+      # absoluta, desde un telefono «localhost» seria el telefono.
+      PUBLIC_BASE_URL: ""
+      # uvicorn se fia de X-Forwarded-For (el limite de intentos del login
+      # cuenta por direccion). Seguro solo porque este puerto NO se publica:
+      # lo unico que llega al backend es el Nginx del frontend.
+      FORWARDED_ALLOW_IPS: "*"
+    # Sin `ports`: se entra por el frontend (3000), que reenvia /api y /media.
+    # Asi el 8000 queda libre para el uvicorn de desarrollo.
     volumes:
       # Las fotos de las prendas sobreviven a recrear el contenedor. Sin
       # esto, cada `down` se llevaria por delante el catalogo entero.
@@ -87,8 +96,8 @@ services:
       context: ./frontend
       args:
         # Se resuelve al COMPILAR, no al ejecutar: Vite incrusta el valor en
-        # el bundle. Cambiarlo obliga a reconstruir la imagen.
-        VITE_API_BASE_URL: http://localhost:8000
+        # el bundle. Vacio: la API va por el mismo origen (nginx.conf).
+        VITE_API_BASE_URL: ""
     container_name: vfit_frontend
     restart: unless-stopped
     ports:

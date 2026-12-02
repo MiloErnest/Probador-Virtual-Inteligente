@@ -97,6 +97,25 @@ class Settings(BaseSettings):
     #: un solo contenedor y un solo puerto. Ver `app/core/frontend.py`.
     FRONTEND_DIST_DIR: Path | None = None
 
+    # --- Entrar con Google (Ep5-Hu5) ---
+    #
+    # El cliente OAuth se crea en https://console.cloud.google.com/apis/credentials
+    # («ID de cliente de OAuth», tipo «Aplicación web»), y en él se registra
+    # GOOGLE_REDIRECT_URI EXACTAMENTE igual. Sin los tres, el botón no aparece.
+    # El secreto, como todos, solo en el .env.
+    GOOGLE_CLIENT_ID: str = ""
+    GOOGLE_CLIENT_SECRET: str = ""
+    #: La dirección a la que Google devuelve al navegador. Va al FRONTEND, que
+    #: reenvía /api al backend, para que la cookie de sesión quede en el mismo
+    #: origen que la página. En local: http://localhost:5173/api/auth/google/callback
+    GOOGLE_REDIRECT_URI: str = ""
+
+    @property
+    def google_configurado(self) -> bool:
+        return bool(
+            self.GOOGLE_CLIENT_ID and self.GOOGLE_CLIENT_SECRET and self.GOOGLE_REDIRECT_URI
+        )
+
     # --- Motor generativo para bocetos ---
     #
     # "none"   = no hay motor de IA. Los bocetos no se pueden vestir y se dice

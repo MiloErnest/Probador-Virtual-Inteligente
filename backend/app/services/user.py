@@ -16,6 +16,7 @@ from app.models.user import User
 from app.repositories.user import UserRepository
 from app.schemas.user import UserCreate
 from app.services.exceptions import (
+    AuthenticationError,
     ConflictError,
     EmailNotVerifiedError,
     NotFoundError,
@@ -28,16 +29,20 @@ class UserService:
         self.repository = repository
         self.storage = storage
 
-    def delete_account(self, user: User, password: str) -> int:
+    def delete_account(self, user: User, password: str = "", email: str = "") -> int:
         """Borra la cuenta y TODO lo que subió (Ep4-Hu4). Devuelve cuántos archivos.
 
         La Ley 1581 de 2012 reconoce el derecho a pedir la supresión de los
         datos; aquí hay fotos de personas. Se pide la contraseña: con la
         cookie de una sesión abierta y olvidada, cualquiera podría borrarlo
-        todo de un clic.
+        todo de un clic. Una cuenta de Google no tiene contraseña: escribe su
+        correo, que no protege tanto, pero tampoco se borra de un clic.
         """
-        if not verify_password(password, user.password_hash):
-            raise ValidationError("La contraseña no es correcta.")
+        if user.has_password:
+            if not verify_password(password, user.password_hash):
+                raise ValidationError("La contraseña no es correcta.")
+        elif email.strip().lower() != user.email:
+            raise ValidationError("Escribe tu correo electrónico tal como aparece en tu perfil.")
         claves = self.repository.delete_everything(user)
         borrados = 0
         for clave in claves:
@@ -59,6 +64,31 @@ class UserService:
             email=email,
             password_hash=hash_password(data.password),
         )
+
+    def entrar_con_google(self, email: str, nombre: str) -> User:
+        """La cuenta de ese correo, ya verificado por Google (Ep5-Hu5).
+
+        Si no existe, se crea sin contraseña y verificada: no hace falta el
+        correo de confirmación. Si existe, se entra en ella.
+
+        Una cuenta que existe SIN verificar pierde su contraseña al entrar con
+        Google: la puso quien la registró sin demostrar que el buzón era suyo,
+        y podría ser otra persona esperando a que el dueño del correo la
+        empezase a usar. El dueño de verdad acaba de demostrarlo con Google.
+        """
+        email = email.strip().lower()
+        user = self.repository.get_by_email(email)
+        if user is None:
+            user = self.repository.create(
+                name=nombre.strip() or email, email=email, password_hash=None
+            )
+        elif not user.is_active:
+            raise AuthenticationError("Esta cuenta está desactivada.")
+        if not user.email_verified:
+            user.password_hash = None
+            user.email_verified_at = datetime.now(UTC)
+            user = self.repository.save(user)
+        return user
 
     def get(self, user_id: int) -> User:
         user = self.repository.get_by_id(user_id)

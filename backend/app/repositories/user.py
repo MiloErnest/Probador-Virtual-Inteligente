@@ -28,7 +28,7 @@ class UserRepository:
         stmt = select(User).where(User.email == email)
         return self.session.execute(stmt).scalar_one_or_none()
 
-    def create(self, *, name: str, email: str, password_hash: str) -> User:
+    def create(self, *, name: str, email: str, password_hash: str | None) -> User:
         user = User(name=name, email=email, password_hash=password_hash)
         self.session.add(user)
         self.session.commit()

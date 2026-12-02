@@ -60,8 +60,36 @@ decidió el usuario.
   del catálogo lo que separa las estadísticas (grano, ondulación, sesgo,
   fracción de luces) es el DIBUJO —rayas, vichy, estampados—, y el tafetán de
   seda da números casi iguales que la franela de lana y el lino.
+- **Entrar con Google (Ep5-Hu5).** Flujo de redirección web de OpenID Connect
+  (`app/services/google.py`, rutas `/api/auth/google`, `/start` y `/callback`),
+  con la biblioteca estándar y PyJWT: sin dependencias nuevas. Direcciones
+  comprobadas en el documento de descubrimiento de Google. El `state` va en la
+  dirección y en una cookie y tienen que coincidir. Una cuenta nueva se crea
+  verificada y SIN contraseña (`password_hash` admite vacío, migración
+  `ac15b6ffbad3`); para borrarla se escribe el correo. Una cuenta que ya
+  existía sin verificar PIERDE su contraseña al entrar con Google: la puso
+  quien la registró sin demostrar que el buzón era suyo. Sin
+  `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` y `GOOGLE_REDIRECT_URI` el botón
+  no aparece. Visto en el navegador con un cliente falso: el botón, los avisos
+  y la redirección a Google con sus parámetros; el viaje completo hace falta
+  probarlo con un cliente de verdad, que crea el usuario en Google Cloud.
+  `tests/test_google.py`, 16 pruebas.
+- **Docker, por fin construido (Ep2-Hu6, limitación #20).** Las dos imágenes
+  se construyeron a la primera, y `docker compose --profile full up -d` levanta
+  base, backend y frontend: migró una base vacía hasta la última revisión,
+  sembró las 12 telas, y por el puerto 3000 respondieron la salud, una ruta
+  profunda de la aplicación, un 404 en JSON bajo `/api`, las imágenes de
+  `/media`, el registro, la sesión con su cookie y la defensa contra CSRF.
+  Lo que hubo que cambiar es lo mismo que en desarrollo el 14/11 —un solo
+  origen—: Nginx reenvía `/api` y `/media` al backend, que ya no publica el
+  8000, y `VITE_API_BASE_URL` y `PUBLIC_BASE_URL` van vacíos. El backend se
+  fía de `X-Forwarded-For` (`FORWARDED_ALLOW_IPS`), así que el límite de
+  intentos del login cuenta por el cliente de verdad y no por Nginx. Con el
+  PostgreSQL del equipo ocupando el 5432: `$env:DB_PORT = "5433"`.
+  Docker Desktop no arrancaba por dos sockets rotos de septiembre en
+  `%LOCALAPPDATA%`; se apartaron renombrando sus carpetas (`*.roto-2026-12-02`).
 
-247 pruebas automáticas, todas en verde.
+263 pruebas automáticas, todas en verde.
 
 ---
 
@@ -871,12 +899,12 @@ Dos cosas que solo se ven con un dibujo real:
 | 15 | **`BackgroundTasks` no sobrevive a un reinicio.** Lo que estaba en marcha no termina. ~~Y se quedaba en `processing` para siempre.~~ **Desde el 14/11/2026** el arranque lo da por fallido con un mensaje para volver a lanzarlo. | Bajo | Con varios procesos haría falta una cola. |
 | 4 | ~~Los tests usan SQLite, no PostgreSQL.~~ **RESUELTO el 12/11/2026 (Ep2-Hu9)**: con `TEST_DATABASE_URL` corren contra PostgreSQL, en el esquema `pruebas_automaticas` construido con `alembic upgrade head`; las 161 pasan (~195 s). Por defecto sigue siendo SQLite, con las claves ajenas activadas. | — | Ver CLAUDE.md, «Ejecutar pruebas». |
 | 5 | **El proyecto está dentro de OneDrive.** | Medio | Mover a `C:\dev\` o excluir `node_modules` y `.venv`. |
-| 20 | **Las imágenes de Docker nunca se han construido.** | Medio | `docker compose --profile full up -d --build`. |
+| 20 | ~~**Las imágenes de Docker nunca se han construido.**~~ **RESUELTO el 02/12/2026 (Ep2-Hu6)**: construidas y probadas por el puerto 3000. | — | — |
 | 8 | ~~Sin límite en el login.~~ **RESUELTO el 14/11/2026**: 5 fallos por dirección y cuenta, 20 por dirección, en 15 min. Lo que sigue: el resto de la API no tiene límite, y detrás de un proxy (el nginx de Docker) todas las peticiones llegan con la dirección del proxy: habría que arrancar uvicorn con `--forwarded-allow-ips`. | Bajo | Antes de exponerla públicamente. |
 | 10 | ~~**El token se guarda en `localStorage`.**~~ **RESUELTO el 12/11/2026 (Ep5-Hu6)**: la sesión del navegador va en una cookie `httpOnly`, SameSite=Lax y `Secure` en producción; «Salir» la borra desde el servidor. Lo que sigue: el JWT no se revoca (si alguien lo copió, vale hasta que caduca). | Bajo | Lista de revocación si algún día hace falta. |
 | 11 | **Cualquier usuario registrado puede dar de alta y editar telas DEL CATÁLOGO** por `/api/fabrics`. No existe la figura de administrador. Las telas propias de cada taller (`/api/my-fabrics`, 12/11/2026) sí son privadas, y por el camino del catálogo no se ven ni se tocan. | Bajo | Columna `is_admin` (historia Ep12-Hu3). |
 | 56 | ~~**Una foto de tela subexpuesta da un mosaico gris.**~~ **RESUELTO el 14/11/2026 para estampados**: casilla «El fondo de la tela es blanco o crudo». En una lisa sigue sin haber referencia de blanco. | Bajo | — |
-| 14 | ~~**El registro no verifica que el buzón exista.**~~ **RESUELTO el 12/11/2026 (Ep5-Hu7)**, con una condición: sin `SMTP_HOST` en `backend/.env` el correo no sale, y el enlace queda en el registro del servidor. Para enviarlo de verdad hay que configurar una cuenta (Gmail con contraseña de aplicación vale). | Medio | Configurar el SMTP. Las cuentas de Google, cuando exista Ep5-Hu5, entrarán ya verificadas. |
+| 14 | ~~**El registro no verifica que el buzón exista.**~~ **RESUELTO el 12/11/2026 (Ep5-Hu7)**, con una condición: sin `SMTP_HOST` en `backend/.env` el correo no sale, y el enlace queda en el registro del servidor. Para enviarlo de verdad hay que configurar una cuenta (Gmail con contraseña de aplicación vale). | Medio | Configurar el SMTP. Las cuentas que entran con Google (Ep5-Hu5, 02/12/2026) llegan ya verificadas. |
 
 ---
 
@@ -964,7 +992,7 @@ Lo que queda de él, por orden:
 6. **La conversión prueba→compra.** El Vision Board la pone como métrica y hoy
    no se mide nada. Un botón de «pedir esta tela» con su referencia sería el
    primer paso, y cierra el círculo del producto.
-7. **Acceso con Google**, que el usuario ya pidió. De paso resuelve la #14.
+7. ~~**Acceso con Google**~~ hecho el 02/12/2026 (Ep5-Hu5); falta crear el cliente OAuth en Google Cloud y probar el viaje entero.
 8. **3D y móvil, cuando el profesor diga qué espera** (ver 14/11/2026). La PWA
    está hecha; falta publicarla con `https` para instalarla. Leffa (licencia
    MIT, con el vestido de noche) está preparado en

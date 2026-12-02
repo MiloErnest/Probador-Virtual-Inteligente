@@ -30,6 +30,8 @@ export interface User {
   email_verified: boolean
   /** La tienda (Ep12-Hu3): administra el catálogo de telas. */
   is_admin: boolean
+  /** Falso en una cuenta que entra solo con Google (Ep5-Hu5). */
+  has_password: boolean
   created_at: string
   updated_at: string
 }
