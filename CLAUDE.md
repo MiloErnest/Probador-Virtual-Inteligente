@@ -565,6 +565,11 @@ probar con la prenda en `ready`.
     boceto tiene proporciones de figurín —de la cintura al bajo hay 7,9 veces
     el ancho de la cintura; en una persona, unas 3,7—. El camino que queda es
     medir otro modelo (`ModeloDePrueba` ya lo permite), no ajustar este.
+    **Leffa se midió el 02/12/2026 (Ep11-Hu26) y se descartó**: hace bien el
+    drapeado del cuerpo, pero calcula su propia máscara, estrecha y pegada a
+    las piernas, y la falda sale como una columna con la cremallera del
+    vaquero de la foto. Su API no admite otra máscara. Detalle en
+    `Trello-TRAMA\diagnostico-probador\medicion-leffa-2026-12-02.md`.
 
 19. **Los restos de la prenda vieja se AVISAN, no se rellenan** (20/11/2026,
     `restos_de_la_vieja`). La manga blanca que el modelo dejó en la prueba 31

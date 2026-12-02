@@ -88,6 +88,14 @@ decidió el usuario.
   PostgreSQL del equipo ocupando el 5432: `$env:DB_PORT = "5433"`.
   Docker Desktop no arrancaba por dos sockets rotos de septiembre en
   `%LOCALAPPDATA%`; se apartaron renombrando sus carpetas (`*.roto-2026-12-02`).
+- **Leffa, medido y descartado (Ep11-Hu26).** Con las mismas entradas que la
+  prueba 32 de FASHN (el vestido de noche sobre la foto del espejo) y compuesto
+  con el mismo código: el cuerpo sale con su drapeado cruzado —FASHN lo deja
+  liso— y la tela conserva su textura, pero la falda es una columna estrecha
+  con dos perneras y la cremallera del vaquero corto de la foto. Es la máscara
+  que Leffa calcula sola, pegada al cuerpo, y su API no admite otra. 19,6 s,
+  una llamada de la cuota gratuita. Ep11-Hu27 (elegir modelo según la prenda)
+  no procede. `Trello-TRAMA\diagnostico-probador\medicion-leffa-2026-12-02.md`.
 
 263 pruebas automáticas, todas en verde.
 
@@ -994,8 +1002,6 @@ Lo que queda de él, por orden:
    primer paso, y cierra el círculo del producto.
 7. ~~**Acceso con Google**~~ hecho el 02/12/2026 (Ep5-Hu5); falta crear el cliente OAuth en Google Cloud y probar el viaje entero.
 8. **3D y móvil, cuando el profesor diga qué espera** (ver 14/11/2026). La PWA
-   está hecha; falta publicarla con `https` para instalarla. Leffa (licencia
-   MIT, con el vestido de noche) está preparado en
-   `Trello-TRAMA\diagnostico-probador\leffa_experimento.py` y espera cuota: su
-   Space reserva 180 s de GPU por llamada, ~1 al día con la cuenta gratuita.
+   está hecha; falta publicarla con `https` para instalarla. Leffa se midió
+   el 02/12/2026 y se descartó (ver arriba).
    Después: material 3D por tela y visor → caída simulada.
