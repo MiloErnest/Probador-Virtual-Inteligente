@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 from app.core.database import get_session
 from app.models.user import User
 from app.repositories.fabric import FabricRepository
+from app.repositories.fabric_order import FabricOrderRepository
 from app.repositories.fabric_trial import FabricTrialRepository
 from app.repositories.garment_upload import GarmentUploadRepository
 from app.repositories.person_photo import PersonPhotoRepository
@@ -24,6 +25,7 @@ from app.services.auth import AuthService
 from app.services.correo import Correo, correo_configurado
 from app.services.exceptions import AuthenticationError
 from app.services.fabric import FabricService
+from app.services.fabric_order import FabricOrderService
 from app.services.fabric_trial import FabricTrialService
 from app.services.limite_intentos import LimiteDeIntentos
 from app.services.garment_upload import GarmentUploadService
@@ -140,6 +142,15 @@ GarmentUploadServiceDep = Annotated[
 ]
 SketchRunnerDep = Annotated[Callable[[int], None], Depends(get_sketch_runner)]
 TrialServiceDep = Annotated[FabricTrialService, Depends(get_trial_service)]
+
+
+def get_order_service(session: SessionDep) -> FabricOrderService:
+    return FabricOrderService(
+        FabricOrderRepository(session), FabricTrialRepository(session), FabricRepository(session)
+    )
+
+
+OrderServiceDep = Annotated[FabricOrderService, Depends(get_order_service)]
 TrialRunnerDep = Annotated[Callable[[int], None], Depends(get_trial_runner)]
 PersonPhotoServiceDep = Annotated[PersonPhotoService, Depends(get_person_photo_service)]
 TryOnServiceDep = Annotated[TryOnService, Depends(get_try_on_service)]

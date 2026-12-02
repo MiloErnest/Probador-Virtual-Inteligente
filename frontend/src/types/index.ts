@@ -261,3 +261,18 @@ export interface TryOn {
   created_at: string
   updated_at: string
 }
+
+/** Un pedido de tela, hecho desde una prueba (Ep9-Hu5). */
+export interface FabricOrder {
+  id: number
+  /** Nulos si la tela, la prueba o la prenda se borraron después. */
+  fabric_id: number | null
+  fabric_trial_id: number | null
+  garment_upload_id: number | null
+  /** Copiados al pedir: el pedido sigue diciendo qué se pidió. */
+  fabric_name: string
+  fabric_reference: string | null
+  meters: number
+  notes: string | null
+  created_at: string
+}

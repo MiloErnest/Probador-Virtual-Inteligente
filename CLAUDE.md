@@ -125,7 +125,7 @@ Base `vfit`, rol de aplicación `vfit` / `vfit_dev_password`. Son las mismas
 credenciales que `docker-compose.yml`, a propósito.
 
 Ejecutar pruebas: `pytest` desde `backend/` con el venv activo. Usan SQLite en
-memoria — **no necesitan PostgreSQL levantado**. Son 211: las del contrato de la
+memoria — **no necesitan PostgreSQL levantado**. Son 232: las del contrato de la
 API; en `tests/test_motor.py`, las propiedades medidas del motor — cada una
 es un caso que falló de verdad antes de arreglarse—; en `tests/test_mis_telas.py`,
 una por criterio de aceptación de Ep6-Hu7 a Hu11; y en
@@ -327,6 +327,7 @@ Ruta (HTTP) → Servicio (negocio) → Repositorio (SQL) → Modelo
 | `fabric_trials` | Una prueba: prenda × tela → imagen. La unidad de negocio. |
 | `person_photos` | La foto de una persona. Sin metadatos; borrarla borra sus pruebas. |
 | `try_ons` | Esa persona con una prenda del taller puesta. Guarda también lo que devolvió el modelo, sin componer. |
+| `fabric_orders` | Un pedido de tela, siempre desde una prueba propia (Ep9-Hu5). Copia nombre y referencia de la tela: sobrevive a que se borre la prueba. |
 
 `garments` —el catálogo del probador con cámara— se eliminó en la migración
 `32d71eca2214`, con la cámara.

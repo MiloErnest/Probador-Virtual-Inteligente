@@ -7,12 +7,13 @@
  */
 
 import { type FormEvent, useCallback, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 
 import { useAuth } from '@/auth/AuthContext'
 import { ErrorBlock, LoadingBlock, Notice } from '@/components/StateBlocks'
 import { useApi } from '@/hooks/useApi'
-import { deleteAccount, fetchHealth, resendVerification } from '@/services/endpoints'
+import { formatearMetros } from '@/components/PedirTela'
+import { deleteAccount, fetchHealth, fetchOrders, resendVerification } from '@/services/endpoints'
 
 export default function ProfilePage() {
   const { user, logout } = useAuth()
@@ -118,6 +119,8 @@ export default function ProfilePage() {
         </div>
       </section>
 
+      <MisPedidos />
+
       <section>
         <h2 className="rotulo">Borrar mi cuenta</h2>
         <p className="mt-4 max-w-lg text-sm leading-relaxed text-ink-80">
@@ -194,6 +197,68 @@ export default function ProfilePage() {
         )}
       </section>
     </div>
+  )
+}
+
+/**
+ * Ep9-Hu5: los pedidos de tela, cada uno con la prueba de la que salió. El
+ * nombre y la referencia se copiaron al pedir: siguen aunque la prueba o la
+ * tela se borren después.
+ */
+function MisPedidos() {
+  const fetcher = useCallback((signal: AbortSignal) => fetchOrders(signal), [])
+  const { data, loading, error } = useApi(fetcher)
+
+  return (
+    <section id="pedidos" className="scroll-mt-24">
+      <h2 className="rotulo">Mis pedidos de tela</h2>
+      {loading && <LoadingBlock label="Cargando tus pedidos…" />}
+      {error && <ErrorBlock title="No se pudieron cargar tus pedidos" detail={error} />}
+      {data && data.length === 0 && (
+        <p className="mt-4 max-w-lg text-sm leading-relaxed text-ink-80">
+          Todavía no has pedido ninguna tela. Cuando una prueba te convenza, pulsa «Pedir esta
+          tela» debajo de ella.
+        </p>
+      )}
+      {data && data.length > 0 && (
+        <ul className="mt-4 divide-y divide-ink-10 border-y border-ink-10 text-sm">
+          {data.map((pedido) => (
+            <li key={pedido.id} className="space-y-1 py-3.5">
+              <p className="flex flex-wrap items-baseline justify-between gap-x-4">
+                <span className="font-medium">
+                  {formatearMetros(pedido.meters)} de {pedido.fabric_name}
+                </span>
+                <span className="text-xs text-ink-60">
+                  n.º {pedido.id} ·{' '}
+                  <time dateTime={pedido.created_at}>
+                    {new Date(pedido.created_at).toLocaleDateString('es')}
+                  </time>
+                </span>
+              </p>
+              <p className="text-xs text-ink-60">
+                {pedido.fabric_reference ? `Referencia ${pedido.fabric_reference}` : 'Sin referencia'}
+                {' · '}
+                {pedido.fabric_trial_id !== null && pedido.garment_upload_id !== null ? (
+                  <Link
+                    to={`/taller/${pedido.garment_upload_id}`}
+                    className="accion text-ink underline underline-offset-4"
+                  >
+                    Ver la prueba n.º {pedido.fabric_trial_id}
+                  </Link>
+                ) : (
+                  'la prueba se borró'
+                )}
+              </p>
+              {pedido.notes && (
+                <p className="whitespace-pre-line border-l border-ink-20 pl-2 text-xs leading-relaxed text-ink-80">
+                  {pedido.notes}
+                </p>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   )
 }
 

@@ -9,6 +9,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.models.fabric import Fabric
+from app.models.fabric_order import FabricOrder
 from app.models.fabric_trial import FabricTrial
 from app.models.garment_upload import GarmentUpload
 from app.models.person_photo import PersonPhoto
@@ -64,6 +65,8 @@ class UserRepository:
             claves += [fila.photo_key, fila.texture_key]
 
         for modelo, columna in (
+            # Los pedidos primero: apuntan a pruebas, prendas y telas.
+            (FabricOrder, FabricOrder.user_id),
             (TryOn, TryOn.user_id),
             (PersonPhoto, PersonPhoto.user_id),
             (FabricTrial, FabricTrial.user_id),

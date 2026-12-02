@@ -32,6 +32,7 @@ import { Link, useParams } from 'react-router-dom'
 import { EmptyBlock, ErrorBlock, LoadingBlock, Notice } from '@/components/StateBlocks'
 import { useAncla } from '@/hooks/useAncla'
 import BotonCompartir from '@/components/BotonCompartir'
+import PedirTela from '@/components/PedirTela'
 import { useAnunciarCambios } from '@/hooks/useAnunciarCambios'
 import { useApi } from '@/hooks/useApi'
 import {
@@ -708,6 +709,14 @@ function ResultadoDePrueba({
             <BotonCompartir
               url={downloadUrls.trial(prueba.id)}
               titulo={`${prendaNombre} con ${tela?.name ?? 'la tela probada'}`}
+              className="accion text-[11px] text-ink underline underline-offset-4"
+            />
+          )}
+          {/* Ep9-Hu5: la que ha convencido, pedida con su referencia. */}
+          {prueba.status === 'completed' && (
+            <PedirTela
+              trialId={prueba.id}
+              telaNombre={tela?.name ?? 'esta tela'}
               className="accion text-[11px] text-ink underline underline-offset-4"
             />
           )}

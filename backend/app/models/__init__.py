@@ -16,6 +16,7 @@ UN PRODUCTO, DOS PREGUNTAS
 
 from app.models.base import Base, TimestampMixin
 from app.models.fabric import Fabric, FabricPattern
+from app.models.fabric_order import FabricOrder
 from app.models.fabric_trial import FabricTrial, TrialMethod, TrialStatus
 from app.models.garment_upload import GarmentKind, GarmentStatus, GarmentUpload
 from app.models.person_photo import PersonPhoto
@@ -35,6 +36,7 @@ __all__ = [
     "FabricTrial",
     "TrialStatus",
     "TrialMethod",
+    "FabricOrder",
     # Probarse la prenda.
     "PersonPhoto",
     "TryOn",

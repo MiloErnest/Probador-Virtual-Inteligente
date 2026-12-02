@@ -16,6 +16,7 @@ from app.api.routes import (
     garment_uploads,
     health,
     my_fabrics,
+    orders,
     trials,
     try_ons,
     users,
@@ -31,6 +32,8 @@ api_router.include_router(fabrics.router)
 api_router.include_router(my_fabrics.router)
 api_router.include_router(garment_uploads.router)
 api_router.include_router(trials.router)
+# Pedir la tela que ha convencido (Ep9-Hu5).
+api_router.include_router(orders.router)
 
 # Probarse la prenda.
 api_router.include_router(try_ons.photos_router)

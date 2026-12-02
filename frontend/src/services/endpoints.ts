@@ -4,6 +4,7 @@ import { API_BASE_URL, API_PREFIX } from '@/config'
 import { api } from '@/services/apiClient'
 import type {
   Fabric,
+  FabricOrder,
   FabricPattern,
   FabricPreview,
   OwnFabricCreated,
@@ -225,6 +226,22 @@ export function updateTrial(
     { is_favorite: changes.isFavorite, notes: changes.notes },
     { signal },
   )
+}
+
+/** Pedir la tela de una prueba (Ep9-Hu5): queda con su referencia y la prueba. */
+export function createOrder(
+  pedido: { trialId: number; meters: number; notes?: string },
+  signal?: AbortSignal,
+) {
+  return api.post<FabricOrder>(
+    '/orders',
+    { fabric_trial_id: pedido.trialId, meters: pedido.meters, notes: pedido.notes || null },
+    { signal },
+  )
+}
+
+export function fetchOrders(signal?: AbortSignal) {
+  return api.get<FabricOrder[]>('/orders', { signal })
 }
 
 /**

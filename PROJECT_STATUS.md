@@ -3,7 +3,37 @@
 > Documento vivo. Se actualiza al cerrar cada etapa.
 
 **Etapa actual:** prueba virtual de telas, bocetos convertidos en prenda con IA, y el probador sobre la foto de una persona.
-**Última actualización:** 2026-11-30
+**Última actualización:** 2026-12-02
+
+---
+
+## Qué pasó el 2026-12-01 y 02: accesibilidad, el celular y los pedidos
+
+Se dejó la captura del Sprint 13 para más tarde y se siguió construyendo, por
+las historias más sencillas. El 3D (Ep8-Hu9 a Hu12) se queda en To Do: lo
+decidió el usuario.
+
+- **Accesibilidad (Ep14).** Teclado, foco, «Saltar al contenido», un título por
+  pantalla, contraste (nunca `ink-40`), avisos `aria-live`, telas descritas con
+  palabras, la comparación en tabla, y el menú de accesibilidad propio (Ctrl+U).
+  Auditado con axe-core en todas las pantallas: sin fallos A/AA
+  (`docs/auditoria-accesibilidad.md`). Falta el recorrido con NVDA, que hace el
+  usuario.
+- **El celular.** Hacer la foto con la cámara (`BotonCamara`), compartir una
+  prueba con el menú del teléfono (`BotonCompartir`, Web Share con archivo) y
+  deslizar entre telas (carrusel con scroll-snap). Falta probarlo en un
+  teléfono de verdad.
+- **Pedir la tela que ha convencido (Ep9-Hu5).** Bajo cada prueba terminada,
+  «Pedir esta tela» abre los metros y una nota; el pedido queda en la tabla
+  `fabric_orders` con la referencia y el nombre de la tela COPIADOS y la prueba
+  de la que sale. Si después se borra la prueba o la tela, el enlace queda vacío
+  pero el pedido sigue diciendo qué se pidió. En el Perfil, «Mis pedidos de
+  tela». No hay pasarela de pago ni envío a la tienda: queda registrado. Solo
+  de pruebas propias (una ajena da 404) y borrar la cuenta borra los pedidos.
+  Migración `b968645c0370`; `tests/test_pedidos.py`. NO se vio en el navegador
+  con sesión: hay que mirarlo entrando con la cuenta.
+
+232 pruebas automáticas, todas en verde.
 
 ---
 
