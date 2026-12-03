@@ -133,7 +133,7 @@ $env:DB_PORT = "5433"; docker compose --profile full up -d --build
 ```
 
 Ejecutar pruebas: `pytest` desde `backend/` con el venv activo. Usan SQLite en
-memoria — **no necesitan PostgreSQL levantado**. Son 263: las del contrato de la
+memoria — **no necesitan PostgreSQL levantado**. Son 266: las del contrato de la
 API; en `tests/test_motor.py`, las propiedades medidas del motor — cada una
 es un caso que falló de verdad antes de arreglarse—; en `tests/test_mis_telas.py`,
 una por criterio de aceptación de Ep6-Hu7 a Hu11; y en
@@ -597,7 +597,7 @@ corregido los errores más caros.
 | Archivo | Qué hace |
 |---|---|
 | `segmentar.py` | Qué píxeles son prenda. Se calcula UNA vez al subir y se guarda. |
-| `retexturizar.py` | El motor determinista. Un solo camino: la fotografía de la prenda. |
+| `retexturizar.py` | El motor determinista. Un solo camino: la fotografía de la prenda. Y el brillo de cada tela (mapas de relieve y de brillo). |
 | `boceto_ia.py` | De un boceto a la fotografía de la prenda. La IA, una vez. |
 | `veta.py` | Por dónde corre el hilo en cada pieza: la raya sigue la manga. |
 | `bloqueo.py` | Lo que hace fiable a la IA: solo aporta textura donde coincide. |
@@ -743,6 +743,18 @@ que queda se traslada a la tela nueva.
     solo se toma el color. Umbrales medidos en la tabla del módulo.
     `medir_junta` da 2,0 en un liso o una raya perfectos (la trama de tafetán
     va en contrafase con su período): el tope es 3,0, el mismo de las pruebas.
+20. **El brillo de una tela es BLANCO, y cuánto brilla no sale del mosaico**
+    (Ep8-Hu8, 02/12/2026). Una «satinada» ganaba más de SU color en las
+    crestas: un burdeos más claro, que se lee como otra tela. Ahora se SUMA luz
+    sin color, en luz lineal, en las crestas de la forma (`_especular`), y con
+    brillo 0 el resultado es bit a bit el de antes. CUÁNTO, la ficha
+    (`provider.brillo_de`, por palabras enteras: «silky» no es seda). DÓNDE,
+    el relieve de la tela ya tendida (`_relieve`), en unidades ABSOLUTAS
+    (`RELIEVE_DE_REFERENCIA`): normalizado por el de cada tela, el ruido de un
+    raso liso (0,016) se hinchaba hasta parecer el canalé de un tafetán (0,15).
+    Se midió sacar el brillo del mosaico y no sirve: el tafetán de seda da
+    0,15 de textura fina y el denim 0,18; lo que separa los mosaicos es el
+    dibujo, no el material.
 
 ### Los parámetros están medidos, no elegidos a ojo
 

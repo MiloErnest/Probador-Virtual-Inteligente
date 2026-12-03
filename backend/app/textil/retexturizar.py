@@ -74,8 +74,33 @@ SOMBRA_MINIMA = 0.25
 LUZ_MATE = 1.35
 LUZ_SATINADA = 1.9
 
-#: Brillo extra en las crestas de los pliegues de una tela satinada.
-BRILLO_SATINADO = 0.25
+#: EL BRILLO DE UNA TELA ES BLANCO (Ep8-Hu8)
+#: ---------------------------------------
+#: Una seda no brilla en un rojo más claro: brilla en BLANCO, porque la luz que
+#: rebota en la superficie de un hilo liso no ha entrado en el tinte. Hasta el
+#: 02/12/2026 una tela «satinada» ganaba un 25 % más de SU color en las crestas
+#: —un burdeos más claro—, y eso se lee como tela de color más claro, no como
+#: tela que brilla. Ahora el brillo se SUMA en luz lineal, sin color, encima de
+#: lo que refleja el tinte, y solo en las crestas de los pliegues.
+#:
+#: Cuánto brilla, de 0 (mate) a 1, lo dice la ficha (`provider.brillo_de`); DÓNDE
+#: brilla dentro del dibujo lo dice el mosaico (`_relieve`): en un tafetán, la
+#: cresta de cada canalé; en un raso, liso. Todo en el propio motor, sin IA.
+#:
+#: Luz lineal que suma una cresta plena de una tela de brillo 1.
+ESPECULAR_MAXIMO = 0.35
+#: Desde dónde es cresta, en el logaritmo de la luz ya normalizado (forma): la
+#: mediana es 0 y el cuartil de arriba de una prenda bien iluminada, ~0,25.
+CRESTA_DESDE = 0.12
+#: Cuánto sube hasta ser cresta plena.
+CRESTA_ANCHO = 0.45
+#: Cuánto manda el relieve del mosaico en dónde brilla: 0, brillo liso; 1, solo
+#: en lo alto de cada hilo.
+RELIEVE_EN_EL_BRILLO = 0.7
+#: El relieve se mide en unidades absolutas de textura fina (logaritmo de la
+#: luminancia), no en las de cada tela: normalizado por la suya, el ruido de un
+#: raso liso (0,016) se hincharía hasta parecer un canalé (tafetán: 0,15).
+RELIEVE_DE_REFERENCIA = 0.08
 
 #: Rango natural de los pliegues, como dispersión del logaritmo del brillo.
 #:
@@ -144,14 +169,15 @@ def retexturizar(
     *,
     repeticiones: int = 6,
     caja: tuple[int, int, int, int] | None = None,
-    acabado: str = "mate",
+    brillo: float = 0.0,
 ) -> Retexturizado:
     """Devuelve la prenda vestida con la tela.
 
     `repeticiones` es cuántas veces se repite el mosaico a lo ancho de la
-    prenda: la escala del estampado. `acabado` es el de la tela NUEVA —"mate" o
-    "satinado"— y decide cuánto brillo se le permite: una tela mate no hereda
-    el brillo del cuero original.
+    prenda: la escala del estampado. `brillo` es el de la tela NUEVA, de 0
+    (mate) a 1 (raso): decide cuánta luz se le permite —una tela mate no hereda
+    el brillo del cuero original— y cuánto brillo blanco ponen sus crestas.
+    Con 0 el resultado es exactamente el de una tela mate de siempre.
 
     LA CAPA DE SOMBREADO, COMO LA EXTRAEN LOS CONFIGURADORES DE TELA
     ---------------------------------------------------------------
@@ -177,6 +203,8 @@ def retexturizar(
        encima de 1,5 veces su mediana: es el brillo del cuero, no la forma de la
        prenda. A una tela mate se le limitan las luces.
     """
+    # El parámetro se guarda antes: más abajo, `brillo` es el de cada píxel.
+    brillo_de_la_tela = float(np.clip(brillo, 0.0, 1.0))
     prenda = prenda.convert("RGB")
     if mascara.size != prenda.size:
         mascara = mascara.resize(prenda.size, Image.Resampling.BILINEAR)
@@ -224,14 +252,11 @@ def retexturizar(
     forma = forma * _ganancia_de_forma(dispersion)
 
     luz = forma + DETALLE_CONSERVADO * detalle
-    if acabado == "satinado":
-        # Una seda o un raso brillan donde da la luz: las crestas de los
-        # pliegues ganan algo más de lo que tenían.
-        luz = luz + BRILLO_SATINADO * np.maximum(forma, 0.0)
 
     # 4. LUCES según la tela nueva. Techo suave (tangente hiperbólica): acerca
     #    los brillos al límite sin cortarlos en seco, que dejaría manchas planas.
-    techo = float(np.log(LUZ_SATINADA if acabado == "satinado" else LUZ_MATE))
+    #    De mate a satinada según el brillo; con la mitad ya es satinada.
+    techo = float(np.log(LUZ_MATE + (LUZ_SATINADA - LUZ_MATE) * min(1.0, 2.0 * brillo_de_la_tela)))
     luz = np.where(luz > 0.0, techo * np.tanh(luz / techo), luz)
     luz = np.maximum(luz, float(np.log(SOMBRA_MINIMA)))
     razon = np.exp(luz).astype(np.float32)
@@ -243,11 +268,44 @@ def retexturizar(
     x, y, _ = coordenadas_de_la_veta(alfa[..., 0])
     campo = _tender_la_tela(tela, prenda.size, repeticiones, caja, pendiente, (x, y))
 
-    vestida = _a_srgb(_a_luz_lineal(campo) * razon[..., None])
+    lineal_vestida = _a_luz_lineal(campo) * razon[..., None]
+    if brillo_de_la_tela > 0.0:
+        especular = _especular(forma, campo, brillo_de_la_tela, soporte)
+        lineal_vestida = lineal_vestida + especular[..., None]
+    vestida = _a_srgb(lineal_vestida)
     compuesta = vestida * alfa + _fondo_del_canto(original, alfa[..., 0]) * (1.0 - alfa)
 
     imagen = Image.fromarray(np.clip(compuesta * 255.0, 0, 255).astype(np.uint8), mode="RGB")
     return Retexturizado(imagen=imagen, contraste=dispersion)
+
+
+def _relieve(campo: np.ndarray) -> np.ndarray:
+    """El mapa de relieve de la tela, de 0 (hondo) a 1 (alto); 0,5 es liso.
+
+    Se calcula de la tela YA TENDIDA sobre la prenda, no del mosaico suelto:
+    así no hay costura del mosaico en el desenfoque, y el relieve está a la
+    escala a la que se ve. Lo claro de la textura fina se toma por lo alto del
+    hilo, que es donde da la luz; en un raso no hay textura fina y sale liso.
+    El borde de un motivo estampado también cuenta como relieve: sobre una seda
+    estampada, el brillo se apaga un poco en el canto oscuro del dibujo.
+    """
+    registro = np.log(np.maximum(_a_luz_lineal(campo) @ LUMINANCIA, 1e-3))
+    fino = registro - _desenfocar(registro, 2.0)
+    return (0.5 + 0.5 * np.tanh(fino / RELIEVE_DE_REFERENCIA)).astype(np.float32)
+
+
+def _especular(
+    forma: np.ndarray, campo: np.ndarray, brillo: float, soporte: np.ndarray
+) -> np.ndarray:
+    """El brillo blanco de la tela, en luz lineal: en las crestas, y según el relieve.
+
+    El mapa de brillo es `brillo` (de la ficha) × la cresta del pliegue (de la
+    foto) × dónde está alto el hilo (del mosaico). Fuera de la prenda pura vale
+    cero: en el canto mezclado haría un aro, como hacía la luz (paso 1).
+    """
+    cresta = np.clip((forma - CRESTA_DESDE) / CRESTA_ANCHO, 0.0, 1.0) ** 2
+    donde = (1.0 - RELIEVE_EN_EL_BRILLO) + RELIEVE_EN_EL_BRILLO * 2.0 * _relieve(campo)
+    return (brillo * ESPECULAR_MAXIMO * cresta * donde * soporte).astype(np.float32)
 
 
 def _fondo_del_canto(original: np.ndarray, alfa: np.ndarray) -> np.ndarray:

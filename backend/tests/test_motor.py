@@ -369,3 +369,78 @@ def test_la_ia_no_puede_mover_una_costura_ni_un_pliegue() -> None:
     assert en_el_corte > 0.93, f"el corte inventado no aparece ({en_el_corte:.2f})"
     en_la_costura = float((trozo[:, 98:102] / referencia[:, 98:102]).mean())
     assert 0.9 < en_la_costura < 1.1, "la costura de la prenda sigue como estaba"
+
+
+# --- El brillo de la tela (Ep8-Hu8) -------------------------------------------
+
+
+def _lisa(rgb: tuple[int, int, int], lado: int = 64) -> Image.Image:
+    return Image.new("RGB", (lado, lado), rgb)
+
+
+def _crestas_y_valles() -> tuple[np.ndarray, np.ndarray]:
+    """Dónde están las crestas y los valles de los pliegues de `_prenda_de_prueba`."""
+    xx = np.mgrid[0:240, 0:200][1].astype(np.float32)
+    dentro = np.zeros((240, 200), dtype=bool)
+    dentro[30:210, 40:160] = True  # lejos del canto
+    onda = np.sin(xx / 9.0)
+    return dentro & (onda > 0.95), dentro & (onda < -0.5)
+
+
+def test_una_seda_brilla_en_blanco_y_una_lana_no() -> None:
+    """El brillo se suma sin color, solo en las crestas, y con brillo 0 no hay.
+
+    Hasta el 02/12/2026 una tela satinada ganaba más de SU color en las
+    crestas —un rojo más claro—, que se lee como otra tela, no como brillo.
+    """
+    foto, mascara = _prenda_de_prueba()
+    roja = _lisa((190, 30, 40))
+    mate = np.asarray(retexturizar(foto, mascara, roja, brillo=0.0).imagen, dtype=np.float32)
+    raso = np.asarray(retexturizar(foto, mascara, roja, brillo=1.0).imagen, dtype=np.float32)
+    assert np.array_equal(
+        mate, np.asarray(retexturizar(foto, mascara, roja).imagen, dtype=np.float32)
+    ), "sin brillo es la tela mate de siempre"
+
+    cresta, valle = _crestas_y_valles()
+    subida = raso - mate
+    # En la cresta sube el verde y el azul, que el rojo casi no tenía: es blanco.
+    assert subida[cresta][:, 1].mean() > 10 and subida[cresta][:, 2].mean() > 10
+    croma = lambda a: ((a.max(-1) - a.min(-1)) / np.maximum(a.max(-1), 1))  # noqa: E731
+    assert croma(raso[cresta]).mean() < croma(mate[cresta]).mean() - 0.05
+    # En el valle no hay brillo.
+    assert np.abs(subida[valle]).max() <= 1
+    # Y fuera de la prenda, nada.
+    fuera = np.asarray(mascara) == 0
+    assert np.array_equal(raso[fuera], np.asarray(foto, dtype=np.float32)[fuera])
+
+
+def test_el_brillo_cae_en_lo_alto_del_hilo() -> None:
+    """Dónde brilla lo dice el relieve del mosaico: en un canalé, en sus crestas."""
+    foto, mascara = _prenda_de_prueba()
+    filas = np.arange(200)
+    claro = ((filas // 3) % 2 == 0)[:, None]  # canalé horizontal de 3 px
+    px = np.where(claro, 0.62, 0.48)[..., None] * np.array([1.0, 0.2, 0.25])
+    canale = Image.fromarray(
+        (np.broadcast_to(px, (200, 200, 3)) * 255).astype(np.uint8), mode="RGB"
+    )
+    mate = np.asarray(retexturizar(foto, mascara, canale, repeticiones=1).imagen, np.float32)
+    seda = np.asarray(
+        retexturizar(foto, mascara, canale, repeticiones=1, brillo=1.0).imagen, np.float32
+    )
+    cresta, _ = _crestas_y_valles()
+    alto = np.zeros_like(cresta)
+    alto[:, :] = ((np.arange(240) // 3) % 2 == 0)[:, None]
+    subida = (seda - mate)[..., 1]
+    en_lo_alto = subida[cresta & alto].mean()
+    en_lo_hondo = subida[cresta & ~alto].mean()
+    assert en_lo_alto > 1.5 * en_lo_hondo, (en_lo_alto, en_lo_hondo)
+
+
+def test_el_brillo_sale_de_la_ficha() -> None:
+    from app.textil.provider import brillo_de
+
+    assert brillo_de("burdeos, 100% silk, taffeta, with a crisp hand fabric") == 0.7
+    assert brillo_de("rojo, 100% seda, satén") == 1.0, "gana el mayor"
+    assert brillo_de("gris marengo, 100% virgin wool, flannel") == 0.0
+    assert brillo_de("100% cotton, sateen") == 0.7
+    assert brillo_de("silky touch cotton") == 0.0, "por palabras, no por trozos"

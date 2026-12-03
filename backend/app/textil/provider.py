@@ -26,6 +26,7 @@ peor fallo posible aquí, porque no se nota hasta que alguien pregunta.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -100,7 +101,7 @@ class MotorRetexturizado:
             peticion.mosaico,
             repeticiones=peticion.repeticiones,
             caja=peticion.caja,
-            acabado=acabado_de(peticion.descripcion),
+            brillo=brillo_de(peticion.descripcion),
         )
 
         aviso = None
@@ -114,21 +115,38 @@ class MotorRetexturizado:
         return ResultadoDeTela(imagen=salida.imagen, proveedor=self.nombre, aviso=aviso)
 
 
-#: Palabras de la ficha que delatan una tela con brillo. La descripción que se
-#: construye de la ficha va en inglés (ver `_describir`), pero se aceptan las
-#: dos lenguas por si llega de otro sitio.
-TELAS_SATINADAS = ("silk", "satin", "sateen", "taffeta", "seda", "satén", "raso", "tafetán")
+#: Cuánto brilla cada material, de 0 (mate) a 1, por las palabras de su ficha.
+#: La descripción que se construye de la ficha va en inglés (ver `_describir`),
+#: pero se aceptan las dos lenguas por si llega de otro sitio. Gana la mayor:
+#: un «satén de seda» brilla como un satén.
+#:
+#: El ligamento pesa más que la fibra: el raso deja hilos largos y lisos en la
+#: cara (flotes), y es lo que más brilla; el tafetán es un tejido plano de hilo
+#: fino, con un brillo vivo pero roto por su canalé. Una lana, un lino o un
+#: algodón no dicen nada aquí, y son mate: no se adivina lo que no dice la ficha.
+BRILLO_POR_PALABRA = {
+    "satin": 1.0,
+    "sateen": 0.7,
+    "satén": 1.0,
+    "raso": 1.0,
+    "charmeuse": 1.0,
+    "silk": 0.6,
+    "seda": 0.6,
+    "taffeta": 0.7,
+    "tafetán": 0.7,
+}
 
 
-def acabado_de(descripcion: str) -> str:
-    """ "satinado" si la tela brilla, "mate" si no.
+def brillo_de(descripcion: str) -> float:
+    """Cuánto brilla la tela, de 0 (mate) a 1 (raso), según su ficha (Ep8-Hu8).
 
-    Decide cuánto brillo hereda la tela nueva de las luces de la foto: una
-    camiseta de algodón no debe salir con el brillo de la cazadora de cuero
-    que había en la foto; una seda, en cambio, brilla en las crestas.
+    Decide cuánta luz hereda la tela nueva de la foto —una camiseta de algodón
+    no debe salir con el brillo de la cazadora de cuero que había— y cuánto
+    brillo blanco ponen sus crestas. Dónde brilla, dentro del dibujo, lo decide
+    el mosaico (`retexturizar._relieve`).
     """
-    texto = descripcion.lower()
-    return "satinado" if any(palabra in texto for palabra in TELAS_SATINADAS) else "mate"
+    palabras = set(re.findall(r"\w+", descripcion.lower()))
+    return max((BRILLO_POR_PALABRA[p] for p in palabras if p in BRILLO_POR_PALABRA), default=0.0)
 
 
 def motor_para(metodo: TrialMethod) -> MotorDeTela:

@@ -54,12 +54,18 @@ decidió el usuario.
   código formateado una vez. `.github/workflows/pruebas.yml` ejecuta en cada
   subida a `main` lo mismo que en local: linter, formato, pytest y la
   compilación del frontend. No se ha visto correr todavía: hace falta subir.
-- **Ep8-Hu8 (acabados por tela) NO se construyó, y está medido por qué.** El
-  motor ya distingue mate y satinado por las palabras de la ficha. Calcularlo
-  desde el MOSAICO, como pide la historia, no es fiable: en los 29 mosaicos
-  del catálogo lo que separa las estadísticas (grano, ondulación, sesgo,
-  fracción de luces) es el DIBUJO —rayas, vichy, estampados—, y el tafetán de
-  seda da números casi iguales que la franela de lana y el lino.
+- **Acabados por tela, sin IA (Ep8-Hu8), 02/12/2026.** Una seda brilla en
+  BLANCO y una lana no. Hasta ahora una tela «satinada» ganaba un 25 % más de
+  su propio color en las crestas (un burdeos más claro, que se lee como otra
+  tela). Ahora el brillo se suma en luz lineal, sin color, solo en las crestas
+  de los pliegues (`retexturizar._especular`). CUÁNTO brilla sale de la ficha
+  (`provider.brillo_de`: raso/satén 1, tafetán 0,7, seda 0,6, el resto 0) y
+  DÓNDE, del mapa de relieve del mosaico ya tendido (`_relieve`): en el
+  tafetán, en lo alto de cada hilo. Cuánto brilla NO se saca del mosaico, y
+  está medido: su textura fina no separa materiales (tafetán de seda 0,15,
+  denim 0,18, franela 0,09; los estampados suben por sus bordes). Una tela
+  mate sale idéntica, bit a bit, a como salía. Visto en cinco prendas reales
+  del taller; tres pruebas en `test_motor.py`.
 - **Entrar con Google (Ep5-Hu5).** Flujo de redirección web de OpenID Connect
   (`app/services/google.py`, rutas `/api/auth/google`, `/start` y `/callback`),
   con la biblioteca estándar y PyJWT: sin dependencias nuevas. Direcciones
@@ -97,7 +103,7 @@ decidió el usuario.
   una llamada de la cuota gratuita. Ep11-Hu27 (elegir modelo según la prenda)
   no procede. `Trello-TRAMA\diagnostico-probador\medicion-leffa-2026-12-02.md`.
 
-263 pruebas automáticas, todas en verde.
+266 pruebas automáticas, todas en verde.
 
 ---
 
