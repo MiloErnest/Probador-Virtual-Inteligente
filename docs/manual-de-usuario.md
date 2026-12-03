@@ -2,7 +2,8 @@
 
 > Ep13-Hu13. Para quien va a usar la aplicación: una modista, un diseñador o
 > un taller. No hace falta saber nada de informática. Va como anexo del
-> documento del proyecto.
+> documento del proyecto. Las capturas son de la aplicación real (02/12/2026),
+> con una cuenta de ejemplo; las fotos de personas van difuminadas.
 
 ## Para qué sirve
 
@@ -34,6 +35,8 @@ La portada. Explica en pocas líneas qué hace la aplicación y enseña algunas
 telas del catálogo. Desde aquí se va a **Entrar**, a **Crear cuenta** o
 directamente a **Telas**, que se puede ver sin cuenta.
 
+![La portada, con el menú de arriba y algunas telas del catálogo](manual/01-inicio.jpg)
+
 ## 2. Crear cuenta y entrar
 
 **Crear cuenta:** escribe tu nombre, tu correo y una contraseña, y pulsa
@@ -41,9 +44,13 @@ directamente a **Telas**, que se puede ver sin cuenta.
 es tuyo. Sin confirmarlo puedes usar casi todo; lo único que pide el correo
 confirmado es convertir bocetos en prendas, porque eso cuesta dinero.
 
+![La pantalla Crear cuenta: nombre, correo y contraseña](manual/03-crear-cuenta.jpg)
+
 **Entrar:** tu correo y tu contraseña, y «Entrar». Si escribes mal la
 contraseña muchas veces seguidas, la aplicación te hace esperar unos minutos:
 es una protección contra quien intenta adivinarla.
+
+![La pantalla Entrar: correo, contraseña y el enlace para crear una cuenta](manual/02-entrar.jpg)
 
 Si el servidor lo tiene activado, aparece también **«Entrar con Google»**: te
 lleva a Google, eliges tu cuenta y vuelves ya dentro, sin contraseña.
@@ -58,12 +65,17 @@ ficha: composición, gramaje, ancho, precio y referencia.
 - **Filtrar por dibujo:** lisas, rayas, cuadros, estampadas o con textura.
 - Abre una tela para ver su mosaico de cerca.
 
+![El catálogo de telas, con el buscador y los filtros por dibujo](manual/04-telas.jpg)
+
 **Mis telas** está al final de la misma pantalla. Son las telas que tienes tú
 en el taller y no están en el catálogo:
 
 1. Hazle una foto a la tela: de frente, con buena luz, que la tela llene la
    foto.
-2. Escribe su nombre (y, si quieres, su composición) y súbela.
+2. Escribe su nombre, di cómo es (lisa, de rayas, o estampada o de cuadros)
+   y, si quieres, su composición. «Repeticiones» es cuántas veces cabe el
+   dibujo a lo ancho de la prenda: más repeticiones, dibujo más pequeño.
+   Pulsa «Ver el mosaico» y después «Guardar tela».
 3. La aplicación recorta el centro y lo convierte en un mosaico que se repite
    sin costuras. Te avisa si la foto está desenfocada o movida, si es pequeña,
    si la luz es muy desigual o si el mosaico deja una costura visible. Si la
@@ -71,6 +83,8 @@ en el taller y no están en el catálogo:
 
 Tus telas solo las ves tú, y se prueban igual que las del catálogo. No usan
 inteligencia artificial y no cuestan nada.
+
+![Mis telas: el formulario para añadir una tela desde una foto y dos telas ya guardadas](manual/05-mis-telas.jpg)
 
 ## 4. Mi taller: tus prendas
 
@@ -89,6 +103,8 @@ pantalla siguiente), **Probármela** (la lleva al probador) y **Borrar**.
 
 Si lo que tienes es un **dibujo**, no una prenda, ve a **Bocetos**.
 
+![Mi taller: el formulario para subir una prenda y las prendas ya subidas](manual/06-mi-taller.jpg)
+
 ## 5. Probar telas y comparar
 
 Se llega desde **Mi taller → Probar telas**.
@@ -100,6 +116,8 @@ misma imagen.
 
 Las telas que brillan —seda, tafetán, raso— se ven con su brillo en las
 crestas de los pliegues; una lana o un algodón, no.
+
+![Probar telas: la prenda arriba y todas las telas para elegir](manual/07-elegir-tela.jpg)
 
 **Comparar:** todas las pruebas de la prenda, lado a lado, la más reciente
 primero. Debajo de cada una:
@@ -113,6 +131,8 @@ primero. Debajo de cada una:
 | **Probármela** | Lleva la prenda con esa tela al probador. |
 | **Repetir con el motor de hoy** | Rehace una prueba antigua con la versión actual. |
 | **Quitar** | Borra la prueba. |
+
+![Comparar: la prenda original y sus pruebas lado a lado, con los botones de cada una](manual/08-comparar.jpg)
 
 Arriba de la comparación:
 
@@ -141,6 +161,8 @@ usa inteligencia artificial generativa.
 4. Si no te convence, **«Otra variante»** la genera de nuevo, distinta. Si sí,
    **«Probar telas»** y sigue como en el apartado 5.
 
+![Bocetos: cada dibujo junto a la prenda que generó la IA, con su porcentaje de parecido](manual/09-bocetos.jpg)
+
 Cada prenda generada se cobra, así que hay un tope diario, y hace falta tener
 el correo confirmado. Probar telas sobre la prenda generada no gasta nada.
 
@@ -158,23 +180,30 @@ La otra pregunta: «¿cómo me queda a mí?».
    o mono. Decide qué ropa de tu foto se cambia.
 4. Pulsa **«Probármela»**. Tarda alrededor de medio minuto.
 
+![El probador: tu foto, la prenda y qué parte del cuerpo cubre (las fotos de personas van difuminadas en este manual)](manual/10-probador.jpg)
+
 En **Tus pruebas** ves tu foto y el resultado con un deslizador en medio:
 arrástralo (o usa las flechas del teclado) para comparar. Tu cara, tu pelo, el
 resto de tu ropa y el fondo son los de tu foto; solo cambia la prenda. Si
 ves algo que no está en tu prenda (un cordón, una manga de más), pide **«Otra
 variante»**. **Descargar** guarda la imagen y **Quitar** la borra.
 
+![Tus pruebas: tu foto y el resultado con el deslizador en medio (difuminadas en este manual)](manual/11-tus-pruebas.jpg)
+
 Hay un número limitado de pruebas gratuitas al día. Borrar tu foto borra
 también todas las pruebas hechas con ella.
 
 ## 8. Perfil
 
-- **Tu cuenta:** nombre, correo, si está confirmado, y **Cerrar sesión**.
+- **Tu cuenta:** nombre, correo, si está confirmado, tipo de cuenta (taller o
+  tienda) y **Cerrar sesión**.
 - **Mis pedidos de tela:** los que hiciste con «Pedir esta tela».
 - **Borrar mi cuenta:** borra la cuenta y todo lo que subiste —fotos,
   prendas, bocetos, telas y pruebas—. Se pide la contraseña (o el correo, si
   entraste con Google). No se puede deshacer.
 - **Estado del sistema:** si el servidor y la base de datos responden.
+
+![Perfil: la cuenta, los pedidos de tela, borrar la cuenta y el estado del sistema](manual/12-perfil.jpg)
 
 ---
 
@@ -217,6 +246,8 @@ enciende y se apaga con un clic, y se recuerda para la próxima vez:
 | **Letra para dislexia** | Una letra más fácil de distinguir. |
 | **Cursor grande** | Un puntero del ratón más grande. |
 | **Guía de lectura** | Una franja que sigue al ratón para no perder la línea. |
+
+![El menú de accesibilidad abierto, con sus nueve opciones](manual/13-accesibilidad.jpg)
 
 ---
 
