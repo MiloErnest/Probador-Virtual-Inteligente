@@ -115,6 +115,18 @@ decidió el usuario.
   VITON y CP-VTON a OOTDiffusion, IDM-VTON, CatVTON y Leffa, las métricas
   (SSIM, LPIPS, FID, KID), VTBench (2025) y la DOFA. Cada fuente comprobada en
   su publicación; una cuyos autores no se pudieron comprobar se quitó.
+- **Investigación preliminar (Ep1-Hu1), 03/12/2026.** `docs/investigacion-preliminar.md`:
+  cómo se elige hoy la tela (muestras, espera, prenda de prueba) con fuentes,
+  lo que se ve y lo que no en una imagen, cinco hipótesis con la pregunta de
+  la encuesta (Ep1-Hu2) que las comprueba y lo que las tumbaría, y qué ataca
+  el proyecto y qué no. No afirma datos de la encuesta: no se ha hecho.
+- **Wireframes (Ep3-Hu1), 03/12/2026.** `docs/wireframes.md` y `docs/wireframes/`:
+  catálogo, taller, comparación y bocetos, en escritorio (1366 px) y en móvil
+  (390 px), sacados de las pantallas reales con una hoja de estilo de
+  wireframe (gris, imágenes como cajas). Se dice que son posteriores a la
+  construcción. Anexos C y D del documento.
+- **Compartir desde el celular (Ep9-Hu10)**: probada por el usuario en su
+  teléfono el 03/12/2026; pasa a Done.
 
 266 pruebas automáticas, todas en verde.
 
