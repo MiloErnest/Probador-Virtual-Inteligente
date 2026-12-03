@@ -102,6 +102,19 @@ decidió el usuario.
   que Leffa calcula sola, pegada al cuerpo, y su API no admite otra. 19,6 s,
   una llamada de la cuota gratuita. Ep11-Hu27 (elegir modelo según la prenda)
   no procede. `Trello-TRAMA\diagnostico-probador\medicion-leffa-2026-12-02.md`.
+- **Manual de usuario con sus capturas (Ep13-Hu13).** `docs/manual-de-usuario.md`,
+  una sección por pantalla, con teclado y lector de pantalla, y 13 capturas en
+  `docs/manual/`. Se tomaron copiando el DOM ya pintado del navegador (con la
+  sesión abierta) y fotografiándolo con Edge sin ventana: no sale nada más de
+  la pantalla, el correo va sustituido y las fotos de personas, difuminadas.
+  Como anexo del documento, en PDF: `Trello-TRAMA\documento\anexo_manual.py`
+  (Anexo A, el manual; Anexo B, la revisión bibliográfica), copiados junto al
+  documento en `Materias\Ingenieria de software\Talleres\`.
+- **Revisión bibliográfica (Ep1-Hu5).** `docs/revision-bibliografica.md`: cinco
+  soluciones comerciales (CLO, Browzwear, Style3D, Google, FASHN), la línea de
+  VITON y CP-VTON a OOTDiffusion, IDM-VTON, CatVTON y Leffa, las métricas
+  (SSIM, LPIPS, FID, KID), VTBench (2025) y la DOFA. Cada fuente comprobada en
+  su publicación; una cuyos autores no se pudieron comprobar se quitó.
 
 266 pruebas automáticas, todas en verde.
 
