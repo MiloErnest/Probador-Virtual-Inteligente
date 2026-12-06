@@ -26,8 +26,12 @@ minuto.
 - **La contraseña no está en el código**: sale de `DEMO_PASSWORD` (un secreto
   del Space). Sin ella, `sembrar` no crea la cuenta y lo dice.
 - **El correo va verificado**: no hay buzón que reciba el enlace.
-- **Se rehace desde cero con la misma orden**: si la cuenta existe, se borra
-  con todo lo suyo (`UserRepository.delete_everything`) y se crea de nuevo.
+- **Si la cuenta ya existe, se conserva** (Ep12-Hu11): con la base fuera del
+  Space sobrevive a los reinicios, y rehacerla borraría lo que se subió con
+  ella. Solo se le pone la contraseña del secreto. Con `DEMO_REHACER=true` se
+  borra con todo lo suyo (`UserRepository.delete_everything`) y se crea de
+  nuevo, como antes. Con el disco efímero de siempre la base llega vacía y no
+  cambia nada.
 
 Las pruebas se resuelven con el motor determinista, aquí mismo y sin cola: es
 el mismo código que corre en segundo plano cuando las pide la pantalla.
@@ -325,6 +329,23 @@ def _cuenta_nueva(session, storage, email: str, password: str):
     return usuarios.save(usuario)
 
 
+def _rehacer() -> bool:
+    return os.environ.get("DEMO_REHACER", "").strip().lower() in ("1", "true", "si", "sí")
+
+
+def _conservar_cuenta(session, email: str, password: str) -> bool:
+    """Si la cuenta ya existe, le pone la contraseña del secreto y dice True."""
+    usuarios = UserRepository(session)
+    existente = usuarios.get_by_email(email)
+    if existente is None:
+        return False
+    existente.password_hash = hash_password(password)
+    if existente.email_verified_at is None:
+        existente.email_verified_at = datetime.now(UTC)
+    usuarios.save(existente)
+    return True
+
+
 def sembrar(catalogo: Path, prendas: Path, tela_propia: Path) -> None:
     storage = get_storage()
     storage.ensure_directories()
@@ -342,6 +363,14 @@ def sembrar(catalogo: Path, prendas: Path, tela_propia: Path) -> None:
                 "Sin DEMO_PASSWORD (8 caracteres o más) no se crea la cuenta de "
                 "demostración. Ponla como secreto del Space y reinícialo."
             )
+            return
+
+        # Con la base fuera del Space (Ep12-Hu11) la cuenta sobrevive a los
+        # reinicios, y rehacerla en cada arranque borraría lo que se subió con
+        # ella: se conserva, solo con la contraseña del secreto al día.
+        # DEMO_REHACER=true la vuelve a sembrar desde cero.
+        if not _rehacer() and _conservar_cuenta(session, email, password):
+            print(f"Cuenta de demostración {email}: ya existía, se conserva con lo suyo.")
             return
 
         usuario = _cuenta_nueva(session, storage, email, password)

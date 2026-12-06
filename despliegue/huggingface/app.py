@@ -14,7 +14,12 @@ base), la siembra (necesita el esquema) y, lo último, el servidor.
    nadie de fuera llega a él. No SQLite: las migraciones usan `now()` y no
    corren ahí (medido el 30/11/2026).
 2. **El disco se borra al reiniciar** el Space, así que cada arranque migra y
-   siembra la cuenta de demostración desde cero (`scripts/demo.py`).
+   siembra la cuenta de demostración desde cero (`scripts/demo.py`). Para
+   conservar los datos (Ep12-Hu11, ver `docs/sprint14/publicacion-persistente.md`):
+   el secreto `DATABASE_URL` con una base de fuera (Neon, plan gratuito) y un
+   Storage Bucket montado en `/data` para las imágenes. Entonces la siembra
+   conserva la cuenta que ya existe, y conviene el secreto `SECRET_KEY` para
+   que las sesiones abiertas no caduquen con cada reinicio.
 3. **El frontend llega ya compilado** (`frontend-dist/`, lo compila
    `publicar-demo.ps1`): un Space de Gradio no tiene Node. Lo sirve el backend
    (`FRONTEND_DIST_DIR`, ver `backend/app/core/frontend.py`).
@@ -98,6 +103,15 @@ def _levantar_postgresql() -> str:
     return "postgresql+psycopg://demo@/demo?host=/tmp"
 
 
+def _carpeta_de_imagenes() -> str:
+    """/data/storage si hay un volumen escribible en /data; si no, /tmp."""
+    volumen = Path(os.environ.get("VOLUMEN_PERSISTENTE", "/data"))
+    if volumen.is_dir() and os.access(volumen, os.W_OK):
+        print(f"Imágenes en el volumen persistente {volumen}.")
+        return str(volumen / "storage")
+    return "/tmp/trama-storage"
+
+
 def main() -> None:
     if "DATABASE_URL" not in os.environ:
         os.environ["DATABASE_URL"] = _levantar_postgresql()
@@ -105,7 +119,10 @@ def main() -> None:
     _por_defecto("ENVIRONMENT", "production")
     _por_defecto("DEBUG", "false")
     _por_defecto("FRONTEND_DIST_DIR", str(AQUI / "frontend-dist"))
-    _por_defecto("STORAGE_DIR", "/tmp/trama-storage")
+    # Ep12-Hu11: con un Storage Bucket montado en /data (ajustes del Space ->
+    # Volumes), las imágenes van ahí y sobreviven a los reinicios. Sin él, al
+    # disco efímero de siempre. La base persistente es aparte: DATABASE_URL.
+    _por_defecto("STORAGE_DIR", _carpeta_de_imagenes())
     _por_defecto("PUBLIC_BASE_URL", "")
     # Los bocetos necesitan la IA de OpenAI, que se cobra por imagen. Se enciende
     # solo si el Space tiene el secreto OPENAI_API_KEY, y con un tope bajo: lo

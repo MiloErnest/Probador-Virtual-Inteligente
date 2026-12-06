@@ -242,6 +242,18 @@ class Settings(BaseSettings):
             return [origin.strip() for origin in value.split(",") if origin.strip()]
         return value
 
+    @field_validator("DATABASE_URL", mode="before")
+    @classmethod
+    def _driver_psycopg(cls, value: object) -> object:
+        """Una base alojada fuera (Neon, Ep12-Hu11) da la URL como `postgresql://`
+        o `postgres://`, y SQLAlchemy la abriría con psycopg2, que no está
+        instalado. Se le pone el driver que sí lo está: psycopg 3."""
+        if isinstance(value, str):
+            for prefijo in ("postgresql://", "postgres://"):
+                if value.startswith(prefijo):
+                    return "postgresql+psycopg://" + value[len(prefijo) :]
+        return value
+
     @model_validator(mode="after")
     def _reject_insecure_secret_in_production(self) -> "Settings":
         """Impide desplegar en producción con la clave de ejemplo.
