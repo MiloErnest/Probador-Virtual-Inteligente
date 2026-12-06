@@ -26,6 +26,10 @@ Detalle y evidencia de cada una en `docs/sprint14/evidencias.md`.
   solo se tomaba su color. Ahora lleva el grano de la ventana más plana de la
   foto (`tela_propia._lisa`); con pliegues en toda la foto, solo el color y un
   aviso. El jean de la demo hay que volver a subirlo tras publicar.
+- **Prenda sobre un fondo con dibujo** — una camiseta fotografiada sobre una
+  colcha salía con la colcha entera como «prenda» (cobertura 0,97) y el denim
+  estampado encima. Ahora se detecta el fondo con dibujo y se recorta con
+  GrabCut sembrado desde el centro y con el color de la prenda (0,59, estable).
 
 ---
 

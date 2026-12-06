@@ -133,7 +133,7 @@ $env:DB_PORT = "5433"; docker compose --profile full up -d --build
 ```
 
 Ejecutar pruebas: `pytest` desde `backend/` con el venv activo. Usan SQLite en
-memoria — **no necesitan PostgreSQL levantado**. Son 278: las del contrato de la
+memoria — **no necesitan PostgreSQL levantado**. Son 280: las del contrato de la
 API; en `tests/test_motor.py`, las propiedades medidas del motor — cada una
 es un caso que falló de verdad antes de arreglarse—; en `tests/test_mis_telas.py`,
 una por criterio de aceptación de Ep6-Hu7 a Hu11; y en
@@ -144,7 +144,8 @@ salidas reales; y en `tests/test_sprint11.py`, una por criterio de las 20
 historias del Sprint 11; y en `tests/test_frontend_compilado.py`, cómo sirve
 el backend el frontend en la demostración publicada; y en
 `tests/test_sprint14.py`, la demo que conserva sus datos (Ep12-Hu11), la
-trama atenuada de los mosaicos (Ep6-Hu12) y la lisa fotografiada con su grano.
+trama atenuada de los mosaicos (Ep6-Hu12), la lisa fotografiada con su grano y
+la prenda sobre un fondo con dibujo.
 
 **El arranque toca la base real, y en los tests no.** Desde el 14/11/2026 el
 `lifespan` da por fallido lo que quedó a medias (`trial_jobs.recuperar_al_arrancar`),
@@ -765,6 +766,19 @@ que queda se traslada a la tela nueva.
     Se midió sacar el brillo del mosaico y no sirve: el tafetán de seda da
     0,15 de textura fina y el denim 0,18; lo que separa los mosaicos es el
     dibujo, no el material.
+
+21. **Una prenda sobre un fondo CON DIBUJO no tiene fondo que modelar**
+    (05/12/2026). El usuario fotografió una camiseta sobre una colcha de rayas
+    y curvas: el borde da 190 de distancia al fondo modelado (las fotos sobre
+    fondo liso, 1,7–4,1), el relleno no arranca, la «prenda» era el 97 % de la
+    foto y el denim se estampaba en la colcha. Por encima de `FONDO_CON_DIBUJO`
+    se recorta con GrabCut sembrado desde el centro
+    (`_recorte_sobre_fondo_con_dibujo`). Dos cosas que costaron: GrabCut tiene
+    ahí DOS soluciones y caía en la mala (sin hombros) 3 de cada 8 veces según
+    su semilla aleatoria —lo arregla sembrar también el COLOR de la prenda, y
+    la semilla se fija—; y ese color no es el más frecuente del centro (el
+    «94» blanco era el 42 % del recuadro), sino el más frecuente que no abunda
+    en el marco.
 
 ### Los parámetros están medidos, no elegidos a ojo
 

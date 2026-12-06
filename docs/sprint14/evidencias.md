@@ -233,3 +233,34 @@ la foto avisa y no las estampa; una foto sin grano no sale como pintura.
 
 **En la demostración:** el jean ya subido conserva su mosaico viejo. Al publicar
 la versión nueva hay que volver a subir la foto.
+
+---
+
+## Corrección de Ep4 · La prenda fotografiada sobre un fondo con dibujo
+
+**Lo vio el usuario el 05/12/2026** en la demostración: fotografió una camiseta
+marrón sobre una colcha de rayas y curvas con «Hacer foto de la prenda» y, al
+probarle el «Denim 12 oz índigo», la tela salió estampada también sobre la
+colcha. El recorte supone un fondo liso: aprende su color del borde de la foto
+y rellena desde ahí. Sobre la colcha, el borde se aparta 190 del fondo
+modelado (las fotos reales sobre fondo liso, 1,7–4,1), el relleno no arranca
+y la «prenda» era el 97 % de la foto.
+
+**Ahora** (`app/textil/segmentar.py`, `_recorte_sobre_fondo_con_dibujo`): si
+el fondo tiene dibujo, el centro de la foto se da por prenda y el marco por
+fondo, y GrabCut separa el resto por color. Se le da también el color de la
+prenda —el más frecuente de la mitad central que no abunda en el marco—: sin
+eso, 3 de cada 8 ejecuciones se dejaban fuera los hombros. Con eso, 10 de 10
+semillas aleatorias dan el mismo recorte, en 1,7 s.
+
+![Antes y ahora](evidencia/prenda-sobre-fondo-con-dibujo.jpg)
+
+La foto es la del usuario, recortada de su captura de pantalla (720 px). El
+«94» se sigue adivinando bajo la tela: es el sombreado de la foto, que el
+motor conserva a propósito (los pliegues), y el estampado blanco también es
+luz para él.
+
+Pruebas en `tests/test_sprint14.py`: una camiseta sintética sobre rayas de
+colores con blanco se recorta con IoU > 0,9, el número blanco del pecho queda
+dentro, y dos recortes de la misma foto son idénticos. Las fotos sobre fondo
+liso no pasan por aquí: las ocho reales siguen por el camino de siempre.

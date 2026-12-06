@@ -152,6 +152,39 @@ VUELTAS_DE_GRABCUT = 4
 FACTOR_DE_COLOR_SEGURO = 2.5
 PRENDA_DISTINTA_MINIMA = 0.5
 
+#: FONDO CON DIBUJO. Percentil 95 de la distancia al fondo modelado, medida a lo
+#: largo del borde de la foto, a partir del que el fondo NO es liso: una colcha,
+#: un suelo de baldosas. Medido el 05/12/2026: las ocho fotos reales del taller y
+#: de ejemplo dan 1,7–4,1; la camiseta marrón que el usuario fotografió sobre una
+#: colcha de rayas y curvas, 190. Ahí el relleno desde el borde no arranca, la
+#: «prenda» era el 97 % de la foto y la tela se estampaba también en la colcha.
+FONDO_CON_DIBUJO = 30.0
+
+#: Lado del recuadro central que se da por prenda segura en un fondo con
+#: dibujo, en fracción de la foto.
+SEMILLA_DEL_CENTRO = 0.3
+
+#: GrabCut sobre un fondo con dibujo tiene DOS soluciones, y caía en una u otra
+#: según su semilla aleatoria: con la camiseta de la colcha, 3 de cada 8 veces
+#: se dejaba fuera los hombros (cobertura 0,39 en vez de 0,59). Lo que lo
+#: estabiliza es darle, además del recuadro, el COLOR de la prenda: los
+#: píxeles de ese color unidos al centro empiezan como prenda probable. Con
+#: eso, 10 de 10 semillas distintas dan 0,59 (y la semilla, además, se fija).
+#:
+#: El color de la prenda NO es el más frecuente del centro: en la camiseta,
+#: el «94» blanco era el 42 % del recuadro. Es el más frecuente de la mitad
+#: central de la foto que NO abunda en el marco (`MAXIMO_EN_EL_MARCO`): el
+#: blanco del estampado sí abunda, porque la colcha tiene líneas blancas.
+ZONA_DEL_COLOR = 0.5
+GRUPOS_DE_COLOR = 4
+CERCA_DEL_COLOR = 20.0  # distancia en Lab de 8 bits (OpenCV)
+MAXIMO_EN_EL_MARCO = 0.05
+
+#: GrabCut a 512 px tardaba 7 s por pasada; a 320, 2. El borde fino lo decide
+#: después `_pegar_al_borde` a tamaño completo, como en el camino de siempre.
+LADO_SOBRE_DIBUJO = 320
+COBERTURA_CREIBLE = (0.10, 0.90)
+
 #: Si GrabCut cambia la cobertura más que esto, se descarta su resultado.
 CAMBIO_MAXIMO = 0.40
 
@@ -290,6 +323,13 @@ def segmentar_prenda(imagen: Image.Image, *, boceto: bool = False, figura: bool 
     borde = np.concatenate([distancia[0, :], distancia[-1, :], distancia[:, 0], distancia[:, -1]])
     umbral = float(np.clip(np.percentile(borde, 95) * FACTOR_MARGEN, UMBRAL_MINIMO, UMBRAL_MAXIMO))
 
+    if not boceto and float(np.percentile(borde, 95)) > FONDO_CON_DIBUJO:
+        sobre_dibujo = _recorte_sobre_fondo_con_dibujo(trabajo)
+        if sobre_dibujo is not None:
+            if figura:
+                sobre_dibujo = _quitar_la_figura(sobre_dibujo, trabajo, boceto)
+            return _empaquetar(sobre_dibujo, original, guia=imagen, boceto=boceto)
+
     similar = distancia <= umbral
     alcanzado = _rellenar_desde_el_borde(similar)
     if boceto:
@@ -339,6 +379,88 @@ def segmentar_prenda(imagen: Image.Image, *, boceto: bool = False, figura: bool 
         mascara = _quitar_la_figura(mascara, trabajo, boceto)
 
     return _empaquetar(mascara, original, guia=imagen, boceto=boceto)
+
+
+def _recorte_sobre_fondo_con_dibujo(trabajo: Image.Image) -> Image.Image | None:
+    """La prenda sobre un fondo que no es liso: GrabCut sembrado desde el centro.
+
+    Todo lo demás de este módulo se apoya en que el fondo es una superficie
+    suave. Sobre una colcha no lo es, y no hay umbral que lo arregle. Pero el
+    usuario encuadra la prenda: el CENTRO de la foto es prenda y el MARCO es
+    fondo. Con eso se siembra GrabCut: el recuadro central, prenda segura; los
+    píxeles del color de la prenda unidos a él, prenda probable (ver
+    `ZONA_DEL_COLOR`); el marco, fondo seguro; el resto, fondo probable, para
+    que el modelo de fondo aprenda los colores de la colcha. Lo que queda
+    encerrado (un estampado blanco en el pecho) es prenda, y solo cuenta la
+    pieza más grande.
+
+    Devuelve None si la cobertura no es creíble: entonces se sigue por el
+    camino de siempre, que marca el recorte como dudoso.
+    """
+    import cv2
+
+    pequena = _reducir(trabajo.convert("RGB"), LADO_SOBRE_DIBUJO)
+    rgb = np.asarray(pequena)
+    alto, ancho = rgb.shape[:2]
+    bgr = np.ascontiguousarray(rgb[:, :, ::-1])
+    lab = cv2.GaussianBlur(cv2.cvtColor(bgr, cv2.COLOR_BGR2LAB).astype(np.float32), (0, 0), 1.5)
+
+    def recuadro(fraccion: float) -> np.ndarray:
+        caja = np.zeros((alto, ancho), dtype=bool)
+        hy, hx = max(1, round(alto * fraccion / 2)), max(1, round(ancho * fraccion / 2))
+        caja[alto // 2 - hy : alto // 2 + hy, ancho // 2 - hx : ancho // 2 + hx] = True
+        return caja
+
+    my, mx = max(2, round(alto * 0.02)), max(2, round(ancho * 0.02))
+    marco = np.zeros((alto, ancho), dtype=bool)
+    marco[:my, :] = marco[-my:, :] = True
+    marco[:, :mx] = marco[:, -mx:] = True
+    centro = recuadro(SEMILLA_DEL_CENTRO)
+
+    # Siempre la misma semilla: GrabCut y k-medias usan el generador global de
+    # OpenCV, y sin fijarlo la misma foto daba recortes distintos.
+    cv2.setRNGSeed(0)
+    marca = np.full((alto, ancho), cv2.GC_PR_BGD, dtype=np.uint8)
+    color = _color_de_la_prenda(lab, recuadro(ZONA_DEL_COLOR), marco)
+    if color is not None:
+        cerca = (np.linalg.norm(lab - color, axis=2) < CERCA_DEL_COLOR).astype(np.uint8)
+        _, etiquetas = cv2.connectedComponents(cerca)
+        unidas = set(np.unique(etiquetas[centro & (cerca > 0)]).tolist()) - {0}
+        marca[np.isin(etiquetas, list(unidas))] = cv2.GC_PR_FGD
+    marca[marco] = cv2.GC_BGD
+    marca[centro] = cv2.GC_FGD
+
+    fondo_gmm = np.zeros((1, 65), np.float64)
+    prenda_gmm = np.zeros((1, 65), np.float64)
+    cv2.grabCut(bgr, marca, None, fondo_gmm, prenda_gmm, 8, cv2.GC_INIT_WITH_MASK)
+
+    prenda = (marca == cv2.GC_FGD) | (marca == cv2.GC_PR_FGD)
+    prenda = ~_rellenar_desde_el_borde(~prenda)
+    piezas, etiquetas, datos, _ = cv2.connectedComponentsWithStats(prenda.astype(np.uint8))
+    if piezas > 1:
+        prenda = etiquetas == 1 + int(np.argmax(datos[1:, cv2.CC_STAT_AREA]))
+    if not COBERTURA_CREIBLE[0] <= float(prenda.mean()) <= COBERTURA_CREIBLE[1]:
+        return None
+    mascara = Image.fromarray(prenda.astype(np.uint8) * 255, mode="L")
+    return mascara.resize(trabajo.size, Image.Resampling.BILINEAR)
+
+
+def _color_de_la_prenda(lab: np.ndarray, zona: np.ndarray, marco: np.ndarray) -> np.ndarray | None:
+    """El color más frecuente de `zona` que no abunda en el marco, o None."""
+    import cv2
+
+    muestras = lab[zona].reshape(-1, 3)
+    criterio = (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 20, 0.5)
+    _, grupos, centros = cv2.kmeans(
+        muestras, GRUPOS_DE_COLOR, None, criterio, 3, cv2.KMEANS_PP_CENTERS
+    )
+    cuenta = np.bincount(grupos.ravel(), minlength=GRUPOS_DE_COLOR)
+    del_marco = lab[marco].reshape(-1, 3)
+    for indice in np.argsort(-cuenta):
+        en_el_marco = np.linalg.norm(del_marco - centros[indice], axis=1) < CERCA_DEL_COLOR
+        if float(en_el_marco.mean()) <= MAXIMO_EN_EL_MARCO:
+            return centros[indice]
+    return None
 
 
 def _campo_de_fondo(px: np.ndarray) -> np.ndarray:

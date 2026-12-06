@@ -7,6 +7,8 @@
   objetivo, conserva el color y no abre junta.
 - La tela lisa fotografiada (05/12/2026): un jean hecho con el móvil salía
   «como un cuadrado gris». Ahora lleva el grano de la foto, sin pliegues.
+- La prenda fotografiada sobre un fondo con dibujo (05/12/2026): una camiseta
+  sobre una colcha salía con la colcha entera como «prenda».
 """
 
 import importlib.util
@@ -165,3 +167,45 @@ def test_una_foto_sin_grano_no_sale_como_pintura():
     lisa = Image.new("RGB", (700, 700), (120, 40, 50))
     tela = tela_propia.digitalizar(lisa, "solid")
     assert tela_propia.contraste_fino(tela.mosaico) >= tela_propia.FINO_MINIMO
+
+
+# ------------------------------------------- La prenda sobre un fondo con dibujo
+
+
+def _camiseta_sobre_colcha(lado: int = 600) -> tuple[Image.Image, np.ndarray]:
+    """Una camiseta marrón con un número blanco, sobre rayas de colores y blanco."""
+    y, x = np.mgrid[0:lado, 0:lado]
+    franjas = np.array([[235, 150, 190], [120, 80, 170], [230, 230, 235], [200, 200, 210]])
+    px = franjas[((x + 0.4 * y) // 45).astype(int) % 4].astype(np.float32)
+    px[(np.sin(x / 9.0) > 0.92)] = [40, 40, 45]  # líneas finas oscuras
+    cuerpo = (abs(x - lado / 2) < lado * 0.22) & (y > lado * 0.2) & (y < lado * 0.85)
+    mangas = (abs(x - lado / 2) < lado * 0.36) & (y > lado * 0.2) & (y < lado * 0.38)
+    prenda = cuerpo | mangas
+    rng = np.random.default_rng(0)
+    px[prenda] = [95, 70, 60] + rng.normal(0, 4, (int(prenda.sum()), 3))
+    numero = prenda & (abs(x - lado / 2) < lado * 0.12) & (y > lado * 0.4) & (y < lado * 0.55)
+    px[numero] = [230, 230, 235]
+    return Image.fromarray(np.clip(px, 0, 255).astype(np.uint8), mode="RGB"), prenda
+
+
+def test_sobre_un_fondo_con_dibujo_se_recorta_la_prenda_y_no_el_fondo():
+    from app.textil.segmentar import segmentar_prenda
+
+    foto, prenda = _camiseta_sobre_colcha()
+    recorte = segmentar_prenda(foto)
+    mascara = np.asarray(recorte.mascara) > 127
+
+    acierto = (mascara & prenda).sum() / (mascara | prenda).sum()
+    assert acierto > 0.9, f"IoU {acierto:.2f}"
+    # el número blanco del pecho es prenda, aunque la colcha tenga blanco
+    assert mascara[prenda & (np.asarray(foto)[..., 0] > 200)].mean() > 0.95
+    assert not recorte.dudoso
+
+
+def test_el_recorte_sobre_un_fondo_con_dibujo_sale_igual_cada_vez():
+    from app.textil.segmentar import segmentar_prenda
+
+    foto, _ = _camiseta_sobre_colcha()
+    primera = np.asarray(segmentar_prenda(foto).mascara)
+    segunda = np.asarray(segmentar_prenda(foto).mascara)
+    assert np.array_equal(primera, segunda)
