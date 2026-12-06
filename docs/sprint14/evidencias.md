@@ -192,16 +192,38 @@ y el análisis de licencias de un proyecto con el mismo problema
 
 - **Criterio 1 (elegir uno con licencia comercial):** MediaPipe Selfie
   Multiclass, Apache-2.0.
-- **Criterio 2 (medirlo contra el actual con las mismas fotos):** pendiente.
-  Exige descargar el modelo (16,4 MB) y una dependencia para ejecutarlo;
-  se pide permiso antes.
-- **Criterio 3 (sin tocar el resto del probador):** no se puede cumplir del
-  todo. `conservar.py` decide qué tomar del modelo según la categoría de la
-  prenda (arriba, abajo, vestido), y MediaPipe tiene una sola clase de ropa.
-  Lo que sí cabe dentro de `partes.py`: ropa, piel y pelo de MediaPipe, y la
-  ropa partida en arriba y abajo por la cintura que da un detector de postura
-  (MediaPipe Pose, también Apache-2.0). Esa partición es la parte que hay que
-  medir.
+- **Criterio 2 (medirlo contra el actual con las mismas fotos): hecho el
+  05/12/2026**, con permiso del usuario para descargarlo. MediaPipe 1.3.0 en
+  un entorno aparte (no es dependencia del proyecto) y su modelo oficial
+  `selfie_multiclass_256x256.tflite` (16.371.837 bytes, el tamaño de su
+  ficha). Las mismas 4 fotos de persona guardadas en la base, por los dos
+  analizadores. Coincidencia (IoU) de cada clase con el analizador actual:
+
+| Clase | Media | Rango en las 4 fotos |
+|---|---|---|
+| Ropa (todas las prendas juntas) | **0,967** | 0,941–0,988 |
+| Persona entera | 0,962 | 0,934–0,991 |
+| Pelo | 0,910 | 0,893–0,933 |
+| Piel del cuerpo (brazos y piernas) | 0,818 | 0,689–0,878 |
+| Cara | 0,676 | 0,554–0,825 |
+
+  Tiempo por foto en este equipo: MediaPipe 0,33–0,47 s; el actual 0,9–2,6 s.
+  La cara es lo que más difiere, y no es seguro cuál de los dos acierta: no
+  hay una referencia etiquetada a mano.
+- **Criterio 3 (sin tocar el resto del probador): no se cumple, y está
+  medido.** `conservar.py` necesita saber qué es ropa de ARRIBA, de ABAJO o
+  VESTIDO, y MediaPipe tiene una sola clase de ropa. Se probó partirla por la
+  cadera que da su detector de postura (`pose_landmarker_lite`, Apache-2.0,
+  5,8 MB): con una línea recta, «arriba» coincide 0,67–0,90 con el actual y
+  «abajo» 0,40–0,65, porque la camiseta baja de la cadera y el corte se la
+  lleva al pantalón. Sustituir el analizador exige otra forma de separar las
+  prendas (por color o por contorno, ya dentro de la ropa), y eso es trabajo
+  nuevo, no un cambio de pieza.
+- **Queda así:** la historia sigue abierta. Hay candidato con licencia
+  comercial, igual de bueno en lo que más pesa (la ropa entera); falta
+  separar las prendas. Scripts de la medición en
+  [`medicion-mediapipe/`](medicion-mediapipe/); las máscaras, con fotos de
+  personas, en `backend/storage/banco/mediapipe/` (no se versiona).
 
 ---
 
@@ -267,3 +289,29 @@ Pruebas en `tests/test_sprint14.py`: una camiseta sintética sobre rayas de
 colores con blanco se recorta con IoU > 0,9, el número blanco del pecho queda
 dentro, y dos recortes de la misma foto son idénticos. Las fotos sobre fondo
 liso no pasan por aquí: las ocho reales siguen por el camino de siempre.
+
+---
+
+## Ep3-Hu10 · Fotografiar la tela y la prenda con la cámara del celular
+
+**Aceptada el 05/12/2026, probada en Android.** El último criterio pedía un
+Android y un iPhone; el equipo no tiene iPhone y decidió dejarlo en «Probado
+en un teléfono Android» (cambiado en la tarjeta y en el tablero). Lo probó
+Camilo en su Android, con Brave, en la demostración publicada: «Hacer foto de
+la tela» en Mis telas y «Hacer foto de la prenda» en el taller abren la cámara
+trasera, y la foto entra por el mismo campo que «Seleccionar archivo», con sus
+avisos. Con fotos hechas así se subieron una tela (el jean) y una prenda (la
+camiseta de la colcha), que destaparon los dos arreglos de arriba.
+
+![Hacer foto en Android](evidencia/ep3-hu10-android.jpg)
+
+---
+
+## Ep13-Hu3 y Ep13-Hu4 · Comentarios en las tarjetas y el documento
+
+- **Ep13-Hu3**, comprobado el 05/12/2026 por la API de Trello: las 154
+  historias tienen el comentario de los tres integrantes, cada uno desde su
+  cuenta, con su voto y su razón (504 comentarios en total).
+- **Ep13-Hu4**: el documento con la estructura de la guía está regenerado con
+  los Sprints 1 a 13 (v12, 448 páginas): cada historia con su ficha, su
+  votación y su tarjeta, cada sprint con la captura del tablero fechada.
