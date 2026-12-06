@@ -30,9 +30,12 @@ cumple se dice tal cual.
   proyecto.
 - **Entra en el documento:** párrafo en «Antecedentes nacionales», fila en la
   matriz de antecedentes y referencia en APA. Aplicado al generador con
-  `Trello-TRAMA/documento/parche_ep13hu7.py`; sale en la próxima versión del
-  documento (Ep13-Hu8).
-- **Qué falta:** el texto del párrafo es un borrador; el equipo lo reescribe
+  `Trello-TRAMA/documento/parche_ep13hu7.py`. **Ya está en el documento:**
+  versión v11 (05/12/2026), **445 páginas**, en `Talleres` como
+  «(formato guía) v11.docx». El párrafo está en la página 23; la matriz pasa
+  de 60 a 61 fuentes. Comparada con la v10 palabra por palabra, solo cambian
+  esas tres cosas.
+- **Ojo:** el párrafo lo redactó el asistente; el equipo puede reescribirlo
   con sus palabras.
 - **Descartados:** la tesis de maestría de EAFIT sobre realidad aumentada y
   compra de ropa en línea no se pudo abrir (el repositorio bloquea el acceso
