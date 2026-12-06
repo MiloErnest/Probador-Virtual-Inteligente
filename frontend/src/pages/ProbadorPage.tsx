@@ -50,6 +50,19 @@ import {
 } from '@/types'
 
 /** Cada cuánto se pregunta por una prueba en marcha. */
+/**
+ * El modelo que vistió a la persona, con su nombre de verdad (Ep11-Hu27). La
+ * prueba guarda el identificador del proveedor; uno que no esté aquí se
+ * enseña tal cual, nunca se oculta.
+ */
+const NOMBRES_DE_MODELO: Record<string, string> = {
+  'fashn-vton-1.5': 'FASHN VTON 1.5',
+}
+
+function nombreDelModelo(proveedor: string): string {
+  return NOMBRES_DE_MODELO[proveedor] ?? proveedor
+}
+
 const SONDEO_MS = 2000
 /** Por encima del corte del modelo en el backend (240 s) más el análisis. */
 const CORTE_MS = 300_000
@@ -835,6 +848,7 @@ function ResultadoDePrueba({
         <div className="space-y-1 text-[11px] text-ink-60">
           <p className="font-medium text-ink">La prenda, tal cual se envió</p>
           <p>{CATEGORY_LABELS[probada.category]}</p>
+          {probada.provider && <p>Modelo: {nombreDelModelo(probada.provider)}</p>}
           {probada.duration_ms !== null && <p>{(probada.duration_ms / 1000).toFixed(0)} s</p>}
           {probada.edited_fraction !== null && (
             <p>

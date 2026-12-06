@@ -82,3 +82,77 @@ Está en el historial del repositorio, con fecha:
   por el modelo de edición de precisión (`e6a8d17`, «sacar al modelo
   generativo del camino de la geometría»; detalle en `CLAUDE.md`, «Los cinco
   defectos de implementación»).
+
+---
+
+## Ep6-Hu12 · Rehacer los mosaicos de demostración que exageran la trama
+
+**Hecho el 05/12/2026, sin IA y sin coste.** Script: `backend/scripts/suavizar_trama.py`.
+
+- **Cuáles exageran** (criterio 1): se midió el contraste fino de los 26
+  mosaicos del catálogo. Las telas lisas reales de la tienda, sacadas de sus
+  fotos, dan 0,016–0,020; estas cinco daban mucho más:
+
+| Tela | Contraste fino antes → después | Junta antes → después |
+|---|---|---|
+| Popelín de algodón blanco | 0,042 → 0,020 | 1,08 → 1,07 |
+| Popelín de algodón azul francia | 0,116 → 0,030 | 1,24 → 1,25 |
+| Lino lavado terracota (la misma tela que el crudo, 0,088) | 0,136 → 0,088 | 1,34 → 1,34 |
+| Franela de lana gris marengo (la «cestería») | 0,120 → 0,030 | 1,51 → 1,52 |
+| Tafetán de seda burdeos | 0,172 → 0,030 | 1,63 → 1,64 |
+
+- **Se rehacen diciendo antes lo que cuesta** (criterio 2): **0 USD**. Primero
+  la vía gratuita, como pide el plan: se atenúa el detalle del propio mosaico
+  con un desenfoque circular, sin llamar a ningún modelo. No hizo falta
+  regenerar con IA.
+- **Junta de cada mosaico nuevo** (criterio 3): en la tabla; todas por debajo
+  del tope de 3,0 y prácticamente iguales a las de antes.
+- Imagen: [`evidencia/ep6-hu12-antes-despues.jpg`](evidencia/ep6-hu12-antes-despues.jpg).
+  Salida del script: [`evidencia/ep6-hu12-salida.txt`](evidencia/ep6-hu12-salida.txt).
+- Los mosaicos viejos no se borraron (sus claves están en la salida). Las
+  pruebas ya hechas conservan su imagen; las nuevas usan el mosaico nuevo.
+- **Pendiente:** el denim (0,264) parece cestería y no sarga, pero el denim sí
+  tiene relieve visible y no hay una tela real con la que medirlo; no se tocó.
+  La demo publicada necesita `python -m scripts.demo exportar` para llevarse
+  los mosaicos nuevos.
+
+---
+
+## Ep11-Hu7 · Cuota suficiente para un uso real
+
+**Decidido el 05/12/2026:** [`cuota-probador.md`](cuota-probador.md). Cuenta
+de pago del servicio (PRO de Hugging Face, 9 USD al mes, de ~10 a ~85 pruebas
+al día) cuando haga falta; alojar el modelo en Modal (~0,006 USD por prueba)
+solo por encima de unas 85 pruebas diarias. Hoy no se contrata nada.
+
+---
+
+## Ep11-Hu27 · Elegir el modelo que viste a la persona según la prenda
+
+| Criterio | Estado |
+|---|---|
+| Solo si Ep11-Hu26 demuestra que el segundo modelo es mejor con vestidos | **No se cumple.** Leffa se midió el 02/12/2026 (Ep11-Hu26) y no reproduce mejor el vestido: su máscara deja la falda como una columna pegada a las piernas, y su API no admite otra. |
+| Se elige por la categoría y la forma | **No se construye**, por lo anterior: con un solo modelo útil no hay entre qué elegir. |
+| La prueba dice con qué modelo se hizo | **Hecho (05/12/2026):** la ficha de cada prueba del probador muestra «Modelo: FASHN VTON 1.5», a partir de lo que ya guarda la prueba (`try_ons.provider`). |
+| Si un modelo no tiene cuota, se dice y se ofrece el otro | **A medias:** se dice (mensaje de cuota agotada de `fashn.traducir_error`, que explica cuándo se renueva y cómo tener más), pero no hay otro modelo que ofrecer. |
+
+Esta historia no debería pasar a Done tal como está escrita: se propone
+reescribirla o cerrarla con esta nota.
+
+---
+
+## Ep14-Hu9 · Auditoría de accesibilidad de todas las pantallas
+
+**Pantallas públicas, auditadas el 05/12/2026** con axe-core 4.14 (reglas WCAG
+2.0 y 2.1 A y AA, más buenas prácticas), en el servidor de desarrollo:
+
+| Pantalla | Antes | Después |
+|---|---|---|
+| Inicio `/` | 1 moderado: `heading-order` (los pasos eran h3 bajo un h1) | Sin fallos |
+| Telas `/telas` | 1 moderado: `heading-order` (cada tela era h3 bajo un h1) | Sin fallos |
+| Entrar `/entrar` | Sin fallos | Sin fallos |
+| Registro `/registro` | Sin fallos | Sin fallos |
+| Página inexistente | Sin fallos | Sin fallos |
+
+Ningún error crítico ni grave. Los dos moderados se corrigieron (los títulos
+pasan a h2).

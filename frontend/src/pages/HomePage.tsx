@@ -116,7 +116,7 @@ export default function HomePage() {
                 <span className="font-display text-5xl text-paper/50" aria-hidden>
                   {String(i + 1).padStart(2, '0')}
                 </span>
-                <h3 className="mt-4 text-base font-medium">{paso.titulo}</h3>
+                <h2 className="mt-4 text-base font-medium">{paso.titulo}</h2>
                 <p className="mt-2 max-w-xs text-sm leading-relaxed text-paper/60">
                   {paso.detalle}
                 </p>

@@ -179,7 +179,7 @@ function FichaDeTela({ tela }: { tela: Fabric }) {
       </div>
 
       <div className="px-1 pt-3">
-        <h3 className="text-sm font-medium leading-snug">{tela.name}</h3>
+        <h2 className="text-sm font-medium leading-snug">{tela.name}</h2>
         {tela.reference && (
           <p className="mt-0.5 font-mono text-[11px] text-ink-60">{tela.reference}</p>
         )}
