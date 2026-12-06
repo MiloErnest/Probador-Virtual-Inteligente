@@ -133,7 +133,7 @@ $env:DB_PORT = "5433"; docker compose --profile full up -d --build
 ```
 
 Ejecutar pruebas: `pytest` desde `backend/` con el venv activo. Usan SQLite en
-memoria — **no necesitan PostgreSQL levantado**. Son 266: las del contrato de la
+memoria — **no necesitan PostgreSQL levantado**. Son 275: las del contrato de la
 API; en `tests/test_motor.py`, las propiedades medidas del motor — cada una
 es un caso que falló de verdad antes de arreglarse—; en `tests/test_mis_telas.py`,
 una por criterio de aceptación de Ep6-Hu7 a Hu11; y en
@@ -142,7 +142,9 @@ una por criterio de aceptación de Ep6-Hu7 a Hu11; y en
 fondo, como el de verdad, y los defectos medidos el 10 y el 12/11/2026 con sus
 salidas reales; y en `tests/test_sprint11.py`, una por criterio de las 20
 historias del Sprint 11; y en `tests/test_frontend_compilado.py`, cómo sirve
-el backend el frontend en la demostración publicada.
+el backend el frontend en la demostración publicada; y en
+`tests/test_sprint14.py`, la demo que conserva sus datos (Ep12-Hu11) y la
+trama atenuada de los mosaicos (Ep6-Hu12).
 
 **El arranque toca la base real, y en los tests no.** Desde el 14/11/2026 el
 `lifespan` da por fallido lo que quedó a medias (`trial_jobs.recuperar_al_arrancar`),
@@ -271,7 +273,7 @@ como cualquier otra; no hay script que las siembre.
 **Git: commits directos a `main`. NO abrir pull requests.**
 
 ```powershell
-git push                      # origin  (claudeplus09)
+git push                      # origin  (MiloE21/Probador-Virtual-De-Moda, con la cuenta MiloErnest)
 ```
 
 ```powershell
@@ -884,6 +886,10 @@ siembra y sirve la aplicación en el 7860. Todo dentro, un solo puerto:
 3. **El disco se borra al reiniciar el Space**: cada arranque migra y siembra
    (`python -m scripts.demo sembrar`). La cuenta sale de `DEMO_EMAIL` y
    `DEMO_PASSWORD` (secreto del Space); sin contraseña, no se crea y lo dice.
+   **Para conservar los datos** (Ep12-Hu11, `docs/sprint14/publicacion-persistente.md`):
+   secreto `DATABASE_URL` de Neon (gratis) y un Storage Bucket montado en
+   `/data`; entonces la siembra CONSERVA la cuenta que ya existe
+   (`DEMO_REHACER=true` la rehace).
 4. **Bocetos con IA de pago, acotada** (decisión del usuario, 30/11/2026: «el
    profesor quería algo perfectamente funcional»). `AI_PROVIDER=openai` solo si
    el Space tiene el secreto `OPENAI_API_KEY`; tope `AI_TRIALS_PER_USER_PER_DAY=5`;

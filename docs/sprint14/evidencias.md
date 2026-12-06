@@ -156,3 +156,42 @@ reescribirla o cerrarla con esta nota.
 
 Ningún error crítico ni grave. Los dos moderados se corrigieron (los títulos
 pasan a h2).
+
+---
+
+## Ep12-Hu6 · Un analizador de personas con licencia de uso comercial
+
+**Búsqueda hecha el 05/12/2026.** El analizador actual (SegFormer B2 ajustado a
+ropa, `app/probador/partes.py`) tiene el código con licencia libre, pero los
+**pesos** derivan de SegFormer de NVIDIA, de uso no comercial. Lo que cuenta es
+la licencia de los pesos, no la del código.
+
+| Analizador | Licencia de los pesos | Etiquetas | ¿Sirve? |
+|---|---|---|---|
+| SegFormer B2 clothes (el actual) | NVIDIA Source Code License, **no comercial** | 18 (arriba, falda, pantalón, vestido, brazos, piernas…) | El que hay |
+| FASHN Human Parser (SegFormer B4) | NVIDIA, **no comercial** | 18 | No |
+| M2FP | CC BY-NC 4.0, **no comercial** | Muchas | No |
+| SCHP (ATR / LIP) | Sin licencia declarada para los pesos | 18 / 20 | No: sin licencia no se puede usar |
+| Sapiens (Meta) | Licencia propia con restricciones de uso | 28 | No para un producto sin revisión legal |
+| PP-HumanSeg (OpenCV) | Apache-2.0 | 2 (persona / fondo) | No: no separa la ropa |
+| **MediaPipe Selfie Multiclass** (Google) | **Apache-2.0** | 6: fondo, pelo, piel del cuerpo, piel de la cara, **ropa** (una sola clase), otros | **El único candidato** |
+
+Fuentes: [MediaPipe Image Segmenter](https://developers.google.com/edge/mediapipe/solutions/vision/image_segmenter),
+[su ficha en Hugging Face](https://huggingface.co/litert-community/MediaPipe-ImageSegmenter-Selfie-Multiclass)
+(licencia apache-2.0, 16,4 MB, mIoU 77,2 % en 918 imágenes),
+[PP-HumanSeg](https://huggingface.co/opencv/human_segmentation_pphumanseg),
+y el análisis de licencias de un proyecto con el mismo problema
+([techneissa/lightcraft#255](https://github.com/techneissa/lightcraft/issues/255)).
+
+- **Criterio 1 (elegir uno con licencia comercial):** MediaPipe Selfie
+  Multiclass, Apache-2.0.
+- **Criterio 2 (medirlo contra el actual con las mismas fotos):** pendiente.
+  Exige descargar el modelo (16,4 MB) y una dependencia para ejecutarlo;
+  se pide permiso antes.
+- **Criterio 3 (sin tocar el resto del probador):** no se puede cumplir del
+  todo. `conservar.py` decide qué tomar del modelo según la categoría de la
+  prenda (arriba, abajo, vestido), y MediaPipe tiene una sola clase de ropa.
+  Lo que sí cabe dentro de `partes.py`: ropa, piel y pelo de MediaPipe, y la
+  ropa partida en arriba y abajo por la cintura que da un detector de postura
+  (MediaPipe Pose, también Apache-2.0). Esa partición es la parte que hay que
+  medir.
