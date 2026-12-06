@@ -1,0 +1,12 @@
+5 tela(s). APLICANDO.
+
+  #1 Popelín de algodón blanco: fino 0.042 -> 0.020 (detalle x0.48) · junta 1.08 -> 1.07
+      guardado; el anterior sigue en fabrics/78c8d750b37a447c8a821670b88047f8.png
+  #2 Popelín de algodón azul francia: fino 0.116 -> 0.030 (detalle x0.26) · junta 1.24 -> 1.25
+      guardado; el anterior sigue en fabrics/80feca15e2c84ecdb1ee38703106b1ab.png
+  #4 Lino lavado terracota: fino 0.136 -> 0.088 (detalle x0.65) · junta 1.34 -> 1.34
+      guardado; el anterior sigue en fabrics/abb8f2b144764c7f90da0792c4774385.png
+  #6 Franela de lana gris marengo: fino 0.120 -> 0.030 (detalle x0.25) · junta 1.51 -> 1.52
+      guardado; el anterior sigue en fabrics/24fe479fbe7942d7a766f1408d9be87d.png
+  #12 Tafetán de seda burdeos: fino 0.172 -> 0.030 (detalle x0.17) · junta 1.63 -> 1.64
+      guardado; el anterior sigue en fabrics/6b8fa1b766384555a9a7e8fbe7bfeaa9.png

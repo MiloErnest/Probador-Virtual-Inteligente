@@ -3,18 +3,23 @@
 - Ep12-Hu11: la demostración conserva sus datos entre reinicios. La base va
   fuera (Neon: su URL llega como `postgresql://`) y las imágenes, en un volumen
   montado en `/data`; la siembra conserva la cuenta que ya existe.
+- Ep6-Hu12: atenuar la trama exagerada de un mosaico llega al contraste
+  objetivo, conserva el color y no abre junta.
 """
 
 import importlib.util
 from pathlib import Path
 
+import numpy as np
 import pytest
+from PIL import Image
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.core.security import hash_password, verify_password
 from app.repositories.user import UserRepository
-from scripts import demo
+from app.textil.tejido_ia import medir_junta
+from scripts import demo, suavizar_trama
 
 RAIZ = Path(__file__).resolve().parents[2]
 
@@ -67,6 +72,33 @@ def test_demo_rehacer_vuelve_a_sembrar_desde_cero(monkeypatch):
     assert not demo._rehacer()
     monkeypatch.setenv("DEMO_REHACER", "true")
     assert demo._rehacer()
+
+
+# --------------------------------------------------------------- Ep6-Hu12
+
+
+def _cesteria(lado: int = 128) -> np.ndarray:
+    """Un mosaico periódico con la trama muy marcada, como la franela vieja."""
+    y, x = np.mgrid[0:lado, 0:lado]
+    bloques = ((x // 16 + y // 16) % 2).astype(np.float64)
+    hilo = 0.5 + 0.5 * np.sin(2 * np.pi * x / 4)
+    luz = 0.35 + 0.25 * bloques * hilo
+    return np.stack([luz, luz * 0.95, luz * 0.9], axis=-1)
+
+
+def test_suavizar_la_trama_llega_al_objetivo_sin_abrir_junta():
+    original = _cesteria()
+    assert suavizar_trama.contraste_fino(original) > 0.1
+
+    nuevo, factor = suavizar_trama.suavizar(original, 0.03)
+
+    assert 0 < factor < 1
+    assert abs(suavizar_trama.contraste_fino(nuevo) - 0.03) < 0.002
+    # el color medio no se mueve
+    assert np.allclose(nuevo.mean(axis=(0, 1)), original.mean(axis=(0, 1)), atol=0.005)
+    # el desenfoque es circular: sigue siendo un mosaico sin junta
+    imagen = Image.fromarray(np.round(nuevo * 255).astype(np.uint8))
+    assert medir_junta(imagen) <= 3.0
 
 
 def _arranque_del_space():
