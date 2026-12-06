@@ -3,7 +3,29 @@
 > Documento vivo. Se actualiza al cerrar cada etapa.
 
 **Etapa actual:** prueba virtual de telas, bocetos convertidos en prenda con IA, y el probador sobre la foto de una persona.
-**Última actualización:** 2026-12-02
+**Última actualización:** 2026-12-05
+
+---
+
+## Qué pasó el 2026-12-05: Sprint 14, historias sin el 3D
+
+Detalle y evidencia de cada una en `docs/sprint14/evidencias.md`.
+
+- **Ep12-Hu11** — la demostración puede conservar sus datos: base en Neon
+  (`DATABASE_URL`) e imágenes en un volumen en `/data`; la siembra conserva la
+  cuenta. Faltan las cuentas del usuario. `docs/sprint14/publicacion-persistente.md`.
+- **Ep6-Hu12** — cinco mosaicos con la trama exagerada, atenuados sin IA
+  (`scripts/suavizar_trama.py`).
+- **Ep10-Hu7** — bocetos medidos con más tipos: dos planos técnicos y uno a
+  color (parecido 0,923, conserva su violeta).
+- **Ep11-Hu7** — decisión de cuota del probador (`docs/sprint14/cuota-probador.md`).
+- **Ep11-Hu27** — la prueba dice qué modelo la vistió.
+- **Ep14-Hu9** — auditoría axe de las pantallas públicas; dos títulos fuera de orden corregidos.
+- **Corrección de Ep6-Hu7** — una tela LISA fotografiada salía «como un
+  cuadrado gris» (lo vio el usuario con un jean, en la demo, desde el celular):
+  solo se tomaba su color. Ahora lleva el grano de la ventana más plana de la
+  foto (`tela_propia._lisa`); con pliegues en toda la foto, solo el color y un
+  aviso. El jean de la demo hay que volver a subirlo tras publicar.
 
 ---
 

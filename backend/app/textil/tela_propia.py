@@ -50,7 +50,7 @@ from PIL import Image
 from app.textil import digitalizar as dig
 from app.textil.errores import ErrorDeMotor
 from app.textil.filtros import desenfocar
-from app.textil.tejido_ia import LADO, medir_junta
+from app.textil.tejido_ia import LADO, hacer_repetible, medir_junta
 
 #: Los tres caminos que sabe hacer `digitalizar.py`, con el nombre que usa la
 #: API para el dibujo de la tela. Un cuadro o una tela con relieve se tratan
@@ -88,6 +88,26 @@ LUZ_DESIGUAL = 1.35
 #: y en la trama de tafetán ese paso va en contrafase); el floral cerrado da
 #: 0,89, y el mismo floral SIN cerrar, 4,98.
 JUNTA_MAXIMA = 3.0
+
+#: Lado de la ventana de la que sale la textura de una LISA, en fracción del
+#: lado corto del recorte. Se busca la ventana más plana —sin pliegues— y de
+#: ella se toma el hilo, no el color. Con la foto entera, un tejido enrollado
+#: sobre sí mismo (la «tela lisa verde» de la base de desarrollo) salía con sus
+#: remolinos repetidos en cada baldosa; con un cuarto, solo el grano del tejido.
+VENTANA_DE_LA_LISA = 0.25
+
+#: Pliegue máximo de esa ventana: desviación relativa del brillo en la banda de
+#: los pliegues (de 1/48 a 1/6 de la ventana), donde no cae el hilo. Medido el
+#: 05/12/2026 en la tela verde enrollada: su ventana más plana da 0,040 y sale
+#: tela; ventanas de 0,4 y 0,6 del lado, que ya cogen remolino, 0,20 y 0,30, y
+#: salen pliegues estampados. Por encima, solo se toma el color, y se avisa.
+PLIEGUE_MAXIMO = 0.08
+
+#: Contraste fino (como en `scripts/suavizar_trama.py`) por debajo del que la
+#: textura de la foto no se ve: una foto lisa sin grano saldría como pintura,
+#: que es justo de lo que se quejó el usuario. Entonces se le suma la trama de
+#: tafetán de siempre. Las lisas reales de la tienda dan 0,016–0,020.
+FINO_MINIMO = 0.01
 
 
 @dataclass
@@ -137,7 +157,7 @@ def digitalizar(foto: Image.Image, tipo: str, *, fondo_blanco: bool = False) -> 
     recorte = centro(foto)
 
     if tipo == "solid":
-        mosaico = dig.muestra_lisa(dig.color_propio(recorte))
+        mosaico = _lisa(recorte, avisos)
     elif tipo == "stripes":
         mosaico = _raya(recorte)
     else:
@@ -159,9 +179,10 @@ def digitalizar(foto: Image.Image, tipo: str, *, fondo_blanco: bool = False) -> 
 def revisar_foto(foto: Image.Image, tipo: str) -> list[str]:
     """Lo que tiene mal la foto, dicho con lo que hay que hacer para arreglarlo.
 
-    La nitidez NO se mira en una tela lisa: de ella solo se toma el color, que
-    no cambia por estar desenfocada, y una lisa bien enfocada tampoco tiene
-    detalle con el que distinguirla de una borrosa.
+    La nitidez NO se mira en una tela lisa: su color no cambia por estar
+    desenfocada, y una lisa bien enfocada tiene tan poco detalle que no hay con
+    qué distinguirla de una borrosa. Si su grano no se ve, `_lisa` le pone la
+    trama de tafetán.
     """
     avisos: list[str] = []
     ancho, alto = foto.size
@@ -265,6 +286,66 @@ def _raya(recorte: Image.Image) -> Image.Image:
     return dig.muestra_rayas(dig.exponer_con_su_blanco(medida))
 
 
+def _lisa(recorte: Image.Image, avisos: list[str]) -> Image.Image:
+    """Mosaico de una lisa: su color, con el GRANO de la foto.
+
+    Hasta el 05/12/2026 se tomaba solo el color y se ponía sobre una trama de
+    tafetán sintética. El usuario fotografió un jean con el móvil y lo dijo de
+    una frase: «no parece una tela, parece un cuadrado gris». El color de un
+    denim es la mezcla del hilo azul y el crudo; sin los dos, es gris.
+
+    Del recorte se elige la ventana más plana (`_ventana_plana`), se le quita lo
+    que no es hilo —la luz y los pliegues: todo lo más ancho que 1/48 de la
+    ventana— y ese detalle se SUMA al color propio de la tela, que sigue
+    saliendo de toda la foto. Sumado y no multiplicado: en el canal rojo de un
+    azul oscuro, multiplicar amplificaba el ruido del sensor.
+    """
+    color = dig.color_propio(recorte)
+    trozo, pliegue = _ventana_plana(dig._a_flotante(recorte))
+    if pliegue > PLIEGUE_MAXIMO:
+        avisos.append(
+            "La tela tiene pliegues o arrugas en toda la foto: se ha tomado solo su "
+            "color. Extiéndela plana sobre una mesa y vuelve a hacerla para ver su tejido."
+        )
+        return dig.muestra_lisa(color)
+
+    lado = trozo.shape[0]
+    base = np.stack([desenfocar(trozo[..., c], lado / 48) for c in range(3)], axis=-1)
+    detalle = trozo - base
+    # Un brillo suelto o una mota no son el tejido: se recorta el 1% extremo.
+    tope = np.percentile(np.abs(detalle), 99, axis=(0, 1))
+    detalle = np.clip(detalle, -tope, tope)
+    mosaico = hacer_repetible(dig._a_imagen(color[None, None, :] + detalle))
+
+    if contraste_fino(mosaico) < FINO_MINIMO:
+        return dig.muestra_lisa(color)
+    return mosaico
+
+
+def _ventana_plana(px: np.ndarray) -> tuple[np.ndarray, float]:
+    """La ventana cuadrada con menos pliegue, y cuánto pliegue tiene."""
+    gris = px @ dig.LUMINANCIA
+    alto, ancho = gris.shape
+    lado = max(8, int(min(alto, ancho) * VENTANA_DE_LA_LISA))
+    luz = np.maximum(desenfocar(gris, lado / 6), 1e-3)
+    pliegues = (desenfocar(gris, lado / 48) - luz) / luz
+    mejor, origen = np.inf, (0, 0)
+    paso = max(1, lado // 6)
+    for y in range(0, alto - lado + 1, paso):
+        for x in range(0, ancho - lado + 1, paso):
+            valor = float(pliegues[y : y + lado, x : x + lado].std())
+            if valor < mejor:
+                mejor, origen = valor, (x, y)
+    x, y = origen
+    return px[y : y + lado, x : x + lado], mejor
+
+
+def contraste_fino(imagen: Image.Image) -> float:
+    """Desviación del brillo menos su versión desenfocada (σ = 4 px), entre su media."""
+    gris = _gris(imagen)
+    return float((gris - desenfocar(gris, 4.0)).std() / max(float(gris.mean()), 1e-6))
+
+
 def _gris(imagen: Image.Image) -> np.ndarray:
     return (np.asarray(imagen.convert("RGB"), dtype=np.float32) / 255.0) @ dig.LUMINANCIA
 
@@ -279,6 +360,7 @@ __all__ = [
     "TelaDigitalizada",
     "borrosidad",
     "centro",
+    "contraste_fino",
     "digitalizar",
     "luz_desigual",
     "revisar_foto",

@@ -5,6 +5,8 @@
   montado en `/data`; la siembra conserva la cuenta que ya existe.
 - Ep6-Hu12: atenuar la trama exagerada de un mosaico llega al contraste
   objetivo, conserva el color y no abre junta.
+- La tela lisa fotografiada (05/12/2026): un jean hecho con el móvil salía
+  «como un cuadrado gris». Ahora lleva el grano de la foto, sin pliegues.
 """
 
 import importlib.util
@@ -18,6 +20,8 @@ from sqlalchemy.orm import Session
 from app.core.config import Settings
 from app.core.security import hash_password, verify_password
 from app.repositories.user import UserRepository
+from app.textil import digitalizar as dig
+from app.textil import tela_propia
 from app.textil.tejido_ia import medir_junta
 from scripts import demo, suavizar_trama
 
@@ -117,3 +121,47 @@ def test_con_volumen_las_imagenes_van_al_volumen(monkeypatch, tmp_path: Path):
 def test_sin_volumen_las_imagenes_van_al_disco_efimero(monkeypatch, tmp_path: Path):
     monkeypatch.setenv("VOLUMEN_PERSISTENTE", str(tmp_path / "no-existe"))
     assert _arranque_del_space()._carpeta_de_imagenes() == "/tmp/trama-storage"
+
+
+# ------------------------------------------------- La lisa fotografiada
+
+
+def _denim(lado: int = 900, pliegues: float = 0.0) -> Image.Image:
+    """Una sarga de hilo azul y crudo, como el jean que fotografió el usuario."""
+    rng = np.random.default_rng(1)
+    y, x = np.mgrid[0:lado, 0:lado].astype(np.float32)
+    sarga = ((x + y) // 3) % 2
+    azul, crudo = np.array([40, 60, 110.0]), np.array([180, 185, 195.0])
+    mezcla = np.clip(0.25 + 0.2 * sarga[..., None] + rng.normal(0, 0.08, (lado, lado, 1)), 0, 1)
+    px = azul + (crudo - azul) * mezcla
+    if pliegues:
+        # arrugas de 40 px: más anchas que el hilo, más estrechas que la ventana
+        px = px * (1 + pliegues * np.sin(2 * np.pi * (x + 0.3 * y) / 40))[..., None]
+    return Image.fromarray(np.clip(px, 0, 255).astype(np.uint8), mode="RGB")
+
+
+def test_la_lisa_fotografiada_lleva_el_grano_de_la_foto():
+    tela = tela_propia.digitalizar(_denim(), "solid")
+    color = dig.color_propio(tela_propia.centro(_denim()))
+    plana = dig.muestra_lisa(color)
+
+    assert tela.avisos == []
+    assert tela.junta < tela_propia.JUNTA_MAXIMA
+    # el hilo se ve: más contraste fino que la trama sintética de antes
+    assert tela_propia.contraste_fino(tela.mosaico) > 2 * tela_propia.contraste_fino(plana)
+    # y el color de la tela es el de siempre
+    media = np.asarray(tela.mosaico, dtype=np.float32).reshape(-1, 3).mean(axis=0) / 255
+    assert np.allclose(media, color, atol=0.02)
+
+
+def test_con_pliegues_en_toda_la_foto_se_toma_el_color_y_se_avisa():
+    tela = tela_propia.digitalizar(_denim(pliegues=0.3), "solid")
+    assert any("pliegues" in aviso for aviso in tela.avisos)
+    # no se estampan los pliegues: es la lisa de siempre, con su trama
+    assert tela_propia.contraste_fino(tela.mosaico) < 0.03
+
+
+def test_una_foto_sin_grano_no_sale_como_pintura():
+    lisa = Image.new("RGB", (700, 700), (120, 40, 50))
+    tela = tela_propia.digitalizar(lisa, "solid")
+    assert tela_propia.contraste_fino(tela.mosaico) >= tela_propia.FINO_MINIMO

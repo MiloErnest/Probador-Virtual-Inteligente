@@ -133,7 +133,7 @@ $env:DB_PORT = "5433"; docker compose --profile full up -d --build
 ```
 
 Ejecutar pruebas: `pytest` desde `backend/` con el venv activo. Usan SQLite en
-memoria — **no necesitan PostgreSQL levantado**. Son 275: las del contrato de la
+memoria — **no necesitan PostgreSQL levantado**. Son 278: las del contrato de la
 API; en `tests/test_motor.py`, las propiedades medidas del motor — cada una
 es un caso que falló de verdad antes de arreglarse—; en `tests/test_mis_telas.py`,
 una por criterio de aceptación de Ep6-Hu7 a Hu11; y en
@@ -143,8 +143,8 @@ fondo, como el de verdad, y los defectos medidos el 10 y el 12/11/2026 con sus
 salidas reales; y en `tests/test_sprint11.py`, una por criterio de las 20
 historias del Sprint 11; y en `tests/test_frontend_compilado.py`, cómo sirve
 el backend el frontend en la demostración publicada; y en
-`tests/test_sprint14.py`, la demo que conserva sus datos (Ep12-Hu11) y la
-trama atenuada de los mosaicos (Ep6-Hu12).
+`tests/test_sprint14.py`, la demo que conserva sus datos (Ep12-Hu11), la
+trama atenuada de los mosaicos (Ep6-Hu12) y la lisa fotografiada con su grano.
 
 **El arranque toca la base real, y en los tests no.** Desde el 14/11/2026 el
 `lifespan` da por fallido lo que quedó a medias (`trial_jobs.recuperar_al_arrancar`),
@@ -741,8 +741,16 @@ que queda se traslada a la tela nueva.
     central. La nitidez se mide con la medida de Crete et al. (2007), que
     compara la imagen consigo misma desenfocada y no depende de cuánto dibujo
     tenga la tela; la dirección sin cambios (a lo largo de una raya) no cuenta,
-    o una raya perfecta sale «desenfocada». En una lisa no se mide: de ella
-    solo se toma el color. Umbrales medidos en la tabla del módulo.
+    o una raya perfecta sale «desenfocada». En una lisa no se mide.
+    Umbrales medidos en la tabla del módulo.
+    **Una lisa lleva el GRANO de la foto, no solo su color** (05/12/2026). Con
+    solo el color sobre una trama sintética, el jean que el usuario fotografió
+    con el móvil salió «como un cuadrado gris»: el color de un denim es la
+    mezcla del hilo azul y el crudo. Se toma la ventana MÁS PLANA (un cuarto
+    del lado, `_ventana_plana`), se le quita lo más ancho que el hilo y se suma
+    al color. Con la foto entera, una tela enrollada salía con sus remolinos
+    en cada baldosa. Si hay pliegues en toda la foto (`PLIEGUE_MAXIMO`), solo
+    el color, y se avisa.
     `medir_junta` da 2,0 en un liso o una raya perfectos (la trama de tafetán
     va en contrafase con su período): el tope es 3,0, el mismo de las pruebas.
 20. **El brillo de una tela es BLANCO, y cuánto brilla no sale del mosaico**
