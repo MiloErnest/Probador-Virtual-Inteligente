@@ -65,3 +65,32 @@ Pendiente. NVDA es gratuito (nvaccess.org). Con él encendido (Ctrl+Alt+N) y
 | 8 | Ctrl+U; activar «Agrandar texto» | «Menú de accesibilidad», y el botón «activado» | |
 
 Cada fallo encontrado se corrige o se escribe aquí como limitación.
+
+## 3. Avisos de Ep14-Hu3 con NVDA — 05/12/2026
+
+**NVDA 2026.3.2** (NV Access, descarga oficial con su huella SHA-1 y su firma
+comprobadas), en copia portable, con el registro de voz encendido
+(`--log-level=12`): cada frase que dice queda escrita con «Speaking». Servidor
+local, cuenta del usuario, sesión abierta por él. Lo que dijo NVDA, copiado
+del registro:
+
+| Pantalla | Acción | Lo que dijo NVDA |
+|---|---|---|
+| Comparación (`/taller/7`) | Probar «Denim 12 oz índigo» en la camiseta 2 | «La prueba con Denim 12 oz índigo: en marcha.» y, al terminar, «La prueba con Denim 12 oz índigo: lista.» |
+| Bocetos (`/bocetos`) | Subir el boceto «Falda NVDA» | «La prenda del boceto Falda NVDA: en marcha.» y «La prenda del boceto Falda NVDA: no se ha podido. Convertir un boceto en prenda necesita el motor de IA, y no está activado. […]» |
+| Probador (`/probador`) | Probarme la camiseta 2 con Denim | «La prueba en tu foto: en marcha.» y «La prueba en tu foto: no se ha podido. El probador no está activado. […]» |
+
+Bocetos y probador se probaron en una segunda copia del servidor con la IA
+apagada (`backend-sin-ia` y `frontend-sin-ia` de `.claude/launch.json`, en
+los puertos 8001 y 5174): en local la IA de bocetos está activada y cada
+boceto se cobra. Por eso lo que se oye ahí es el FALLO, anunciado con su
+motivo. El aviso de «lista» del probador se comprobó con una prueba real
+(FASHN, cuota gratuita): la página escribió «La prueba en tu foto: lista.» en
+su región `aria-live`, pero NVDA no lo leyó porque en ese momento el foco
+estaba en otra ventana. NVDA, como cualquier lector de pantalla, solo lee los
+avisos de la página que tiene el foco. Es lo esperado: quien usa NVDA está
+en la página.
+
+Una cosa que se oyó y no es un fallo de los avisos: las fotos de persona del
+probador son botones que NVDA lee todos igual, «Tu foto, botón». Se distinguen
+por el orden, no por el nombre.

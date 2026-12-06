@@ -1,0 +1,6 @@
+Speaking [LangChangeCommand ('es_MX'), 'La prueba con Denim 12 oz índigo: en marcha. ']
+Speaking [LangChangeCommand ('es_MX'), 'La prueba con Denim 12 oz índigo: lista. ']
+Speaking [LangChangeCommand ('es_MX'), 'La prenda del boceto Falda NVDA: en marcha. ']
+Speaking [LangChangeCommand ('es_MX'), 'La prenda del boceto Falda NVDA: no se ha podido. Convertir un boceto en prenda necesita el motor de IA, y no está activado. Pon AI_PROVIDER=openai y tu OPENAI_API_KEY en backend/.env. Cada boceto generado se cobra. ']
+Speaking [LangChangeCommand ('es_MX'), 'La prueba en tu foto: en marcha. ']
+Speaking [LangChangeCommand ('es_MX'), 'La prueba en tu foto: no se ha podido. El probador no está activado. Pon VTO_PROVIDER=fashn en backend/.env: es gratuito, y funciona con la cuota diaria de Hugging Face. ']

@@ -320,3 +320,15 @@ camiseta de la colcha), que destaparon los dos arreglos de arriba.
 - **Ep13-Hu4**: el documento con la estructura de la guía está regenerado con
   los Sprints 1 a 13 (v12, 448 páginas): cada historia con su ficha, su
   votación y su tarjeta, cada sprint con la captura del tablero fechada.
+
+---
+
+## Ep14-Hu3 · Saber sin ver la pantalla cuándo termina una prueba
+
+**Probado con NVDA el 05/12/2026** en la comparación, en Bocetos y en el
+probador, el criterio que faltaba. Lo que dijo NVDA, copiado de su registro de
+voz, está en [`nvda-avisos.txt`](nvda-avisos.txt), y el recorrido completo en
+[`../auditoria-accesibilidad.md`](../auditoria-accesibilidad.md), apartado 3.
+Las tres pantallas anuncian «en marcha» al empezar; la comparación anuncia
+«lista» al terminar, y Bocetos y el probador anuncian el fallo con su motivo,
+porque se probaron con la IA apagada para no cobrar.
