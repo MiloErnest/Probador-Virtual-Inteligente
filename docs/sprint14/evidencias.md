@@ -210,8 +210,8 @@ y el análisis de licencias de un proyecto con el mismo problema
   Tiempo por foto en este equipo: MediaPipe 0,33–0,47 s; el actual 0,9–2,6 s.
   La cara es lo que más difiere, y no es seguro cuál de los dos acierta: no
   hay una referencia etiquetada a mano.
-- **Criterio 3 (sin tocar el resto del probador): no se cumple, y está
-  medido.** `conservar.py` necesita saber qué es ropa de ARRIBA, de ABAJO o
+- **Criterio 3 (qué falta para sustituirlo sin tocar el resto del
+  probador): escrito y medido.** `conservar.py` necesita saber qué es ropa de ARRIBA, de ABAJO o
   VESTIDO, y MediaPipe tiene una sola clase de ropa. Se probó partirla por la
   cadera que da su detector de postura (`pose_landmarker_lite`, Apache-2.0,
   5,8 MB): con una línea recta, «arriba» coincide 0,67–0,90 con el actual y
@@ -219,9 +219,14 @@ y el análisis de licencias de un proyecto con el mismo problema
   lleva al pantalón. Sustituir el analizador exige otra forma de separar las
   prendas (por color o por contorno, ya dentro de la ropa), y eso es trabajo
   nuevo, no un cambio de pieza.
-- **Queda así:** la historia sigue abierta. Hay candidato con licencia
-  comercial, igual de bueno en lo que más pesa (la ropa entera); falta
-  separar las prendas. Scripts de la medición en
+- **Queda así (05/12/2026):** el equipo ajustó el alcance de la historia a lo
+  que se podía cerrar en el Sprint 14 sin tocar el corazón del probador:
+  «encontrar y medir» un analizador con licencia comercial, y dejar escrito
+  qué falta para sustituirlo. Las tres cosas están hechas, y pasó a Done. Lo
+  que falta —separar parte de arriba, parte de abajo y vestido dentro de la
+  ropa de MediaPipe— queda como trabajo futuro (limitación 45 de
+  `PROJECT_STATUS.md` y conclusiones del documento); el probador sigue con el
+  analizador actual, de uso no comercial. Scripts de la medición en
   [`medicion-mediapipe/`](medicion-mediapipe/); las máscaras, con fotos de
   personas, en `backend/storage/banco/mediapipe/` (no se versiona).
 
