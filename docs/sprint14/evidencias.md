@@ -224,9 +224,9 @@ y el análisis de licencias de un proyecto con el mismo problema
   «encontrar y medir» un analizador con licencia comercial, y dejar escrito
   qué falta para sustituirlo. Las tres cosas están hechas, y pasó a Done. Lo
   que falta —separar parte de arriba, parte de abajo y vestido dentro de la
-  ropa de MediaPipe— queda como trabajo futuro (limitación 45 de
-  `PROJECT_STATUS.md` y conclusiones del documento); el probador sigue con el
-  analizador actual, de uso no comercial. Scripts de la medición en
+  ropa de MediaPipe— queda anotado en la limitación 45 de
+  `PROJECT_STATUS.md`; el probador sigue con el analizador actual, de uso no
+  comercial. Scripts de la medición en
   [`medicion-mediapipe/`](medicion-mediapipe/); las máscaras, con fotos de
   personas, en `backend/storage/banco/mediapipe/` (no se versiona).
 
