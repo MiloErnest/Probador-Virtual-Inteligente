@@ -3,7 +3,26 @@
 > Documento vivo. Se actualiza al cerrar cada etapa.
 
 **Etapa actual:** prueba virtual de telas, bocetos convertidos en prenda con IA, y el probador sobre la foto de una persona.
-**Última actualización:** 2026-12-05
+**Última actualización:** 2026-12-06
+
+---
+
+## Qué pasó el 2026-12-06: el visor 3D, con física
+
+- **El 3D de Astra (Ep8-Hu9 a Hu12) integrado** (commit `db7c849`): visor de
+  camiseta, falda y vestido, comparación de dos telas, ancho del mosaico en la
+  ficha (`tile_width_cm`, migración `c71dd64310ab`) y ensayo de caída
+  (`GET /api/fabrics/{id}/drape`). Antes de integrarlo se marcó el estado con
+  la etiqueta local `antes-de-astra-3d`.
+- **La tela cae con física y el maniquí es de modista** (`frontend/src/tresd/`,
+  `maniqui.ts` y `tela.ts` nuevos). La masa sale del gramaje de la ficha, y la
+  rigidez de la longitud de flexión de referencia de cada material, calibrada
+  con el voladizo de Peirce. En la falda, la seda forma 10 pliegues y el denim
+  5. Controles: soltar otra vez, viento y pausa, accesibles. El backend no cambia.
+- Sin colisión de la tela consigo misma; el ensayo de caída sigue siendo el
+  del backend. Detalle, medidas y capturas en `docs/sprint14/informe-3d.md`.
+- Falta: verlo en un teléfono de verdad (el coste por cuadro está medido en
+  Node, no en un móvil) y subir los dos commits (`git push`).
 
 ---
 

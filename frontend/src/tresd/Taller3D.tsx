@@ -13,6 +13,7 @@ import {
 import type { Fabric } from '@/types'
 import Escenario from './Escenario'
 import { prendas, tallas, type Prenda, type Talla } from './modelos'
+import { fisicaDe } from './tela'
 
 export default function Taller3D({ comparar }: { comparar: boolean }) {
   const [parametros, cambiar] = useSearchParams()
@@ -235,15 +236,30 @@ export default function Taller3D({ comparar }: { comparar: boolean }) {
                 />
               )}
               <ul className="space-y-1 text-sm text-ink-60">
-                {visibles.map((t, i) => (
-                  <li key={i}>
-                    {t.name} · {t.weight_gsm ? t.weight_gsm + ' g/m² · ' : ''}
-                    {t.tile_width_cm
-                      ? `Ancho del mosaico: ${t.tile_width_cm.toLocaleString('es')} cm`
-                      : 'Tamaño del estampado sin medir: escala aproximada'}
-                  </li>
-                ))}
+                {visibles.map((t, i) => {
+                  const f = fisicaDe(t)
+                  return (
+                    <li key={i}>
+                      {t.name} ·{' '}
+                      {t.weight_gsm ? t.weight_gsm + ' g/m² · ' : 'sin gramaje en la ficha · '}
+                      {t.tile_width_cm
+                        ? `Ancho del mosaico: ${t.tile_width_cm.toLocaleString('es')} cm`
+                        : 'Tamaño del estampado sin medir: escala aproximada'}
+                      {!ensayo &&
+                        ` · Cae con la rigidez de referencia de ${f.referencia} (longitud de flexión ${f.longitudFlexionCm.toLocaleString('es')} cm)` +
+                          (f.punto ? ', y cede como un tejido de punto' : '')}
+                    </li>
+                  )
+                })}
               </ul>
+              {!ensayo && (
+                <p className="text-sm text-ink-60">
+                  La tela se simula con su peso real (el gramaje de la ficha) y una rigidez
+                  aproximada según el tipo de tejido, ajustada para que pase el ensayo de voladizo
+                  de Peirce. No se resuelve el choque de la tela consigo misma. La prenda va
+                  prendida al maniquí por el escote, o por la cintura si es una falda.
+                </p>
+              )}
             </>
           )}
         </>

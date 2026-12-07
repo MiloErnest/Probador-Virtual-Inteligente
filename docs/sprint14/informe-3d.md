@@ -15,7 +15,7 @@ En `/3d` se puede vestir una camiseta, una falda o un vestido sobre un maniquí.
 | Giro, zoom y selección sin recargar | Se probaron arrastre, flechas, zoom y selectores. Se recorrieron con Tab los selectores, el lienzo y los siete botones de cámara. |
 | Computador y celular | Chrome de escritorio y emulación táctil de 375 px, sin desbordamiento horizontal. Pendiente una prueba en teléfono físico. Al desactivar WebGL se mostró un aviso legible. |
 
-Código principal en `frontend/src/tresd/modelos.ts` (función `modelo`), `Escenario.tsx` y `Taller3D.tsx`.
+Código principal en `frontend/src/tresd/modelos.ts` (función `prenda`), `maniqui.ts`, `tela.ts`, `Escenario.tsx` y `Taller3D.tsx`. Desde el 06/12/2026 la prenda cae con física sobre un maniquí de modista (ver «Física de la tela» al final).
 
 ## Ep8-Hu10 · Ver el estampado a escala
 
@@ -30,7 +30,9 @@ La ficha admite el ancho del mosaico en centímetros. La tienda puede escribirlo
 
 Capturas por talla: [S](capturas/vichy-S.png), [M](capturas/vichy-M.png) y [L](capturas/vichy-L.png). La ruta de prueba fue `/3d?tela=1&prenda=camiseta` con los datos controlados de la verificación. Los identificadores varían según el catálogo.
 
-Código en `backend/app/models/fabric.py`, `backend/app/schemas/fabric.py`, la revisión `c71dd64310ab`, los scripts `seed_telas.py` y `demo.py`, `MisTelas.tsx` y la función `superficie` de `modelos.ts`.
+Código en `backend/app/models/fabric.py`, `backend/app/schemas/fabric.py`, la revisión `c71dd64310ab`, los scripts `seed_telas.py` y `demo.py`, `MisTelas.tsx` y las funciones `Patron.tubo` (coordenadas de textura en centímetros del patrón) y `reglaCosida` de `modelos.ts`.
+
+Con la física, la regla va cosida a la tela: sus marcas están a 1 cm medido sobre el patrón, que es la misma coordenada que usa la textura, así que abarcan siempre diez centímetros de estampado. Medida sobre la tela ya caída, la regla mide 10,0–10,1 cm en la camiseta y la falda de las tres tallas, y 9,3–10,0 cm en el vestido, donde cruza un pliegue de la falda y la tela se comprime hasta un 7 %.
 
 ## Ep8-Hu12 · Comparar dos telas
 
@@ -86,3 +88,35 @@ La carpeta entregada carece de historial Git. No fue posible verificar main, cre
 ### Visto de paso
 
 Los mosaicos de 256 px con cuadros de 42 px no contienen un número entero de cuadros. El tamaño físico documentado conserva la proporción original. El material y la unión posterior aproximan el resultado y conviene revisar esa zona con una muestra física.
+
+## Física de la tela y maniquí de modista (06/12/2026)
+
+La primera versión vestía el maniquí con superficies fijas: la seda y el denim tenían la misma forma y solo cambiaba el color. Ahora la prenda **cae**: se suelta sobre el maniquí y se asienta con el peso y la rigidez de su tela. Es lo que distingue una tela de otra al elegirla, y es lo que el visor no enseñaba.
+
+**El maniquí** (`frontend/src/tresd/maniqui.ts`) es un busto de modista: cuerpo de lino con sus costuras princesa y la cinta de la cintura, cuello de madera con su remate, barra metálica, regulador de altura y trípode. Su forma son secciones horizontales (superelipses con el pecho añadido) interpoladas en altura. Las tallas S, M y L escalan el contorno de pecho a 88,9, 94,0 y 101,6 cm. Con la talla M mide 93,9 cm de pecho, 73,9 de cintura y 100,7 de cadera, medidos como lo haría una cinta métrica (sobre la envolvente convexa). La misma forma que se dibuja es la superficie contra la que choca la tela.
+
+**La tela** (`frontend/src/tresd/tela.ts`) es una malla de partículas resuelta con XPBD en pasos pequeños (Macklin et al., 2016 y 2019): ocho subpasos por cuadro de 1/60 s, unidades del SI. Cada parámetro sale de la ficha o de una referencia:
+
+| Qué | De dónde |
+|---|---|
+| Masa | El gramaje de la ficha por el área de tela que representa cada partícula. Sin gramaje, el de referencia de su material. |
+| Rigidez a la flexión | Peirce, B = W·c³, con la longitud de flexión c de referencia de cada material: la misma tabla que usa el ensayo de caída del backend (`caida.py`). Seda 0,9 cm, algodón 2,0, lino 2,5, lana 1,8, denim y lona 4,0. |
+| Flexión en la malla | Flexión isométrica (Bergou et al., 2006): una restricción por arista interior con pesos de cotangente, nula para cualquier tela plana. |
+| Calibración | Se simula una tira de 3 cm en voladizo y se busca, por bisección, el factor que la hace doblarse con el ángulo que da la definición de Peirce de la longitud de flexión (la del ensayo ASTM D1388). Sale entre 0,47 y 0,72. Se calcula una vez por tela (0,1–0,5 s) y se guarda. |
+| Tracción y cizalla | Tejido plano 3000 N/m; tejido de punto 250 N/m, porque cede. El punto se reconoce por el nombre o la composición («punto», «jersey», «knit»). El elastano solo no basta: el denim elástico lo lleva. |
+| Rozamiento | Coeficiente 0,35 contra el maniquí. |
+
+Lo que se ve: en la comparación de una falda, la seda cae en pliegues estrechos y el denim se abre en campana ([captura](capturas/fisica-comparar-seda-denim.png)). En la camiseta, las mangas, que salen hacia fuera, caen junto al costado como en un maniquí sin brazos ([captura](capturas/fisica-camiseta-seda.png)). Vestido con estampado: [captura](capturas/fisica-vestido-floral.png). Regla sobre el lino: [captura](capturas/fisica-regla-lino.png). Medido en Node con la misma física, la falda de seda forma 10 pliegues en el bajo (±3,4 cm) y la de denim 5 (±6,7 cm). El bajo conserva sus 257 cm de perímetro.
+
+**Controles.** «Soltar la tela otra vez», «Viento» (una brisa de 2,5 m/s, que empuja cada trozo de tela según cuánto le da de cara) y «Pausar». Los dos últimos indican su estado con `aria-pressed`. Un aviso `role="status"` dice si la tela está cayendo, en reposo, con viento o en pausa, y el lector de pantalla oye «La tela ya cayó y está en reposo». La simulación se detiene sola cuando la tela se queda quieta (menos de 0,5 mm por cuadro durante medio segundo) o a los 8 s. Desde ahí no consume nada. Con «reducir movimiento», la del sistema o la del menú de accesibilidad («Detener animaciones»), la caída se calcula sin enseñarla y aparece ya en reposo. El viento sí se ve, porque lo pide quien lo pulsa.
+
+**Rendimiento.** En Node, por cuadro: falda 2240 partículas en 4–6 ms, camiseta 3600 en 7–10 ms, vestido 4480 en 10–12 ms. En reposo, cero.
+
+**Lo que no hace, y por qué:**
+
+- **La tela no choca consigo misma.** Se probó: doblaba el coste (de 10 a 22 ms por cuadro en el vestido) y no cambiaba la forma de ninguna prenda medida. Algún pliegue puede atravesar a otro. En la captura del vestido se ve una vez, a la derecha de la falda.
+- **La prenda va sujeta**: las cuatro primeras filas al escote y los hombros, o a la cintura en la falda. Sin eso, el escote se estiraba de 49 a 94 cm y el vestido acababa en el suelo. En un maniquí real la prenda también se sujeta por ahí.
+- **El ensayo de caída sigue siendo el del backend.** Se intentó simular el disco de Cusick con esta física: el borde libre oscilaba entre dos posiciones y el coeficiente dependía del amortiguamiento (57 a 81 % para el mismo lino). Un número que cambia con un parámetro numérico no es una medida. «Estimar la caída» sigue mostrando la malla de `caida.py`.
+- **Las rigideces son de referencia por material, no medidas en cada tela.** Para medirlas hace falta el ensayo de voladizo de cada muestra. La pantalla lo dice.
+
+Verificación: ESLint, Prettier, TypeScript y la compilación de Vite. Capturas con Edge sin ventana, emulando «reducir movimiento» para que cada captura muestre la tela ya en reposo. Las mismas comprobaciones probaron los tres controles y el ensayo de caída. Al probarlos apareció un fallo, ya corregido: con «reducir movimiento», al activar el viento, el cálculo oculto seguía sin fin, porque con viento la tela nunca se queda quieta. El backend no cambia.

@@ -892,6 +892,53 @@ tabla de qué modelo admite qué caducaría con el siguiente modelo.
 
 ---
 
+## El visor 3D — lo que hay que saber antes de tocarlo
+
+`frontend/src/tresd/` (Ep8-Hu9 a Hu12). Lo hizo Astra (commit `db7c849`); el
+06/12/2026 se le dio física a la tela y un maniquí de modista. Informe y
+mediciones en `docs/sprint14/informe-3d.md`. Todo en el navegador: el backend
+solo da el ancho del mosaico (`tile_width_cm`) y el ensayo de caída
+(`app/tresd/caida.py`).
+
+| Archivo | Qué hace |
+|---|---|
+| `maniqui.ts` | El busto: secciones superelipse con el pecho, `radio(y,θ)` en cm. Lo que se dibuja ES lo que la tela toca (`empujar`). |
+| `tela.ts` | XPBD en pasos pequeños: masas por gramaje, flexión isométrica, calibración con el voladizo de Peirce, colisiones, viento. |
+| `modelos.ts` | El patrón de cada prenda (`Patron`), las tallas, la regla cosida y la malla fija del ensayo de caída. |
+| `Escenario.tsx` | three.js, el bucle (se duerme en reposo), los controles y el modo «reducir movimiento». |
+
+### Lo que costó encontrar
+
+1. **La flexión que funciona es la isométrica de Bergou**, una restricción
+   vectorial lineal por arista. La de ángulo diedro (escalar) y la de «vector
+   cero» hacían temblar la tela entre 1 y 15 cm por cuadro.
+2. **La rigidez se calibra, no se copia.** B = W·c³ en la malla sale más
+   blanda o más dura en un factor constante. `calibrar` simula la tira del
+   voladizo y biseca el factor (0,47–0,72) hasta el ángulo de Peirce.
+3. **La cizalla a 3 N/m, no a 30.** Con las dos diagonales a 30, un ruido de
+   1e-7 m crecía a 5 cm en 48 subpasos de caída libre.
+4. **Colisiones ANTES que las restricciones, y las cuatro filas de arriba
+   sujetas.** Sin sujetar, el escote se estiraba de 49 a 94 cm y el vestido
+   caía al suelo. Con grosor 0,4 cm asomaba el maniquí en hombros y pecho: 0,8.
+5. **Sin colisión de la tela consigo misma**: duplicaba el coste y no cambiaba
+   nada medible. Algún pliegue atraviesa a otro (se ve en el vestido).
+6. **El ensayo de Cusick con esta física no se publica**: el borde oscilaba y
+   el coeficiente dependía del amortiguamiento (57–81 % en el mismo lino). Se
+   queda la malla de `caida.py`.
+7. **El punto se reconoce por palabra entera, sin el elastano**: el denim
+   elástico lo lleva y salía cediendo como un jersey.
+8. **La regla está en coordenadas del patrón**, las mismas de la textura:
+   abarca siempre 10 cm de estampado aunque la tela se pliegue.
+9. **Con «reducir movimiento» la caída se calcula a escondidas**, y con viento
+   eso no acaba nunca (la tela nunca se queda quieta): `despertar` cambia de
+   camino. Respeta también «Detener animaciones» del menú propio.
+10. **Para verla en reposo sin esperar**: el panel del navegador integrado,
+    oculto, deja `requestAnimationFrame` a 1 cuadro/s. Las capturas se hacen
+    con Edge sin ventana por el protocolo de DevTools, emulando
+    `prefers-reduced-motion: reduce`.
+
+---
+
 ## La demostración publicada
 
 `despliegue/huggingface/` (`app.py`, `packages.txt`, README del Space),
