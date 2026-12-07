@@ -17,14 +17,17 @@
  * una versión nueva de la aplicación no llegaría hasta la recarga siguiente.
  */
 
-const VERSION = 'probador-v1'
+const VERSION = 'probador-v2'
 const SIN_CONEXION = '/sin-conexion.html'
+// El ícono que muestra la página sin conexión. Se guardaba y no se servía:
+// sin red, la página salía con la imagen rota (visto en un Android, 07/12/2026).
+const ICONO = '/icons/icon-192.png'
 
 self.addEventListener('install', (evento) => {
   evento.waitUntil(
     caches
       .open(VERSION)
-      .then((cache) => cache.addAll([SIN_CONEXION, '/icons/icon-192.png']))
+      .then((cache) => cache.addAll([SIN_CONEXION, ICONO]))
       .then(() => self.skipWaiting()),
   )
 })
@@ -49,6 +52,11 @@ self.addEventListener('fetch', (evento) => {
 
   if (peticion.mode === 'navigate') {
     evento.respondWith(fetch(peticion).catch(() => caches.match(SIN_CONEXION)))
+    return
+  }
+
+  if (url.pathname === ICONO) {
+    evento.respondWith(fetch(peticion).catch(() => caches.match(ICONO)))
     return
   }
 
