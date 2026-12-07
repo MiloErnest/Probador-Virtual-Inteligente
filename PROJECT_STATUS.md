@@ -156,8 +156,11 @@ decidió el usuario.
   quien la registró sin demostrar que el buzón era suyo. Sin
   `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` y `GOOGLE_REDIRECT_URI` el botón
   no aparece. Visto en el navegador con un cliente falso: el botón, los avisos
-  y la redirección a Google con sus parámetros; el viaje completo hace falta
-  probarlo con un cliente de verdad, que crea el usuario en Google Cloud.
+  y la redirección a Google con sus parámetros. **El 07/12/2026, el viaje
+  completo con un cliente de verdad** (el usuario lo creó en Google Cloud y
+  puso las tres variables en `backend/.env`): Google aceptó cliente y
+  dirección de vuelta, y la cuenta nueva quedó verificada, sin contraseña y
+  sin correo de confirmación.
   `tests/test_google.py`, 16 pruebas.
 - **Docker, por fin construido (Ep2-Hu6, limitación #20).** Las dos imágenes
   se construyeron a la primera, y `docker compose --profile full up -d` levanta
@@ -1110,7 +1113,7 @@ Lo que queda de él, por orden:
 6. **La conversión prueba→compra.** El Vision Board la pone como métrica y hoy
    no se mide nada. Un botón de «pedir esta tela» con su referencia sería el
    primer paso, y cierra el círculo del producto.
-7. ~~**Acceso con Google**~~ hecho el 02/12/2026 (Ep5-Hu5); falta crear el cliente OAuth en Google Cloud y probar el viaje entero.
+7. ~~**Acceso con Google**~~ hecho el 02/12/2026 (Ep5-Hu5) y probado de punta a punta el 07/12/2026 con un cliente OAuth real (Done).
 8. **3D y móvil, cuando el profesor diga qué espera** (ver 14/11/2026). La PWA
    está hecha; falta publicarla con `https` para instalarla. Leffa se midió
    el 02/12/2026 y se descartó (ver arriba).
