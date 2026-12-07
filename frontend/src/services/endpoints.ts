@@ -31,6 +31,8 @@ export function fetchFabrics(
     pattern?: FabricPattern
     /** Solo las que tienen mosaico y por tanto se pueden probar. */
     onlyProbable?: boolean
+    offset?: number
+    limit?: number
     /** Texto que buscar en nombre, referencia, composición y color (Ep6-Hu13). */
     q?: string
     signal?: AbortSignal
@@ -39,6 +41,8 @@ export function fetchFabrics(
   return api.get<Fabric[]>('/fabrics', {
     params: {
       pattern: options.pattern,
+      offset: options.offset,
+      limit: options.limit,
       only_probable: options.onlyProbable ? true : undefined,
       q: options.q?.trim() || undefined,
     },
@@ -46,8 +50,25 @@ export function fetchFabrics(
   })
 }
 
+export async function fetchCatalogoCompleto(options: {
+  onlyProbable?: boolean
+  signal?: AbortSignal
+}) {
+  const telas: Fabric[] = []
+  const limit = 120
+  while (true) {
+    const pagina = await fetchFabrics({ ...options, limit, offset: telas.length })
+    telas.push(...pagina)
+    if (pagina.length < limit) return telas
+  }
+}
+
 export function fetchFabric(id: number, signal?: AbortSignal) {
   return api.get<Fabric>(`/fabrics/${id}`, { signal })
+}
+
+export function calibrarTelaCatalogo(id: number, ancho: number | null) {
+  return api.patch<Fabric>(`/fabrics/${id}`, { tile_width_cm: ancho })
 }
 
 // --- Mis telas: las que el usuario fotografía en su taller -----------------
@@ -70,7 +91,7 @@ export function fetchMyFabrics(options: { includeRetired?: boolean; signal?: Abo
 export async function fetchFabricsToTry(signal?: AbortSignal) {
   const [mias, catalogo] = await Promise.all([
     fetchMyFabrics({ includeRetired: true, signal }),
-    fetchFabrics({ signal }),
+    fetchCatalogoCompleto({ signal }),
   ])
   return [...mias, ...catalogo]
 }
@@ -98,6 +119,8 @@ export function createMyFabric(
     pattern: OwnFabricPattern
     file: File
     composition?: string
+    weightGsm?: number
+    tileWidthCm?: number
     defaultRepeat?: number
     whiteBackground?: boolean
   },
@@ -105,6 +128,8 @@ export function createMyFabric(
 ) {
   const fields: Record<string, string | number> = { name: input.name, pattern: input.pattern }
   if (input.composition) fields.composition = input.composition
+  if (input.weightGsm !== undefined) fields.weight_gsm = input.weightGsm
+  if (input.tileWidthCm !== undefined) fields.tile_width_cm = input.tileWidthCm
   if (input.defaultRepeat) fields.default_repeat = input.defaultRepeat
   if (input.whiteBackground) fields.white_background = 'true'
   return api.postForm<OwnFabricCreated>('/my-fabrics', { file: input.file }, fields, { signal })
@@ -112,7 +137,13 @@ export function createMyFabric(
 
 export function updateMyFabric(
   id: number,
-  changes: { name?: string; composition?: string | null; default_repeat?: number },
+  changes: {
+    name?: string
+    composition?: string | null
+    weight_gsm?: number | null
+    tile_width_cm?: number | null
+    default_repeat?: number
+  },
   signal?: AbortSignal,
 ) {
   return api.patch<Fabric>(`/my-fabrics/${id}`, changes, { signal })
@@ -365,4 +396,15 @@ export function fetchGoogleDisponible(signal?: AbortSignal) {
 /** Quién soy, según la cookie de sesión. Restaura la sesión al cargar. */
 export function fetchCurrentUser(signal?: AbortSignal) {
   return api.get<User>('/auth/me', { signal })
+}
+
+export interface Caida {
+  vertices: number[][]
+  uv: number[][]
+  indices: number[]
+  coefficient: number
+}
+
+export function fetchCaida(id: number, signal?: AbortSignal) {
+  return api.get<Caida>(`/fabrics/${id}/drape`, { signal })
 }

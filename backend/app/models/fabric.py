@@ -59,6 +59,8 @@ class Fabric(Base, TimestampMixin):
     composition: Mapped[str | None] = mapped_column(String(160), default=None)
     #: Gramaje en g/m². Distingue una gasa de una lona mejor que cualquier adjetivo.
     weight_gsm: Mapped[int | None] = mapped_column(Integer, default=None)
+    #: Ancho físico cubierto por una repetición completa del mosaico.
+    tile_width_cm: Mapped[float | None] = mapped_column(Numeric(10, 4), default=None)
     #: Ancho del rollo en cm. Decide si salen las piezas del patrón.
     width_cm: Mapped[int | None] = mapped_column(Integer, default=None)
 

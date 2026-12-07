@@ -57,6 +57,8 @@ export interface Fabric {
   composition: string | null
   /** Gramaje. Distingue una gasa de una lona mejor que cualquier adjetivo. */
   weight_gsm: number | null
+  /** Ancho de una repetición completa del mosaico, en centímetros. */
+  tile_width_cm: number | null
   /** Ancho del rollo. Decide si salen las piezas del patrón. */
   width_cm: number | null
   price_per_meter: number | null

@@ -180,6 +180,11 @@ function FichaDeTela({ tela }: { tela: Fabric }) {
 
       <div className="px-1 pt-3">
         <h2 className="text-sm font-medium leading-snug">{tela.name}</h2>
+        {tela.texture_url && (
+          <Link className="text-sm underline" to={`/3d?tela=${tela.id}`}>
+            Ver en 3D<span className="sr-only"> {tela.name}</span>
+          </Link>
+        )}
         {tela.reference && (
           <p className="mt-0.5 font-mono text-[11px] text-ink-60">{tela.reference}</p>
         )}

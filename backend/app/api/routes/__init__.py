@@ -17,6 +17,7 @@ from app.api.routes import (
     health,
     my_fabrics,
     orders,
+    tresd,
     trials,
     try_ons,
     users,
@@ -29,6 +30,7 @@ api_router.include_router(users.router)
 
 # Probar telas sobre una prenda.
 api_router.include_router(fabrics.router)
+api_router.include_router(tresd.router)
 api_router.include_router(my_fabrics.router)
 api_router.include_router(garment_uploads.router)
 api_router.include_router(trials.router)

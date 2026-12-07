@@ -84,6 +84,7 @@ CAMPOS = (
     "description",
     "composition",
     "weight_gsm",
+    "tile_width_cm",
     "width_cm",
     "price_per_meter",
     "currency",
@@ -166,6 +167,8 @@ def exportar(destino: Path) -> None:
         for tela in session.scalars(consulta):
             ficha = {campo: getattr(tela, campo) for campo in CAMPOS}
             ficha["pattern"] = tela.pattern.value
+            if ficha["tile_width_cm"] is not None:
+                ficha["tile_width_cm"] = float(ficha["tile_width_cm"])
             if isinstance(ficha["price_per_meter"], Decimal):
                 ficha["price_per_meter"] = float(ficha["price_per_meter"])
             for clave_bd, clave_json in (("photo_key", "foto"), ("texture_key", "mosaico")):
@@ -307,7 +310,8 @@ def _importar_catalogo(session, storage, origen: Path) -> int:
                 claves[clave_bd] = storage.save(
                     contenido, folder=FOLDER_FABRICS, extension=Path(nombre).suffix or ".png"
                 )
-        valores = {campo: ficha[campo] for campo in CAMPOS}
+        valores = {campo: ficha[campo] for campo in CAMPOS if campo != "tile_width_cm"}
+        valores["tile_width_cm"] = ficha.get("tile_width_cm")
         valores["pattern"] = FabricPattern(valores["pattern"])
         session.add(Fabric(**valores, **claves, owner_id=None))
         nuevas += 1

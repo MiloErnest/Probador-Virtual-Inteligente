@@ -18,6 +18,7 @@ export interface NavItem {
 export const NAV_ITEMS: NavItem[] = [
   { to: '/', label: 'Inicio' },
   { to: '/telas', label: 'Telas' },
+  { to: '/3d', label: '3D' },
   { to: '/taller', label: 'Mi taller', requiresAuth: true },
   { to: '/bocetos', label: 'Bocetos', requiresAuth: true },
   { to: '/probador', label: 'Probador', requiresAuth: true },

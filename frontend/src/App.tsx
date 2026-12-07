@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 
 import { AuthProvider } from '@/auth/AuthContext'
@@ -15,6 +16,9 @@ import TallerPage from '@/pages/TallerPage'
 import TrialPage from '@/pages/TrialPage'
 import VerificarCorreoPage from '@/pages/VerificarCorreoPage'
 
+const Visor3DPage = lazy(() => import('@/pages/Visor3DPage'))
+const Comparar3DPage = lazy(() => import('@/pages/Comparar3DPage'))
+
 export default function App() {
   return (
     <AuthProvider>
@@ -24,6 +28,22 @@ export default function App() {
             {/* Públicas: el catálogo de telas es el escaparate de la tienda y se
               navega sin cuenta. */}
             <Route index element={<HomePage />} />
+            <Route
+              path="3d"
+              element={
+                <Suspense fallback={<p>Cargando el visor…</p>}>
+                  <Visor3DPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="3d/comparar"
+              element={
+                <Suspense fallback={<p>Cargando la comparación…</p>}>
+                  <Comparar3DPage />
+                </Suspense>
+              }
+            />
             <Route path="telas" element={<FabricsPage />} />
             <Route path="entrar" element={<LoginPage />} />
             <Route path="registro" element={<RegisterPage />} />

@@ -70,3 +70,10 @@ estado: basta el estado de React y un contexto para la sesión.
 | PostgreSQL dentro del Space de la demo | SQLite | Las migraciones usan `now()` y no corren en SQLite. |
 | Space de SDK Gradio | Space de Docker | Docker es de pago en Hugging Face; el de Gradio, gratuito. |
 | Menú de accesibilidad propio (`src/accesibilidad/`) | UserWay y servicios parecidos | Se instalan con un script de un tercero que se descarga en cada visita, pide cuenta y recoge datos de uso; el propio hace lo mismo sin nada de fuera y funciona también instalado y sin conexión. |
+
+## Visor de telas 3D (Sprint 14)
+
+| Paquete | Versión fijada | Instalación | Uso y riesgos |
+|---|---|---|---|
+| three | 0.185.1, MIT | `npm install --save-exact three@0.185.1` en frontend | Geometría, iluminación y controles orbitales. Carga diferida. Requiere WebGL 2 y el rendimiento depende de la GPU. |
+| @types/three | 0.185.4, MIT | `npm install -D --save-exact @types/three@0.185.4` | Tipos de desarrollo. Al actualizar Three.js se deben revisar las firmas de sus controles y compilar TypeScript. |

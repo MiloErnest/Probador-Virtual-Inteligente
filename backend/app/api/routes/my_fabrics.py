@@ -80,6 +80,8 @@ async def create_my_fabric(
     name: str = Form(..., min_length=1, max_length=160),
     pattern: FabricPattern = Form(..., description="solid, stripes o print"),
     composition: str | None = Form(None, max_length=160),
+    weight_gsm: int | None = Form(None, ge=1, le=2000),
+    tile_width_cm: float | None = Form(None, ge=0.0001, le=999999),
     default_repeat: int = Form(6, ge=1, le=40),
     white_background: bool = Form(
         False,
@@ -96,6 +98,8 @@ async def create_my_fabric(
             content=contenido,
             max_bytes=settings.max_upload_bytes,
             composition=composition,
+            weight_gsm=weight_gsm,
+            tile_width_cm=tile_width_cm,
             default_repeat=default_repeat,
             fondo_blanco=white_background,
         )

@@ -33,7 +33,7 @@ class FabricRepository:
         tela = self.session.get(Fabric, fabric_id)
         return tela if tela is not None and tela.owner_id == owner_id else None
 
-    def get_visible(self, fabric_id: int, user_id: int) -> Fabric | None:
+    def get_visible(self, fabric_id: int, user_id: int | None) -> Fabric | None:
         """Una tela con la que este usuario puede probar: del catálogo o suya."""
         tela = self.session.get(Fabric, fabric_id)
         if tela is None or tela.owner_id not in (None, user_id):

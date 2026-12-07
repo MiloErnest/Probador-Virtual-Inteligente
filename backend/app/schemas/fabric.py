@@ -13,6 +13,7 @@ class FabricCreate(BaseModel):
     description: str | None = None
 
     composition: str | None = Field(default=None, max_length=160)
+    tile_width_cm: float | None = Field(default=None, ge=0.0001, le=999999)
     weight_gsm: int | None = Field(default=None, ge=1, le=2000)
     width_cm: int | None = Field(default=None, ge=10, le=400)
     price_per_meter: float | None = Field(default=None, ge=0)
@@ -33,6 +34,7 @@ class FabricUpdate(BaseModel):
     reference: str | None = Field(default=None, max_length=64)
     description: str | None = None
     composition: str | None = Field(default=None, max_length=160)
+    tile_width_cm: float | None = Field(default=None, ge=0.0001, le=999999)
     weight_gsm: int | None = Field(default=None, ge=1, le=2000)
     width_cm: int | None = Field(default=None, ge=10, le=400)
     price_per_meter: float | None = Field(default=None, ge=0)
@@ -61,6 +63,7 @@ class FabricRead(BaseModel):
     description: str | None
 
     composition: str | None
+    tile_width_cm: float | None = None
     weight_gsm: int | None
     width_cm: int | None
     price_per_meter: float | None
@@ -102,6 +105,8 @@ class OwnFabricUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=160)
     composition: str | None = Field(default=None, max_length=160)
     description: str | None = None
+    weight_gsm: int | None = Field(default=None, ge=1, le=2000)
+    tile_width_cm: float | None = Field(default=None, ge=0.0001, le=999999)
     default_repeat: int | None = Field(default=None, ge=1, le=40)
 
 

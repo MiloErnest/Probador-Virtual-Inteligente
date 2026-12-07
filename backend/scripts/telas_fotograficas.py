@@ -103,6 +103,7 @@ def main() -> int:
 
             buffer = io.BytesIO()
             mosaico.save(buffer, format="PNG", optimize=True)
+            tela.tile_width_cm = None  # El nuevo dibujo requiere su propia calibración.
             clave_vieja = tela.texture_key
             tela.texture_key = almacen.save(
                 buffer.getvalue(), folder=FOLDER_FABRICS, extension=".png"

@@ -20,6 +20,7 @@ cuadrado limpio de cada uno: sale mejor que cualquier simulación y es gratis.
 
 import io
 
+from PIL import Image
 from sqlalchemy import select
 
 from app.core.database import SessionLocal, get_schema_revision
@@ -120,6 +121,7 @@ TELAS: list[dict] = [
     {
         "name": "Vichy rojo",
         "reference": "VIC-CU-RO",
+        "tile_width_cm": 8,  # Ocho cuadros completos de 1 cm en cada eje.
         "description": "Cuadro vichy clásico, tejido en hilo teñido. No estampado.",
         "composition": "100% algodón",
         "weight_gsm": 130,
@@ -129,11 +131,12 @@ TELAS: list[dict] = [
         "color_hex": "#963c39",
         "pattern": FabricPattern.CHECKS,
         "default_repeat": 8,
-        "mosaico": lambda: tejidos.cuadros((236, 232, 224), (150, 40, 45)),
+        "mosaico": lambda lado=32: tejidos.cuadros((236, 232, 224), (150, 40, 45), lado),
     },
     {
         "name": "Vichy azul marino",
         "reference": "VIC-CU-AM",
+        "tile_width_cm": 8,  # Ocho cuadros completos de 1 cm en cada eje.
         "description": "El mismo vichy en azul. Cuadro de un centímetro.",
         "composition": "100% algodón",
         "weight_gsm": 130,
@@ -143,7 +146,7 @@ TELAS: list[dict] = [
         "color_hex": "#2c3f6b",
         "pattern": FabricPattern.CHECKS,
         "default_repeat": 8,
-        "mosaico": lambda: tejidos.cuadros((236, 232, 224), (40, 60, 110)),
+        "mosaico": lambda lado=32: tejidos.cuadros((236, 232, 224), (40, 60, 110), lado),
     },
     {
         "name": "Rayas marineras",
@@ -220,7 +223,7 @@ def main() -> None:
             campos = {k: v for k, v in datos.items() if k != "mosaico"}
 
             tela = session.execute(
-                select(Fabric).where(Fabric.name == campos["name"])
+                select(Fabric).where(Fabric.owner_id.is_(None), Fabric.name == campos["name"])
             ).scalar_one_or_none()
 
             if tela is None:
@@ -229,6 +232,23 @@ def main() -> None:
                 creadas += 1
             else:
                 existentes += 1
+                if tela.tile_width_cm is None and "tile_width_cm" in campos:
+                    # Solo atribuimos la medida si conserva el mosaico original.
+                    if not tela.texture_key:
+                        tela.tile_width_cm = campos["tile_width_cm"]
+                    else:
+                        try:
+                            with Image.open(io.BytesIO(storage.read(tela.texture_key))) as imagen:
+                                # El catálogo anterior dibujaba cuadros de 42 px. Su
+                                # calibración sigue siendo válida sin reemplazar la foto.
+                                if imagen.size == (tejidos.LADO, tejidos.LADO):
+                                    pixeles = imagen.convert("RGB").tobytes()
+                                    for lado in (32, 42):
+                                        if pixeles == dibujar(lado).tobytes():
+                                            tela.tile_width_cm = round(tejidos.LADO / lado, 4)
+                                            break
+                        except OSError:
+                            pass
 
             # Solo se genera si falta: así el script sigue siendo idempotente y
             # no pisa una fotografía real que se hubiera subido antes.

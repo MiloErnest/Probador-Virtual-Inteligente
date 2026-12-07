@@ -236,8 +236,15 @@ export default function TrialPage() {
   }, [])
   const elegidas = pruebas.filter((p) => p.is_favorite).length
   const pruebasVisibles = soloElegidas ? pruebas.filter((p) => p.is_favorite) : pruebas
-  // Ep9-Hu9: la lámina lleva lo que se está comparando, las elegidas primero,
-  // seis como mucho (dos filas de tres).
+  const telas3D = [
+    ...new Set(
+      pruebasVisibles
+        .filter((p) => p.status === 'completed' && telasVisibles.some((t) => t.id === p.fabric_id))
+        .sort((a, b) => Number(b.is_favorite) - Number(a.is_favorite))
+        .map((p) => p.fabric_id),
+    ),
+  ].slice(0, 2)
+  // Ep9-Hu9: la lámina admite hasta seis pruebas y prioriza las elegidas.
   const paraLaLamina = [...pruebasVisibles]
     .filter((p) => p.status === 'completed')
     .sort((a, b) => Number(b.is_favorite) - Number(a.is_favorite))
@@ -387,6 +394,14 @@ export default function TrialPage() {
               >
                 {soloElegidas ? 'Ver todas' : `Solo las elegidas (${elegidas})`}
               </button>
+            )}
+            {telas3D.length === 2 && (
+              <Link
+                className="btn-ghost"
+                to={`/3d/comparar?telas=${telas3D.join(',')}&prenda=${prenda.shape_category === 'full' ? 'vestido' : prenda.shape_category === 'bottom' ? 'falda' : 'camiseta'}`}
+              >
+                Ver estas telas en 3D
+              </Link>
             )}
             {paraLaLamina.length > 0 && (
               <a

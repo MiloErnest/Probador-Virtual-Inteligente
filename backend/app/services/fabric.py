@@ -90,6 +90,7 @@ class FabricService:
                 description=data.description,
                 composition=data.composition,
                 weight_gsm=data.weight_gsm,
+                tile_width_cm=data.tile_width_cm,
                 width_cm=data.width_cm,
                 price_per_meter=data.price_per_meter,
                 currency=data.currency.upper(),
@@ -133,6 +134,8 @@ class FabricService:
         nueva = self.storage.save(content, folder=FOLDER_FABRICS, extension=extension)
 
         if es_mosaico:
+            if anterior:
+                tela.tile_width_cm = None
             tela.texture_key = nueva
         else:
             tela.photo_key = nueva
@@ -160,6 +163,7 @@ class FabricService:
             description=tela.description,
             composition=tela.composition,
             weight_gsm=tela.weight_gsm,
+            tile_width_cm=tela.tile_width_cm,
             width_cm=tela.width_cm,
             # NUMERIC llega como Decimal; el contrato lo publica como número.
             price_per_meter=float(tela.price_per_meter)
@@ -224,6 +228,8 @@ class FabricService:
         content: bytes,
         max_bytes: int,
         composition: str | None = None,
+        weight_gsm: int | None = None,
+        tile_width_cm: float | None = None,
         default_repeat: int = 6,
         fondo_blanco: bool = False,
     ) -> OwnFabricCreated:
@@ -264,6 +270,8 @@ class FabricService:
             pattern=tipo,
             photo_key=clave_foto,
             texture_key=clave_mosaico,
+            weight_gsm=weight_gsm,
+            tile_width_cm=tile_width_cm,
             default_repeat=default_repeat,
             owner_id=owner_id,
             active=True,

@@ -282,7 +282,7 @@ def _guardar(altas: list[dict], almacen) -> None:
             mosaico = alta.pop("mosaico")
             foto = alta.pop("foto")
             tela = sesion.execute(
-                select(Fabric).where(Fabric.name == alta["name"])
+                select(Fabric).where(Fabric.owner_id.is_(None), Fabric.name == alta["name"])
             ).scalar_one_or_none()
             nueva = tela is None
             if nueva:
@@ -293,6 +293,7 @@ def _guardar(altas: list[dict], almacen) -> None:
                     setattr(tela, campo, valor)
 
             viejas = {tela.texture_key, tela.photo_key} - {None}
+            tela.tile_width_cm = None
             tela.texture_key = almacen.save(_png(mosaico), folder=FOLDER_FABRICS, extension=".png")
             tela.photo_key = almacen.save(_jpg(foto), folder=FOLDER_FABRICS, extension=".jpg")
             sesion.commit()

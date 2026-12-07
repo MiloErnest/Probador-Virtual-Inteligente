@@ -173,6 +173,7 @@ html.a11y-invertido {
 }
 html.a11y-invertido img,
 html.a11y-invertido video,
+html.a11y-invertido canvas[data-tela],
 html.a11y-invertido [style*='background-color'] {
   filter: invert(1) hue-rotate(180deg);
 }

@@ -39,6 +39,8 @@ export default function MisTelas() {
   const fetcher = useCallback((signal: AbortSignal) => fetchMyFabrics({ signal }), [])
   const { data, loading, error, reload } = useApi(fetcher)
 
+  const [gramaje, setGramaje] = useState('')
+  const [ancho, setAncho] = useState('')
   const [nombre, setNombre] = useState('')
   const [tipo, setTipo] = useState<OwnFabricPattern>('solid')
   const [composicion, setComposicion] = useState('')
@@ -83,12 +85,16 @@ export default function MisTelas() {
         name: nombre.trim() || archivo.name.replace(/\.[^.]+$/, ''),
         pattern: tipo,
         file: archivo,
+        weightGsm: gramaje ? Number(gramaje) : undefined,
+        tileWidthCm: ancho ? Number(ancho) : undefined,
         composition: composicion.trim() || undefined,
         defaultRepeat: repeticion,
         whiteBackground: conFondoBlanco,
       })
       setHecho(`«${creada.name}» ya está entre tus telas. Elígela al probar una prenda.`)
       setNombre('')
+      setGramaje('')
+      setAncho('')
       setComposicion('')
       setRepeticion(6)
       setFondoBlanco(false)
@@ -222,6 +228,30 @@ export default function MisTelas() {
             </p>
           </div>
 
+          <label className="block text-sm">
+            Gramaje en g/m² (opcional)
+            <input
+              className="campo"
+              type="number"
+              min="1"
+              max="2000"
+              step="1"
+              value={gramaje}
+              onChange={(e) => setGramaje(e.target.value)}
+            />
+          </label>
+          <label className="block text-sm">
+            Ancho del mosaico en cm (opcional)
+            <input
+              className="campo mt-1"
+              type="number"
+              min="0.0001"
+              max="999999"
+              step="0.0001"
+              value={ancho}
+              onChange={(e) => setAncho(e.target.value)}
+            />
+          </label>
           <div className="grid grid-cols-[minmax(0,1fr)_7rem] gap-3">
             <div className="space-y-1.5">
               <label htmlFor="tela-composicion" className="block text-sm font-medium">
@@ -354,6 +384,8 @@ function TarjetaDeTela({
   const [editando, setEditando] = useState(false)
   const [nombre, setNombre] = useState(tela.name)
   const [composicion, setComposicion] = useState(tela.composition ?? '')
+  const [gramaje, setGramaje] = useState(tela.weight_gsm?.toString() ?? '')
+  const [ancho, setAncho] = useState(tela.tile_width_cm?.toString() ?? '')
   const [repeticion, setRepeticion] = useState(tela.default_repeat)
   const [guardando, setGuardando] = useState(false)
 
@@ -364,6 +396,8 @@ function TarjetaDeTela({
       await updateMyFabric(tela.id, {
         name: nombre.trim(),
         composition: composicion.trim() || null,
+        weight_gsm: gramaje ? Number(gramaje) : null,
+        tile_width_cm: ancho ? Number(ancho) : null,
         default_repeat: repeticion,
       })
       setEditando(false)
@@ -422,6 +456,30 @@ function TarjetaDeTela({
             onChange={(e) => setComposicion(e.target.value)}
             className="campo"
           />
+          <label className="block text-xs text-ink-60">
+            Gramaje en g/m² (opcional)
+            <input
+              className="campo"
+              type="number"
+              min="1"
+              max="2000"
+              step="1"
+              value={gramaje}
+              onChange={(e) => setGramaje(e.target.value)}
+            />
+          </label>
+          <label className="block text-xs text-ink-60">
+            Ancho del mosaico en cm (opcional)
+            <input
+              className="campo"
+              type="number"
+              min="0.0001"
+              max="999999"
+              step="0.0001"
+              value={ancho}
+              onChange={(e) => setAncho(e.target.value)}
+            />
+          </label>
           <label className="flex items-center gap-2 text-xs text-ink-60">
             Repeticiones
             <input
@@ -460,6 +518,11 @@ function TarjetaDeTela({
             {tela.default_repeat} repeticiones
           </p>
           {tela.composition && <p className="text-xs text-ink-60">{tela.composition}</p>}
+          {tela.texture_url && (
+            <Link className="text-sm underline" to={`/3d?tela=${tela.id}`}>
+              Ver en 3D<span className="sr-only"> {tela.name}</span>
+            </Link>
+          )}
           <div className="mt-2 flex items-center gap-3">
             <button
               type="button"
