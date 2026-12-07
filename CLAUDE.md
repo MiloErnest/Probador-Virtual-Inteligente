@@ -895,7 +895,9 @@ tabla de qué modelo admite qué caducaría con el siguiente modelo.
 ## El visor 3D — lo que hay que saber antes de tocarlo
 
 `frontend/src/tresd/` (Ep8-Hu9 a Hu12). Lo hizo Astra (commit `db7c849`); el
-06/12/2026 se le dio física a la tela y un maniquí de modista. Informe y
+06/12/2026 se le dio física a la tela y un maniquí de modista, y el 07/12
+la camiseta pasó a piezas planas cosidas y entraron las prendas y bocetos del
+taller (su máscara es el patrón) y el viento con dirección. Informe y
 mediciones en `docs/sprint14/informe-3d.md`. Todo en el navegador: el backend
 solo da el ancho del mosaico (`tile_width_cm`) y el ensayo de caída
 (`app/tresd/caida.py`).
@@ -904,7 +906,9 @@ solo da el ancho del mosaico (`tile_width_cm`) y el ensayo de caída
 |---|---|
 | `maniqui.ts` | El busto: secciones superelipse con el pecho, `radio(y,θ)` en cm. Lo que se dibuja ES lo que la tela toca (`empujar`). |
 | `tela.ts` | XPBD en pasos pequeños: masas por gramaje, flexión isométrica, calibración con el voladizo de Peirce, colisiones, viento. |
-| `modelos.ts` | El patrón de cada prenda (`Patron`), las tallas, la regla cosida y la malla fija del ensayo de caída. |
+| `modelos.ts` | El patrón de cada prenda (`Patron`), las tallas, la regla cosida y la malla fija del ensayo de caída. La camiseta y las prendas del taller (`prendaDeSilueta`) son delantero y espalda planos. |
+| `piezas.ts` | Piezas planas como en patronaje: mallado en cuadrícula hasta la línea de corte, colocación alrededor del maniquí (alas para las mangas, campana para el vuelo) y qué borde se cose, se prende o queda abierto. |
+| `silueta.ts` | Lee la máscara de una prenda del taller (la que se guardó al subirla) a 320 px. |
 | `Escenario.tsx` | three.js, el bucle (se duerme en reposo), los controles y el modo «reducir movimiento». |
 
 ### Lo que costó encontrar
@@ -914,7 +918,7 @@ solo da el ancho del mosaico (`tile_width_cm`) y el ensayo de caída
    cero» hacían temblar la tela entre 1 y 15 cm por cuadro.
 2. **La rigidez se calibra, no se copia.** B = W·c³ en la malla sale más
    blanda o más dura en un factor constante. `calibrar` simula la tira del
-   voladizo y biseca el factor (0,47–0,72) hasta el ángulo de Peirce.
+   voladizo y biseca el factor (0,24–0,25 con las dos pasadas) hasta el ángulo de Peirce.
 3. **La cizalla a 3 N/m, no a 30.** Con las dos diagonales a 30, un ruido de
    1e-7 m crecía a 5 cm en 48 subpasos de caída libre.
 4. **Colisiones ANTES que las restricciones, y las cuatro filas de arriba
@@ -936,6 +940,37 @@ solo da el ancho del mosaico (`tile_width_cm`) y el ensayo de caída
     oculto, deja `requestAnimationFrame` a 1 cuadro/s. Las capturas se hacen
     con Edge sin ventana por el protocolo de DevTools, emulando
     `prefers-reduced-motion: reduce`.
+11. **«Se queda pausada» era el orden de Gauss-Seidel.** Resolver siempre en
+    el mismo orden deja un sesgo que hace reptar los pliegues sin fin; la tela
+    llegaba al tope de 8 s moviéndose 3 mm por cuadro. Dos pasadas, una de ida
+    y otra de vuelta (`PASADAS`): todo se asienta en 2–6 s. Alternar el orden
+    entre subpasos hacía estallar la seda (NaN).
+12. **Las mangas de tubo pegadas al costado se veían mal: ahora son piezas
+    planas** cortadas en T, cosidas por hombro, costado y bajo la manga por
+    la misma clave de cuadrícula, y con la flexión en reposo sobre el patrón
+    PLANO. Sin eso, la tela «recuerda» la forma en que se colocó.
+13. **El mallado lleva cada nudo del borde a la línea de corte** (Newton
+    sobre `dentro`), y entran también los de fuera a menos de 0,3 celdas. Sin
+    ello, el escote y el puño salían en dientes de sierra.
+14. **La silueta es una PROYECCIÓN.** El ancho que se ve de un vuelo es el
+    diámetro de la campana: por debajo de la axila (`Y_AXILA`) se convierte
+    en el arco de un cuarto de elipse, y ese vuelo se coloca en campana, no
+    como alas (caía en dos columnas arrugadas). Solo en la tira central:
+    una manga suelta conserva la escala de base. En las partes de arriba no
+    (con los brazos abiertos del dibujo salía un ala de sombrero).
+15. **Un figurín tiene la cintura imposible**: la escala de un vestido la da
+    el cuerpo, no la cintura; la cintura se ensancha fila a fila hasta rodear
+    el maniquí. Ajustada a la cintura, el cuerpo salía el doble de ancho.
+16. **Delantero y espalda solo se cosen si quedaron juntos** (a menos de
+    3 cm): el escalón de un volante tiene la misma clave delante y detrás,
+    y la costura atravesaba el maniquí.
+17. **El maniquí tiene tapas arriba y abajo** (`empujar`): con el tubo abierto,
+    el bajo de la camiseta temblaba 0,6 mm por cuadro en el borde inferior y
+    nunca se daba por quieta.
+18. **Con el panel del navegador sin foco, `requestAnimationFrame` baja a
+    0,5 cuadros/s**: para mirar el reposo ahí, la clase `a11y-sin-animaciones`
+    en `<html>` y «Soltar». El vestido de noche del boceto tarda 9,8 s en
+    quedarse quieto: lo corta el tope de 8 s, ya casi parado.
 
 ---
 

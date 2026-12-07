@@ -6,14 +6,18 @@ import {
   calibrarTelaCatalogo,
   fetchCaida,
   fetchCatalogoCompleto,
+  fetchGarmentUploads,
   fetchMyFabrics,
   updateMyFabric,
   type Caida,
 } from '@/services/endpoints'
-import type { Fabric } from '@/types'
-import Escenario from './Escenario'
-import { prendas, tallas, type Prenda, type Talla } from './modelos'
+import { CATEGORY_LABELS, type Fabric, type GarmentUpload } from '@/types'
+import Escenario, { type PrendaDelTaller } from './Escenario'
+import { prendas, tallas, type Colocar, type Prenda, type Silueta, type Talla } from './modelos'
+import { cargarSilueta } from './silueta'
 import { fisicaDe } from './tela'
+
+const COLOCAR: Colocar[] = ['top', 'full', 'bottom']
 
 export default function Taller3D({ comparar }: { comparar: boolean }) {
   const [parametros, cambiar] = useSearchParams()
@@ -25,7 +29,16 @@ export default function Taller3D({ comparar }: { comparar: boolean }) {
   const [regla, setRegla] = useState(false)
   const [ensayo, setEnsayo] = useState(false)
   const [resultado, setResultado] = useState<{ id: number; malla?: Caida; error?: string }>()
-  const prenda = prendas.find((p) => p === parametros.get('prenda')) ?? 'camiseta'
+  const valorPrenda = parametros.get('prenda') ?? 'camiseta'
+  const base = prendas.find((p) => p === valorPrenda)
+  const idTaller = Number(/^taller-(\d+)$/.exec(valorPrenda)?.[1] ?? 0)
+  const prenda = base ?? (idTaller ? valorPrenda : 'camiseta')
+  const [delTaller, setDelTaller] = useState<GarmentUpload[]>([])
+  const [silueta, setSilueta] = useState<{ id: number; silueta?: Silueta; error?: string }>()
+  const elegida = delTaller.find((g) => g.id === idTaller)
+  const colocar =
+    COLOCAR.find((c) => c === parametros.get('colocar')) ?? elegida?.shape_category ?? 'full'
+  const conFoto = parametros.get('foto') === '1'
   const talla = (Object.keys(tallas).find((t) => t === parametros.get('talla')) ?? 'M') as Talla
   const clave = comparar ? 'telas' : 'tela'
   const ids = parametros.get(clave)
@@ -43,11 +56,15 @@ export default function Taller3D({ comparar }: { comparar: boolean }) {
     setCatalogo([])
     setFallo('')
     async function cargar() {
-      const [publicas, propias] = await Promise.all([
+      const [publicas, propias, prendasPropias] = await Promise.all([
         fetchCatalogoCompleto({ onlyProbable: true, signal: ac.signal }),
         user ? fetchMyFabrics({ signal: ac.signal }) : [],
+        user ? fetchGarmentUploads(ac.signal) : [],
       ])
-      if (!ac.signal.aborted) setCatalogo([...publicas, ...propias.filter((t) => t.texture_url)])
+      if (!ac.signal.aborted) {
+        setCatalogo([...publicas, ...propias.filter((t) => t.texture_url)])
+        setDelTaller(prendasPropias.filter((g) => g.status === 'ready' && g.mask_url))
+      }
     }
     cargar()
       .catch((e) => {
@@ -61,6 +78,30 @@ export default function Taller3D({ comparar }: { comparar: boolean }) {
       })
     return () => ac.abort()
   }, [user, anunciar])
+  useEffect(() => {
+    if (!elegida?.mask_url) return
+    const ac = new AbortController()
+    const id = elegida.id
+    cargarSilueta(elegida.mask_url, ac.signal)
+      .then((s) => !ac.signal.aborted && setSilueta({ id, silueta: s }))
+      .catch((e) => {
+        if (ac.signal.aborted) return
+        setSilueta({ id, error: e.message })
+        anunciar(e.message, true)
+      })
+    return () => ac.abort()
+  }, [elegida?.id, elegida?.mask_url, anunciar])
+  const prendaEscena = useMemo((): Prenda | PrendaDelTaller | undefined => {
+    if (base) return base
+    if (!elegida || silueta?.id !== elegida.id || !silueta.silueta) return undefined
+    return {
+      id: elegida.id,
+      nombre: elegida.name,
+      silueta: silueta.silueta,
+      colocar,
+      foto: conFoto ? elegida.image_url : null,
+    }
+  }, [base, elegida, silueta, colocar, conFoto])
   useEffect(() => {
     if (!ensayo || !primera || comparar) return
     const ac = new AbortController()
@@ -83,6 +124,15 @@ export default function Taller3D({ comparar }: { comparar: boolean }) {
     const p = new URLSearchParams(parametros)
     p.set(k, v)
     cambiar(p, { replace: true })
+  }
+  function enlace(ruta: string, clave: string, valor: string) {
+    const p = new URLSearchParams(parametros)
+    p.delete('tela')
+    p.delete('telas')
+    p.set('talla', talla)
+    p.set('prenda', prenda)
+    p.set(clave, valor)
+    return `${ruta}?${p}`
   }
   const malla = resultado?.id === primera?.id ? resultado?.malla : undefined
   const errorCaida = resultado?.id === primera?.id ? resultado?.error : undefined
@@ -108,13 +158,56 @@ export default function Taller3D({ comparar }: { comparar: boolean }) {
                 aria-label="Prenda"
                 className="campo block"
                 value={prenda}
-                onChange={(e) => guardar('prenda', e.target.value)}
+                onChange={(e) => {
+                  const p = new URLSearchParams(parametros)
+                  p.set('prenda', e.target.value)
+                  p.delete('colocar')
+                  cambiar(p, { replace: true })
+                }}
               >
-                {prendas.map((p) => (
-                  <option key={p}>{p}</option>
-                ))}
+                <optgroup label="Prendas base">
+                  {prendas.map((p) => (
+                    <option key={p}>{p}</option>
+                  ))}
+                </optgroup>
+                {delTaller.length > 0 && (
+                  <optgroup label="Del taller">
+                    {delTaller.map((g) => (
+                      <option key={g.id} value={'taller-' + g.id}>
+                        {g.name + (g.kind === 'sketch' ? ' (boceto)' : '')}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                {idTaller > 0 && !elegida && <option value={prenda}>Prenda no disponible</option>}
               </select>
             </label>
+            {elegida && (
+              <>
+                <label>
+                  Se coloca como
+                  <select
+                    className="campo block"
+                    value={colocar}
+                    onChange={(e) => guardar('colocar', e.target.value)}
+                  >
+                    {COLOCAR.map((c) => (
+                      <option key={c} value={c}>
+                        {CATEGORY_LABELS[c]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="flex items-center gap-2 self-center">
+                  <input
+                    type="checkbox"
+                    checked={conFoto}
+                    onChange={(e) => guardar('foto', e.target.checked ? '1' : '0')}
+                  />
+                  Con la foto de la prenda
+                </label>
+              </>
+            )}
             <label>
               Talla aproximada
               <select
@@ -189,8 +282,12 @@ export default function Taller3D({ comparar }: { comparar: boolean }) {
                   className="btn-ghost"
                   to={
                     comparar
-                      ? `/3d?tela=${primera?.id}&prenda=${prenda}&talla=${talla}`
-                      : `/3d/comparar?telas=${primera?.id},${(catalogo.find((t) => t.id !== primera?.id) ?? primera)?.id}&prenda=${prenda}&talla=${talla}`
+                      ? enlace('/3d', 'tela', String(primera?.id))
+                      : enlace(
+                          '/3d/comparar',
+                          'telas',
+                          `${primera?.id},${(catalogo.find((t) => t.id !== primera?.id) ?? primera)?.id}`,
+                        )
                   }
                 >
                   {comparar ? 'Ver una tela' : 'Comparar dos telas'}
@@ -217,10 +314,34 @@ export default function Taller3D({ comparar }: { comparar: boolean }) {
                   )}
                 </div>
               )}
-              {(!ensayo || malla) && (
+              {!user && !ensayo && (
+                <p className="text-sm text-ink-60">
+                  <Link to="/entrar" className="underline">
+                    Entra con tu cuenta
+                  </Link>{' '}
+                  para ver aquí tus telas y las prendas y bocetos de tu taller.
+                </p>
+              )}
+              {idTaller > 0 && !elegida && (
+                <p role="status">Esa prenda del taller no está disponible. Elige otra.</p>
+              )}
+              {elegida && !prendaEscena && !ensayo && (
+                <p role="status">
+                  {silueta?.id === elegida.id && silueta.error
+                    ? silueta.error
+                    : 'Cortando las piezas de la prenda…'}
+                </p>
+              )}
+              {elegida && colocar === 'bottom' && !ensayo && (
+                <p className="text-sm text-ink-60">
+                  El maniquí no tiene piernas: un pantalón cuelga de la cintura, con las perneras
+                  vacías.
+                </p>
+              )}
+              {(!ensayo || malla) && prendaEscena && (
                 <Escenario
                   telas={visibles}
-                  prenda={prenda as Prenda}
+                  prenda={prendaEscena}
                   talla={talla}
                   regla={regla}
                   caida={ensayo ? malla : undefined}
@@ -256,8 +377,12 @@ export default function Taller3D({ comparar }: { comparar: boolean }) {
                 <p className="text-sm text-ink-60">
                   La tela se simula con su peso real (el gramaje de la ficha) y una rigidez
                   aproximada según el tipo de tejido, ajustada para que pase el ensayo de voladizo
-                  de Peirce. No se resuelve el choque de la tela consigo misma. La prenda va
-                  prendida al maniquí por el escote, o por la cintura si es una falda.
+                  de Peirce. No se resuelve el choque de la tela consigo misma.{' '}
+                  {base === 'falda' || base === 'vestido'
+                    ? 'La prenda va prendida al maniquí por el escote, o por la cintura si es una falda.'
+                    : 'La prenda se corta en dos piezas planas, delantero y espalda, que se cosen por los costados y los hombros y se prenden por el escote o la cintura.'}
+                  {elegida &&
+                    ' Su forma sale de la silueta de la prenda y su tamaño, de ajustarla al maniquí: la foto no dice cuánto mide.'}
                 </p>
               )}
             </>

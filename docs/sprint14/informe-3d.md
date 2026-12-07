@@ -102,7 +102,7 @@ La primera versión vestía el maniquí con superficies fijas: la seda y el deni
 | Masa | El gramaje de la ficha por el área de tela que representa cada partícula. Sin gramaje, el de referencia de su material. |
 | Rigidez a la flexión | Peirce, B = W·c³, con la longitud de flexión c de referencia de cada material: la misma tabla que usa el ensayo de caída del backend (`caida.py`). Seda 0,9 cm, algodón 2,0, lino 2,5, lana 1,8, denim y lona 4,0. |
 | Flexión en la malla | Flexión isométrica (Bergou et al., 2006): una restricción por arista interior con pesos de cotangente, nula para cualquier tela plana. |
-| Calibración | Se simula una tira de 3 cm en voladizo y se busca, por bisección, el factor que la hace doblarse con el ángulo que da la definición de Peirce de la longitud de flexión (la del ensayo ASTM D1388). Sale entre 0,47 y 0,72. Se calcula una vez por tela (0,1–0,5 s) y se guarda. |
+| Calibración | Se simula una tira de 3 cm en voladizo y se busca, por bisección, el factor que la hace doblarse con el ángulo que da la definición de Peirce de la longitud de flexión (la del ensayo ASTM D1388). Salía entre 0,47 y 0,72; desde que se resuelve en dos pasadas (07/12), entre 0,24 y 0,25. Se calcula una vez por tela (0,1–0,5 s) y se guarda. |
 | Tracción y cizalla | Tejido plano 3000 N/m; tejido de punto 250 N/m, porque cede. El punto se reconoce por el nombre o la composición («punto», «jersey», «knit»). El elastano solo no basta: el denim elástico lo lleva. |
 | Rozamiento | Coeficiente 0,35 contra el maniquí. |
 
@@ -120,3 +120,25 @@ Lo que se ve: en la comparación de una falda, la seda cae en pliegues estrechos
 - **Las rigideces son de referencia por material, no medidas en cada tela.** Para medirlas hace falta el ensayo de voladizo de cada muestra. La pantalla lo dice.
 
 Verificación: ESLint, Prettier, TypeScript y la compilación de Vite. Capturas con Edge sin ventana, emulando «reducir movimiento» para que cada captura muestre la tela ya en reposo. Las mismas comprobaciones probaron los tres controles y el ensayo de caída. Al probarlos apareció un fallo, ya corregido: con «reducir movimiento», al activar el viento, el cálculo oculto seguía sin fin, porque con viento la tela nunca se queda quieta. El backend no cambia.
+
+## Que no se quede parada, mangas de verdad, viento con dirección y el taller (07/12/2026)
+
+Lo que pidió el usuario al probarlo: «al decirle caer a la tela, a veces se queda pausado», «las mangas de las camisas se ven muy feo», viento en varias direcciones, y que funcione con las telas y los bocetos del taller.
+
+**Se quedaba parada.** No era el bucle: la tela seguía moviéndose y llegaba al tope de 8 s sin asentarse. Medido en Node, la falda de denim reptaba 3 mm por cuadro a los 30 s. La causa es el orden de Gauss-Seidel: resolver las restricciones siempre en el mismo orden deja un sesgo que empuja los pliegues sin fin. Ahora cada subpaso hace dos pasadas, una de ida y otra de vuelta. Las doce combinaciones de prenda base y tela se asientan entre 2,4 y 5,6 s con los mismos pliegues. Se descartaron dos alternativas medidas: alternar el orden entre subpasos (la seda y el popelín acababan en NaN) y bajar a seis subpasos (la falda de seda pasaba de 10 a 7 pliegues). «Soltar la tela otra vez» ya no reconstruye la prenda: vuelve a su posición inicial guardada y, si estaba en pausa, la reanuda.
+
+**Las mangas.** Eran un tubo pegado al costado. Ahora la camiseta se corta como en patronaje: un delantero y una espalda planos en forma de T, con escote distinto delante y detrás, mallados en una cuadrícula de hilo, colocados alrededor del maniquí y cosidos por hombros, costados y bajo la manga. La flexión toma como reposo el patrón plano, no la colocación. El borde de cada pieza se lleva hasta la línea de corte, así que escote y puños salen limpios. En el denim, la manga se queda abierta (36 cm del centro); en seda, popelín y punto cae junto al costado (27–31 cm) ([captura](capturas/fisica-camiseta-piezas.png)). Son 3157 partículas a 15–17 ms por cuadro en Node, y se asientan en 2,5–3,8 s.
+
+**Viento.** El control es ahora una lista: de frente, desde la izquierda, desde la derecha, desde atrás o cambiante en remolino, con ráfagas y un poco de sustentación. El aviso de estado dice de dónde sopla ([captura con viento desde la derecha](capturas/fisica-viento-derecha.png)).
+
+**Las prendas y bocetos del taller.** Con la sesión iniciada, la lista «Prenda» añade «Del taller» (fotos y bocetos ya generados, marcados «(boceto)») y la de telas añade «Mis telas». La máscara que se calculó al subir la prenda es su patrón: delantero y espalda salen de ella y se cosen igual que la camiseta. «Se coloca como» viene de la forma que se propuso al subirla (parte de arriba, vestido o mono, parte de abajo) y se puede cambiar. «Con la foto de la prenda» pone la foto en lugar de la tela. Tres cosas que hubo que resolver:
+
+- **Una silueta es una proyección.** El ancho del bajo de una falda con vuelo, visto de frente, es el diámetro de la campana, no la tela que la rodea. Por debajo de la axila, ese ancho se convierte en el arco de un cuarto de elipse, y el vuelo se coloca en campana alrededor del cuerpo. Tomado como ancho de patrón, el vuelo caía pegado a las piernas en dos columnas.
+- **Un figurín tiene la cintura imposible.** Ajustando la cintura del dibujo a la del maniquí, el cuerpo del vestido de noche salía el doble de ancho. Ahora la escala la da el cuerpo, y la cintura se ensancha fila a fila lo justo para rodear el maniquí.
+- **Delantero y espalda solo se cosen donde quedaron juntos.** El escalón de un volante tiene el mismo nudo delante y detrás, y coserlo atravesaba el maniquí.
+
+Medido en Node con las siete máscaras del taller del usuario, todas se asientan sin NaN. La camiseta fotografiada tarda 2,1 s, el vestido largo con mangas colgantes 3,4 s, el bolero 3,3 s, el saquito 3,1 s, el pantalón 2,4 s y el vestido de tirantes 5,1 s. El vestido de noche del boceto tarda 9,8 s, así que lo corta el tope de 8 s cuando ya casi no se mueve. Ese vestido es el caso difícil: sin colisión de la tela consigo misma, la sobrefalda acaba como una columna con pliegues en vez de una sirena abierta. Además, en un figurín de 7,9 cinturas de largo el maniquí no puede reproducir las proporciones. Se revisó también en el navegador con la sesión del usuario.
+
+**El maniquí** tiene ahora tapas arriba y abajo para el choque: con el tubo abierto, el bajo de la camiseta temblaba 0,6 mm por cuadro en el borde inferior y nunca se daba por quieto.
+
+Verificación: ESLint, Prettier, TypeScript y la compilación de Vite. Mediciones en Node con la misma física y capturas con Edge sin ventana. El backend no cambia.

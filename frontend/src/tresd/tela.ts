@@ -25,6 +25,21 @@ import type { Maniqui } from './maniqui'
 
 export const GRAVEDAD = 9.81
 export const SUBPASOS = 8
+/**
+ * Pasadas de restricciones por subpaso: una de ida y otra de vuelta.
+ *
+ * Con una sola pasada, siempre en el mismo orden, la tela no llegaba a
+ * pararse: Gauss-Seidel deja un sesgo que depende del orden cuando las
+ * restricciones chocan entre sí, y ese sesgo se acumula. Medido el
+ * 06/12/2026: la falda de denim seguía moviéndose 3 mm por cuadro a los
+ * 30 s (los pliegues del bajo «rodaban»), y los vestidos de seda y de denim
+ * tampoco paraban. Alternar el orden de un subpaso al siguiente la calmaba,
+ * pero hacía estallar la seda: el residuo, grande con una pasada, cambiaba
+ * de signo cada subpaso y se volvía velocidad. Ida y vuelta en el mismo
+ * subpaso: las doce combinaciones de prenda y tela se paran en 2,4–5,6 s, y
+ * los pliegues son los mismos (falda: 10 en seda, 5 en denim).
+ */
+const PASADAS = 2
 
 /** Gramaje (g/m²) y longitud de flexión (cm) de referencia. La misma tabla que `caida.py`. */
 const REFERENCIAS: [string, number, number][] = [
@@ -169,6 +184,12 @@ export class Tela {
   disco = 0
   /** Velocidad del viento (m/s); 0, sin viento. */
   viento = 0
+  /**
+   * De dónde sopla, en radianes alrededor del eje vertical: 0 de frente (hacia
+   * atrás del maniquí), π/2 desde su derecha... `null`: va cambiando, un
+   * remolino lento.
+   */
+  vientoDesde: number | null = 0
   private reloj = 0
   amortiguamiento = 3
   friccion = 0.35
@@ -181,6 +202,8 @@ export class Tela {
     distancias: [number, number, number, number][],
     caras: ArrayLike<number>,
     flexion: number,
+    /** Dónde está cada partícula con la tela en reposo (el patrón); si falta, `posiciones`. */
+    reposo?: number[],
   ) {
     this.n = masas.length
     this.x = Float32Array.from(posiciones)
@@ -197,7 +220,10 @@ export class Tela {
       l: Float32Array.from(distancias, (d) => d[2]),
       a: Float32Array.from(distancias, (d) => d[3]),
     }
-    const { indices, pesos, areas } = flexionIsometrica(this.x, this.caras)
+    const { indices, pesos, areas } = flexionIsometrica(
+      reposo ? Float32Array.from(reposo) : this.x,
+      this.caras,
+    )
     // E = ½·B·3‖e‖²/(A₀+A₁) = ‖e‖²/(2α)  ⇒  α = (A₀+A₁)/(3·B)
     this.flex = {
       i: Int32Array.from(indices),
@@ -259,12 +285,14 @@ export class Tela {
     const inicio = Float32Array.from(x)
     for (let s = 0; s < sub; s++) {
       this.reloj += h
-      // Ráfagas: el viento sube y baja y cambia algo de dirección.
+      // Ráfagas: el viento sube y baja, titubea de dirección y levanta un poco.
       const rafaga =
         this.viento * (0.65 + 0.35 * Math.sin(this.reloj * 2.3) * Math.sin(this.reloj * 0.7 + 1))
-      const giro = 0.4 * Math.sin(this.reloj * 0.5)
-      const vx = rafaga * Math.cos(giro)
-      const vz = rafaga * (Math.sin(giro) + 0.5)
+      const desde = (this.vientoDesde ?? this.reloj * 0.6) + 0.3 * Math.sin(this.reloj * 0.5)
+      // Sopla HACIA el lado contrario del que viene.
+      const vx = -rafaga * Math.sin(desde)
+      const vy = 0.12 * rafaga
+      const vz = -rafaga * Math.cos(desde)
       for (let i = 0; i < n; i++) {
         if (invMasa[i] === 0) continue
         const b = i * 3
@@ -276,7 +304,7 @@ export class Tela {
           const nx = this.normal[b]
           const ny = this.normal[b + 1]
           const nz = this.normal[b + 2]
-          const vn = (vx - v[b]) * nx - v[b + 1] * ny + (vz - v[b + 2]) * nz
+          const vn = (vx - v[b]) * nx + (vy - v[b + 1]) * ny + (vz - v[b + 2]) * nz
           const fuerza = 0.6 * Math.abs(vn) * vn * this.area[i] * invMasa[i]
           ax += fuerza * nx
           ay += fuerza * ny
@@ -349,51 +377,58 @@ export class Tela {
           x[b + 2] -= (dz - dn * normal[2]) * this.friccion
         }
       }
-      // Flexión: e = Σ Kₘ·xₘ = 0 con elasticidad; lineal, sin normales.
-      for (let c = 0; c < f.a.length; c++) {
-        const q = c * 4
-        let w = 0
-        let ex = 0
-        let ey = 0
-        let ez = 0
-        for (let m = 0; m < 4; m++) {
-          const i = f.i[q + m]
-          const k = f.k[q + m]
-          w += k * k * invMasa[i]
-          ex += k * x[i * 3]
-          ey += k * x[i * 3 + 1]
-          ez += k * x[i * 3 + 2]
+      for (let pasada = 0; pasada < PASADAS; pasada++) {
+        const atras = pasada & 1
+        // Flexión: e = Σ Kₘ·xₘ = 0 con elasticidad; lineal, sin normales.
+        const nf = f.a.length
+        for (let r = 0; r < nf; r++) {
+          const c = atras ? nf - 1 - r : r
+          const q = c * 4
+          let w = 0
+          let ex = 0
+          let ey = 0
+          let ez = 0
+          for (let m = 0; m < 4; m++) {
+            const i = f.i[q + m]
+            const k = f.k[q + m]
+            w += k * k * invMasa[i]
+            ex += k * x[i * 3]
+            ey += k * x[i * 3 + 1]
+            ez += k * x[i * 3 + 2]
+          }
+          if (w === 0) continue
+          const lambda = -1 / (w + f.a[c] / h2)
+          for (let m = 0; m < 4; m++) {
+            const i = f.i[q + m]
+            const s2 = invMasa[i] * f.k[q + m] * lambda
+            x[i * 3] += s2 * ex
+            x[i * 3 + 1] += s2 * ey
+            x[i * 3 + 2] += s2 * ez
+          }
         }
-        if (w === 0) continue
-        const lambda = -1 / (w + f.a[c] / h2)
-        for (let m = 0; m < 4; m++) {
-          const i = f.i[q + m]
-          const s2 = invMasa[i] * f.k[q + m] * lambda
-          x[i * 3] += s2 * ex
-          x[i * 3 + 1] += s2 * ey
-          x[i * 3 + 2] += s2 * ez
+        // Distancias (estiramiento y cizalla).
+        const nd = d.l.length
+        for (let r = 0; r < nd; r++) {
+          const c = atras ? nd - 1 - r : r
+          const i = d.i[c] * 3
+          const j = d.j[c] * 3
+          const wi = invMasa[d.i[c]]
+          const wj = invMasa[d.j[c]]
+          const w = wi + wj
+          if (w === 0) continue
+          const dx = x[i] - x[j]
+          const dy = x[i + 1] - x[j + 1]
+          const dz = x[i + 2] - x[j + 2]
+          const len = Math.sqrt(dx * dx + dy * dy + dz * dz)
+          if (len < 1e-9) continue
+          const lambda = -(len - d.l[c]) / (w + d.a[c] / h2) / len
+          x[i] += wi * lambda * dx
+          x[i + 1] += wi * lambda * dy
+          x[i + 2] += wi * lambda * dz
+          x[j] -= wj * lambda * dx
+          x[j + 1] -= wj * lambda * dy
+          x[j + 2] -= wj * lambda * dz
         }
-      }
-      // Distancias (estiramiento y cizalla).
-      for (let c = 0; c < d.l.length; c++) {
-        const i = d.i[c] * 3
-        const j = d.j[c] * 3
-        const wi = invMasa[d.i[c]]
-        const wj = invMasa[d.j[c]]
-        const w = wi + wj
-        if (w === 0) continue
-        const dx = x[i] - x[j]
-        const dy = x[i + 1] - x[j + 1]
-        const dz = x[i + 2] - x[j + 2]
-        const len = Math.sqrt(dx * dx + dy * dy + dz * dz)
-        if (len < 1e-9) continue
-        const lambda = -(len - d.l[c]) / (w + d.a[c] / h2) / len
-        x[i] += wi * lambda * dx
-        x[i + 1] += wi * lambda * dy
-        x[i + 2] += wi * lambda * dz
-        x[j] -= wj * lambda * dx
-        x[j + 1] -= wj * lambda * dy
-        x[j + 2] -= wj * lambda * dz
       }
       // Costuras: la partícula s va al punto interpolado de la otra pieza.
       for (const { s: p, m, w } of this.costuras) {

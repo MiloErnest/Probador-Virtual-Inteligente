@@ -1,7 +1,20 @@
 import * as T from 'three'
 import type { Caida } from '@/services/endpoints'
-import { Maniqui, Y_PECHO, radioDelCasco } from './maniqui'
+import { Maniqui, Y_PECHO, Y_SUELO as Y_SUELO_CM, radioDelCasco } from './maniqui'
 import { Tela, calibrar, type Fisica } from './tela'
+import {
+  Colocacion,
+  clasificar,
+  anchoCentral,
+  cuartoDeElipse,
+  mallar,
+  Y_AXILA,
+  pasoPara,
+  poligono,
+  type Clase,
+  type MallaPlana,
+  type Plano,
+} from './piezas'
 
 /**
  * Las prendas como piezas de tela: una malla de partículas con su patrón.
@@ -52,6 +65,8 @@ type Tubo = {
 /** Reúne partículas, restricciones y la malla que se dibuja. */
 class Patron {
   pos: number[] = []
+  /** La partícula en el patrón plano, en cm (para la flexión: la tela se corta plana). */
+  reposo: number[] = []
   grosor: number[] = []
   fija: boolean[] = []
   area: number[] = []
@@ -59,6 +74,8 @@ class Patron {
   costuras: { s: number; m: number[]; w: number[] }[] = []
   vertice: number[] = []
   uv: number[] = []
+  /** Segundas coordenadas de textura: las de la foto de la prenda, si la hay. */
+  uv1: number[] = []
   caras: number[] = []
 
   punto(i: number): V3 {
@@ -81,6 +98,7 @@ class Patron {
     const p = filas.map((fila, f) =>
       fila.map((q) => {
         this.pos.push(...q)
+        this.reposo.push(...q)
         this.grosor.push(grosor)
         this.fija.push(fija(f))
         this.area.push(0)
@@ -106,6 +124,7 @@ class Patron {
       for (let c = 0; c <= C; c++) {
         this.vertice.push(p[f][c % C])
         this.uv.push(...uvDe(f, arco[f][c], media[f], filas[f][c % C]))
+        this.uv1.push(0, 0)
         if (f && c) {
           const d = base + f * (C + 1) + c
           const a = d - C - 2
@@ -149,12 +168,12 @@ class Patron {
     return { p, arco, base }
   }
 
-  unir(i: number, j: number, ancho: number, cizalla: boolean) {
+  unir(i: number, j: number, ancho: number, cizalla: boolean, largoCm?: number) {
     if (this.fija[i] && this.fija[j]) return
     this.dist.push({
       i,
       j,
-      l: dist(this.punto(i), this.punto(j)) / 100,
+      l: (largoCm ?? dist(this.punto(i), this.punto(j))) / 100,
       ancho: ancho / 100,
       cizalla,
     })
@@ -163,6 +182,35 @@ class Patron {
   /** Une la partícula s al punto de otra pieza que interpolan m con pesos w. */
   coser(s: number, m: number[], w: number[]) {
     this.costuras.push({ s, m, w })
+  }
+
+  /**
+   * Una pieza plana ya mallada, colocada donde diga `en`. Las longitudes de
+   * reposo salen del patrón, no de la colocación. Devuelve el índice de su
+   * primera partícula.
+   */
+  plana(
+    malla: MallaPlana,
+    en: (u: number, v: number) => V3,
+    grosor: number,
+    fija: (i: number) => boolean,
+    foto?: (u: number, v: number) => [number, number],
+  ) {
+    const base = this.pos.length / 3
+    const vertice = this.vertice.length
+    for (let i = 0; i < malla.n; i++) {
+      this.pos.push(...en(malla.u[i], malla.v[i]))
+      this.reposo.push(malla.u[i], malla.v[i], 0)
+      this.grosor.push(grosor)
+      this.fija.push(fija(i))
+      this.area.push(malla.area[i])
+      this.vertice.push(base + i)
+      this.uv.push(malla.u[i], malla.v[i])
+      this.uv1.push(...(foto ? foto(malla.u[i], malla.v[i]) : [0, 0]))
+    }
+    for (const c of malla.caras) this.caras.push(vertice + c)
+    for (const a of malla.aristas) this.unir(base + a.i, base + a.j, malla.h, a.cizalla, a.l)
+    return base
   }
 
   crear(fisica: Fisica): Tela {
@@ -180,6 +228,7 @@ class Patron {
       ]),
       this.caras.map((v) => this.vertice[v]),
       fisica.flexion,
+      this.reposo.map((v) => v / 100),
     )
     for (const c of this.costuras) tela.coser(c.s, c.m, c.w)
     return tela
@@ -190,6 +239,7 @@ class Patron {
     g.setAttribute('position', new T.BufferAttribute(new Float32Array(this.vertice.length * 3), 3))
     g.setAttribute('normal', new T.BufferAttribute(new Float32Array(this.vertice.length * 3), 3))
     g.setAttribute('uv', new T.Float32BufferAttribute(this.uv, 2))
+    g.setAttribute('uv1', new T.Float32BufferAttribute(this.uv1, 2))
     g.setIndex(this.caras)
     return g
   }
@@ -203,6 +253,8 @@ export type Pieza = {
   actualizar(): void
   /** La regla de 10 cm, cosida a la tela: segmentos en cm. */
   regla(): T.Vector3[]
+  /** Dónde empieza la caída: para soltarla otra vez sin volver a construirla. */
+  inicio: Float32Array
 }
 
 function terminar(patron: Patron, tela: Tela, regla: () => T.Vector3[]): Pieza {
@@ -230,7 +282,7 @@ function terminar(patron: Patron, tela: Tela, regla: () => T.Vector3[]): Pieza {
     geometria.computeBoundingSphere()
   }
   actualizar()
-  return { tela, geometria, actualizar, regla }
+  return { tela, geometria, actualizar, regla, inicio: Float32Array.from(x) }
 }
 
 /**
@@ -383,78 +435,440 @@ export function prenda(prenda: Prenda, talla: Talla, fisica: Fisica): Pieza {
       prendida,
     )
     filaRegla = corpiño.length + 8
-  } else {
-    const alturas = alturasDe(40.5, -24)
-    tubo = patron.tubo(cuerpo(m, alturas, 1.3, true), 0.8, uvRecto, prendida)
-    filaRegla = alturas.findIndex((y) => y <= 0)
-    for (const lado of [1, -1]) manga(patron, tubo, alturas, lado)
-  }
+  } else return camiseta(m, fisica)
   const tela = patron.crear(calibrar(fisica, 0.015))
   tela.maniqui = m
   return terminar(patron, tela, reglaCosida(tubo, filaRegla, tela))
 }
 
+/** Grosor de la tela contra el maniquí en las prendas de piezas planas (cm). */
+const GROSOR_PLANO = 0.8
+/** Nudos de cada pieza plana: unos 3000 entre delantero y espalda. */
+const NUDOS_POR_PIEZA = 1500
+
 /**
- * Una manga corta, cosida a la sisa: un óvalo en el costado del cuerpo. Sale
- * hacia fuera y hacia abajo y cae sola: en un maniquí sin brazos, una manga
- * vacía cuelga junto al costado.
+ * Delantero y espalda, colocados y cosidos. `clase` dice de cada nudo del
+ * borde si se cose, queda abierto o se prende al maniquí. `planos`, las dos
+ * piezas cortadas: con ellos, el vuelo de la tira central va en campana
+ * (ver `Colocacion.punto`).
  */
-function manga(patron: Patron, cuerpoTubo: Tubo, alturas: number[], lado: number) {
-  const Q = 24
-  const centroY = 29
-  const sisa: V3[] = []
-  const pesos: { m: number[]; w: number[] }[] = []
-  for (let q = 0; q < Q; q++) {
-    const phi = (2 * Math.PI * q) / Q
-    const theta = (lado * Math.PI) / 2 + 0.31 * Math.cos(phi)
-    const y = centroY + 8 * Math.sin(phi)
-    let f = 0
-    while (f < alturas.length - 2 && alturas[f + 1] > y) f++
-    const ty = (alturas[f] - y) / (alturas[f] - alturas[f + 1])
-    const fc = ((theta + Math.PI) / (2 * Math.PI)) * COLUMNAS
-    const c0 = Math.floor(fc)
-    const tc = fc - c0
-    const m = [
-      cuerpoTubo.p[f][c0 % COLUMNAS],
-      cuerpoTubo.p[f][(c0 + 1) % COLUMNAS],
-      cuerpoTubo.p[f + 1][c0 % COLUMNAS],
-      cuerpoTubo.p[f + 1][(c0 + 1) % COLUMNAS],
-    ]
-    const w = [(1 - tc) * (1 - ty), tc * (1 - ty), (1 - tc) * ty, tc * ty]
-    const punto: V3 = [0, 0, 0]
-    m.forEach((i, k) => {
-      const p = patron.punto(i)
-      for (let e = 0; e < 3; e++) punto[e] += w[k] * p[e]
-    })
-    sisa.push(punto)
-    pesos.push({ m, w })
-  }
-  const centro = sisa.reduce<V3>(
-    (a, q) => [a[0] + q[0] / Q, a[1] + q[1] / Q, a[2] + q[2] / Q],
-    [0, 0, 0],
+function dosPiezas(
+  m: Maniqui,
+  delantero: MallaPlana,
+  espalda: MallaPlana,
+  clase: (malla: MallaPlana, i: number) => Clase,
+  foto?: (u: number, v: number) => [number, number],
+  planos?: [Plano, Plano],
+) {
+  const patron = new Patron()
+  const colocar = new Colocacion(m, 1)
+  const piezas = [delantero, espalda]
+  const anchos = planos?.map(anchoCentral)
+  const clases = piezas.map((malla) =>
+    Array.from({ length: malla.n }, (_, i) => (malla.borde[i] ? clase(malla, i) : null)),
   )
-  const perimetro = sisa.reduce((a, q, i) => a + dist(q, sisa[(i + 1) % Q]), 0)
-  const d = new T.Vector3(lado, -0.9, 0).normalize()
-  const e1 = new T.Vector3(0, 0, -lado)
-  const e2 = new T.Vector3(0, 1, 0).addScaledVector(d, -d.y).normalize()
-  const filas: V3[][] = [sisa]
-  const J = 9
-  for (let j = 1; j <= J; j++) {
-    const s = 1.5 + 2 * (j - 1)
-    const radio = (perimetro / (2 * Math.PI)) * (1 - (0.12 * j) / J)
-    const fila: V3[] = []
-    for (let q = 0; q < Q; q++) {
-      const phi = (2 * Math.PI * q) / Q
-      const v = new T.Vector3(...centro)
-        .addScaledVector(d, s)
-        .addScaledVector(e1, radio * Math.cos(phi))
-        .addScaledVector(e2, radio * Math.sin(phi))
-      fila.push([v.x, v.y, v.z])
-    }
-    filas.push(fila)
+  const bases = piezas.map((malla, k) =>
+    patron.plana(
+      malla,
+      (u, v) => colocar.punto(u, v, k ? -1 : 1, anchos?.[k](u, v)),
+      GROSOR_PLANO,
+      (i) => clases[k][i] === 'alfiler',
+      foto,
+    ),
+  )
+  // La costura une el mismo nudo de la cuadrícula en las dos piezas, si
+  // quedaron juntos: en el costado, o en las dos capas de una manga. Un
+  // borde de delante y otro de detrás con la misma clave pero a un cuerpo de
+  // distancia (el escalón de un volante) no se cosen: la costura atravesaría
+  // el maniquí.
+  const enEspalda = new Map<number, number>()
+  espalda.clave.forEach((c, j) => enEspalda.set(c, j))
+  delantero.clave.forEach((c, i) => {
+    if (clases[0][i] !== 'costura') return
+    const j = enEspalda.get(c)
+    if (j === undefined || clases[1][j] !== 'costura') return
+    const a = patron.punto(bases[0] + i)
+    const b = patron.punto(bases[1] + j)
+    if (Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) > 3) return
+    patron.coser(bases[0] + i, [bases[1] + j], [1])
+  })
+  return { patron, bases }
+}
+
+/** La clase de un nudo del borde mirando solo la pieza y el maniquí (ver `clasificar`). */
+function claseGeneral(colocar: Colocacion) {
+  return (malla: MallaPlana, i: number) => {
+    const u = malla.u[i]
+    const v = malla.v[i]
+    return clasificar(malla.nu[i], malla.nv[i], u, Math.abs(u) > colocar.mitad(v) + 0.5)
   }
-  const t = patron.tubo(filas, 2, (_, arco, bajada) => [arco, -bajada])
-  t.p[0].forEach((s, q) => patron.coser(s, pesos[q].m, pesos[q].w))
+}
+
+/**
+ * La regla en una pieza plana: cada marca es un punto del PATRÓN (a 1 cm de
+ * la siguiente, a lo ancho y a la altura v), y se sigue con las coordenadas
+ * baricéntricas de su triángulo. Mide 10 cm de tela pase lo que pase.
+ */
+function reglaEnPlano(malla: MallaPlana, base: number, tela: Tela, vCm: number) {
+  const buscar = (u: number, v: number) => {
+    for (let t = 0; t < malla.caras.length; t += 3) {
+      const [a, b, c] = malla.caras.slice(t, t + 3)
+      const d =
+        (malla.v[b] - malla.v[c]) * (malla.u[a] - malla.u[c]) +
+        (malla.u[c] - malla.u[b]) * (malla.v[a] - malla.v[c])
+      const wa =
+        ((malla.v[b] - malla.v[c]) * (u - malla.u[c]) +
+          (malla.u[c] - malla.u[b]) * (v - malla.v[c])) /
+        d
+      const wb =
+        ((malla.v[c] - malla.v[a]) * (u - malla.u[c]) +
+          (malla.u[a] - malla.u[c]) * (v - malla.v[c])) /
+        d
+      const wc = 1 - wa - wb
+      if (wa >= -1e-6 && wb >= -1e-6 && wc >= -1e-6)
+        return { i: [base + a, base + b, base + c], w: [wa, wb, wc] }
+    }
+    return null
+  }
+  const marcas = Array.from({ length: 11 }, (_, k) => ({
+    en: buscar(k - 5, vCm),
+    abajo: buscar(k - 5, vCm - 1),
+  })).filter((q) => q.en && q.abajo)
+  const x = tela.x
+  const n = tela.normal
+  const mezcla = (arr: Float32Array, q: { i: number[]; w: number[] }, escala: number) => {
+    const r = new T.Vector3()
+    q.i.forEach((i, k) =>
+      r.add(new T.Vector3(arr[i * 3], arr[i * 3 + 1], arr[i * 3 + 2]).multiplyScalar(q.w[k])),
+    )
+    return r.multiplyScalar(escala)
+  }
+  return () => {
+    const puntos: T.Vector3[] = []
+    let previo: T.Vector3 | null = null
+    marcas.forEach((q, k) => {
+      const pos = mezcla(x, q.en!, 100)
+      const normal = mezcla(n, q.en!, 1).normalize()
+      if (normal.x * pos.x + normal.z * pos.z < 0) normal.negate()
+      pos.addScaledVector(normal, 0.35)
+      const baja = mezcla(x, q.abajo!, 100).addScaledVector(normal, 0.35).sub(pos).normalize()
+      puntos.push(pos.clone(), pos.clone().addScaledVector(baja, k % 5 === 0 ? 1.4 : 0.75))
+      if (previo) puntos.push(previo, pos.clone())
+      previo = pos.clone()
+    })
+    return puntos
+  }
+}
+
+/**
+ * La camiseta, cortada como una de verdad: delantero y espalda en forma de
+ * T, con la manga corta de una pieza con el cuerpo. Se cosen hombros, la
+ * parte de arriba de la manga, la de debajo y los costados; escote, puños y
+ * bajo quedan abiertos. La manga es tela doble y plana que cae sola: así
+ * cuelga una manga vacía en un maniquí sin brazos.
+ *
+ * Medidas en cm del patrón (v es la altura en el maniquí): ancho de pecho 52
+ * (94 de contorno más 10 de holgura), largo hasta la cadera, manga de 20 cm
+ * inclinada 15° y 32 cm de contorno de puño. El delantero lleva el escote 5
+ * cm más bajo que la espalda.
+ */
+function camiseta(m: Maniqui, fisica: Fisica): Pieza {
+  const k = m.k
+  const lado: [number, number][] = [
+    [9.5, 43.5], // cuello, en el hombro
+    [20, 37], // punta del hombro
+    [39.3, 31.8], // puño, arriba
+    [35.2, 16.5], // puño, abajo
+    [26, 19], // axila
+    [27, -24], // bajo, en el costado
+  ]
+  const pieza = (escote: [number, number][]) => {
+    const derecha = [...escote, ...lado].map(([u, v]): [number, number] => [u * k, v])
+    const izquierda = derecha
+      .slice(1)
+      .reverse()
+      .map(([u, v]): [number, number] => [-u, v])
+    return poligono([...derecha, ...izquierda])
+  }
+  const delantero = pieza([
+    [0, 37],
+    [3.2, 37.6],
+    [6, 39.1],
+    [8.2, 41],
+  ])
+  const espalda = pieza([
+    [0, 42],
+    [3.5, 42.1],
+    [7, 42.6],
+  ])
+  // La misma caja y el mismo paso: la cuadrícula de las dos piezas coincide.
+  espalda.caja = delantero.caja
+  const h = pasoPara(delantero, NUDOS_POR_PIEZA)
+  const mallaDelantero = mallar(delantero, h)
+  const mallaEspalda = mallar(espalda, h)
+  const colocar = new Colocacion(m, 1)
+  const general = claseGeneral(colocar)
+  // Los puños: el segmento entre sus dos esquinas, a cada lado.
+  const [, , [pu, pv], [qu, qv]] = lado
+  const puño = (u: number, v: number) => {
+    const a: [number, number] = [pu * k * Math.sign(u), pv]
+    const b: [number, number] = [qu * k * Math.sign(u), qv]
+    const eu = b[0] - a[0]
+    const ev = b[1] - a[1]
+    const t = Math.min(Math.max(((u - a[0]) * eu + (v - a[1]) * ev) / (eu * eu + ev * ev), 0), 1)
+    return Math.hypot(u - a[0] - t * eu, v - a[1] - t * ev) < 0.6 * h
+  }
+  const { patron, bases } = dosPiezas(
+    m,
+    mallaDelantero,
+    mallaEspalda,
+    (malla, i) => (puño(malla.u[i], malla.v[i]) ? 'abierto' : general(malla, i)),
+    undefined,
+    [delantero, espalda],
+  )
+  const tela = patron.crear(calibrar(fisica, 0.015))
+  tela.maniqui = m
+  return terminar(patron, tela, reglaEnPlano(mallaDelantero, bases[0], tela, 10))
+}
+
+/** La máscara de una prenda del taller, reducida: 1 es prenda, 0 fondo. */
+export type Silueta = { w: number; h: number; datos: Float32Array }
+/** Dónde va en el maniquí: de los hombros, de la cintura para abajo, o las dos cosas. */
+export type Colocar = 'top' | 'full' | 'bottom'
+
+function muestra(s: Silueta, x: number, y: number) {
+  if (x < 0 || y < 0 || x > s.w - 1 || y > s.h - 1) return 0
+  const x0 = Math.min(Math.floor(x), s.w - 2)
+  const y0 = Math.min(Math.floor(y), s.h - 2)
+  const fx = x - x0
+  const fy = y - y0
+  const d = s.datos
+  const i = y0 * s.w + x0
+  return (
+    (d[i] * (1 - fx) + d[i + 1] * fx) * (1 - fy) +
+    (d[i + s.w] * (1 - fx) + d[i + s.w + 1] * fx) * fy
+  )
+}
+
+/**
+ * Una prenda del taller (una foto, o la que la IA hizo de un boceto) a partir
+ * de su silueta: delantero y espalda con su forma, cosidos por donde dan a un
+ * lado y por el hombro y la manga, abiertos por el escote, el bajo y los puños.
+ *
+ * Una foto no dice cuánto mide la prenda. La ESCALA sale de ajustarla al
+ * maniquí: la cintura de un vestido a la del maniquí con 3 cm de holgura, el
+ * cuerpo de una parte de arriba al pecho con 6, la cintura de una de abajo
+ * con 2, y en los tres casos que llegue a los costados donde el maniquí es
+ * más ancho. Lo vertical va con la misma escala, salvo que la prenda acabase
+ * por debajo del suelo: un figurín tiene las piernas muy largas.
+ */
+export function prendaDeSilueta(
+  silueta: Silueta,
+  colocar: Colocar,
+  talla: Talla,
+  fisica: Fisica,
+  conFoto: boolean,
+): Pieza {
+  const m = maniquiDeTalla(talla)
+  const col = new Colocacion(m, 1)
+  const { w, datos } = silueta
+  let x0 = w
+  let x1 = 0
+  let y0 = silueta.h
+  let y1 = 0
+  for (let y = 0; y < silueta.h; y++)
+    for (let x = 0; x < w; x++)
+      if (datos[y * w + x] > 0.5) {
+        x0 = Math.min(x0, x)
+        x1 = Math.max(x1, x)
+        y0 = Math.min(y0, y)
+        y1 = Math.max(y1, y)
+      }
+  const cx = Math.round((x0 + x1) / 2)
+  const alto = Math.max(y1 - y0, 1)
+  /** Ancho de la prenda en la fila py, contando solo el tramo que pasa por el centro. */
+  const tramo = (py: number) => {
+    const y = Math.round(py)
+    if (datos[y * w + cx] <= 0.5) return 0
+    let a = cx
+    let b = cx
+    while (a > 0 && datos[y * w + a - 1] > 0.5) a--
+    while (b < w - 1 && datos[y * w + b + 1] > 0.5) b++
+    return b - a + 1
+  }
+  const filas = (de: number, a: number) => {
+    const r: number[] = []
+    for (let py = y0 + de * alto; py <= y0 + a * alto; py++) r.push(py)
+    return r
+  }
+  let sx = 60 / Math.max(x1 - x0, 1)
+  let ancla = y0
+  let yAncla = 42.5
+  let largoMax = 85
+  if (colocar === 'top') {
+    const anchos = filas(0.3, 0.8)
+      .map(tramo)
+      .filter((a) => a > 0)
+      .sort((a, b) => a - b)
+    if (anchos.length) sx = (2 * col.mitad(10) + 6) / anchos[Math.floor(anchos.length / 4)]
+  } else if (colocar === 'full') {
+    let mejor = Infinity
+    for (const py of filas(0.15, 0.6)) {
+      const a = tramo(py)
+      if (a > 0 && a < mejor) {
+        mejor = a
+        ancla = py
+      }
+    }
+    if (mejor < Infinity) sx = (2 * col.mitad(0) + 3) / mejor
+    // Pero la escala la da el cuerpo (como en una parte de arriba), no la
+    // cintura: en un figurín la cintura dibujada es tan estrecha que,
+    // ajustándola al maniquí, el cuerpo salía el doble de ancho y con alas a
+    // los lados. La cintura ya se ensancha luego, fila a fila, hasta rodearlo.
+    const cuerpo: number[] = []
+    for (let py = y0 + 0.3 * (ancla - y0); py <= ancla; py++) {
+      const a = tramo(py)
+      if (a > 0) cuerpo.push(a)
+    }
+    cuerpo.sort((a, b) => a - b)
+    if (cuerpo.length >= 4)
+      sx = Math.min(sx, (2 * col.mitad(10) + 6) / cuerpo[Math.floor(cuerpo.length / 4)])
+    yAncla = 0
+  } else {
+    const a = tramo(y0 + 0.03 * alto)
+    if (a > 0) sx = (2 * col.mitad(1) + 2) / a
+    yAncla = 2
+    largoMax = 2 - (Y_SUELO_CM + 3)
+  }
+  // Escala vertical: la misma, sin pasar del cuello ni del suelo.
+  let syArriba = sx
+  let syAbajo = sx
+  const verticales = () => {
+    syArriba = ancla > y0 ? Math.min(sx, 46 / (ancla - y0)) : sx
+    syAbajo =
+      colocar === 'full'
+        ? Math.min(sx, -(Y_SUELO_CM + 3) / Math.max(y1 - ancla, 1))
+        : Math.min(sx, largoMax / alto)
+  }
+  const vDe = (py: number) =>
+    py < ancla ? yAncla + (ancla - py) * syArriba : yAncla - (py - ancla) * syAbajo
+  const pyDe = (v: number) =>
+    v > yAncla ? ancla - (v - yAncla) / syArriba : ancla + (yAncla - v) / syAbajo
+  verticales()
+  // Escala horizontal fila a fila. Bajo el ancla, si lo vertical se encogió
+  // para no pasar del suelo, lo horizontal se encoge igual: el dibujo conserva
+  // su aspecto (un figurín con un volante de 7 cintas de ancho salía con
+  // 3 m de bajo). Y en cada fila, que llegue a los costados donde el maniquí
+  // es más ancho (pecho y cadera).
+  //
+  // Dos escalas por fila: `escala` para la tira central (la que pasa por el
+  // centro, que es la que rodea el cuerpo) y `base` para lo que queda fuera
+  // de ella, como una manga que cuelga separada: estirada con la tira
+  // central, la manga se abría hacia fuera y se enroscaba.
+  const izq = new Float64Array(silueta.h)
+  const der = new Float64Array(silueta.h)
+  for (let py = y0; py <= y1; py++) {
+    if (datos[py * w + cx] <= 0.5) continue
+    let a = cx
+    let b = cx
+    while (a > 0 && datos[py * w + a - 1] > 0.5) a--
+    while (b < w - 1 && datos[py * w + b + 1] > 0.5) b++
+    izq[py] = cx - a + 0.5
+    der[py] = b - cx + 0.5
+  }
+  const base = new Float64Array(silueta.h)
+  const escala = new Float64Array(silueta.h)
+  for (let vuelta = 0; vuelta < 2; vuelta++) {
+    for (let py = 0; py < silueta.h; py++) {
+      const t = Math.min(Math.max(((py - ancla) * syAbajo) / 25, 0), 1)
+      let e = colocar === 'top' ? sx : sx + (Math.min(syAbajo, sx) - sx) * t * t * (3 - 2 * t)
+      base[py] = e
+      const y = vDe(py)
+      const a = izq[py] + der[py]
+      // La silueta es una PROYECCIÓN: el ancho que se ve de una falda con
+      // vuelo es el diámetro de la campana, y la tela que la rodea es más.
+      // Por debajo de la axila, el ancho visto se convierte en el arco de un
+      // cuarto de elipse: el casco y, si es más ancha que él, una campana
+      // tan honda como ancha le sobra. Tomándolo como ancho de patrón, el
+      // vuelo no tenía tela para sostenerse y caía pegado a las piernas.
+      // En una parte de arriba no: ahí, si la tira central es ancha bajo la
+      // axila, es porque lleva las mangas del dibujo con los brazos abiertos,
+      // y la campana salía como el ala de un sombrero.
+      if (a > 0 && y < Y_AXILA && colocar !== 'top') {
+        const visto = (a / 2) * e
+        const [ancho, hondo] = col.semiejes(y)
+        const arco = cuartoDeElipse(visto, hondo + Math.max(0, visto - ancho)) + 0.5
+        e *= Math.max(1, arco / visto)
+      } else if (a > 0 && y > -28 && y < 26) e = Math.max(e, (2 * col.mitad(y) + 1) / a)
+      escala[py] = e
+    }
+    // En una parte de abajo la cintura manda: si tuvo que ensancharse para
+    // rodear el maniquí, la escala de toda la prenda sube con ella. En un
+    // vestido no: ahí la cintura de un figurín es demasiado estrecha.
+    if (colocar === 'bottom') sx = Math.max(sx, escala[Math.round(ancla)])
+    verticales()
+  }
+  // Suavizadas, para que el contorno no salga a escalones.
+  const suavizar = (fila: Float64Array) =>
+    Float64Array.from(fila, (_, py) => {
+      let suma = 0
+      let k = 0
+      for (let d = -4; d <= 4; d++) {
+        const q = py + d
+        if (q >= 0 && q < silueta.h) {
+          suma += fila[q]
+          k++
+        }
+      }
+      return suma / k
+    })
+  const escalaS = suavizar(escala)
+  const baseS = suavizar(base)
+  const en = (fila: Float64Array, py: number) => {
+    const q = Math.min(Math.max(py, 0), silueta.h - 1.001)
+    const f = Math.floor(q)
+    return fila[f] + (fila[f + 1] - fila[f]) * (q - f)
+  }
+  const pxDe = (u: number, v: number) => {
+    const py = pyDe(v)
+    const ec = en(escalaS, py)
+    const fila = Math.round(Math.min(Math.max(py, 0), silueta.h - 1))
+    const r = u < 0 ? izq[fila] : der[fila]
+    const a = Math.abs(u)
+    const signo = u < 0 ? -1 : 1
+    if (a <= r * ec) return cx + (signo * a) / ec
+    return cx + signo * (r + (a - r * ec) / en(baseS, py))
+  }
+  let ancho = 0
+  for (let py = y0; py <= y1; py++)
+    for (const [r, hasta] of [
+      [izq[py], cx - x0 + 1],
+      [der[py], x1 - cx + 1],
+    ])
+      ancho = Math.max(ancho, r * escalaS[py] + Math.max(0, hasta - r) * baseS[py])
+  const plano: Plano = {
+    dentro: (u, v) => muestra(silueta, pxDe(u, v), pyDe(v)) - 0.5,
+    caja: [-ancho, vDe(y1 + 1), ancho, vDe(y0 - 1)],
+  }
+  const malla = mallar(plano, pasoPara(plano, NUDOS_POR_PIEZA))
+  const foto = conFoto
+    ? (u: number, v: number): [number, number] => [pxDe(u, v) / silueta.w, 1 - pyDe(v) / silueta.h]
+    : undefined
+  const { patron, bases } = dosPiezas(
+    m,
+    malla,
+    malla,
+    claseGeneral(col),
+    foto,
+    colocar === 'top' ? undefined : [plano, plano],
+  )
+  const tela = patron.crear(calibrar(fisica, 0.015))
+  tela.maniqui = m
+  return terminar(
+    patron,
+    tela,
+    reglaEnPlano(malla, bases[0], tela, colocar === 'bottom' ? -10 : 10),
+  )
 }
 
 /**

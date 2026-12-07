@@ -10,9 +10,12 @@ import {
   caidaEstatica,
   maniquiDeTalla,
   prenda as construirPrenda,
+  prendaDeSilueta,
   reglaDelEnsayo,
+  type Colocar,
   type Pieza,
   type Prenda,
+  type Silueta,
   type Talla,
 } from './modelos'
 import { fisicaDe } from './tela'
@@ -26,11 +29,34 @@ const acciones = [
   'Alejar',
   'Restablecer la vista',
 ]
-type Props = { telas: Fabric[]; prenda: Prenda; talla: Talla; regla: boolean; caida?: Caida }
+/** Una prenda del taller: su silueta, dónde va y, si se pide, su foto encima. */
+export type PrendaDelTaller = {
+  id: number
+  nombre: string
+  silueta: Silueta
+  colocar: Colocar
+  foto: string | null
+}
+type Props = {
+  telas: Fabric[]
+  prenda: Prenda | PrendaDelTaller
+  talla: Talla
+  regla: boolean
+  caida?: Caida
+}
 type Estado = 'preparando' | 'cayendo' | 'reposo' | 'pausa'
 
-/** Velocidad del viento al pulsar «Viento» (m/s): una brisa. */
+/** Velocidad del viento (m/s): una brisa. */
 const VIENTO = 2.5
+/** De dónde sopla (radianes alrededor del eje vertical; ver `Tela.vientoDesde`). */
+export const VIENTOS = {
+  frente: { texto: 'De frente', desde: 0 },
+  izquierda: { texto: 'Desde la izquierda', desde: -Math.PI / 2 },
+  derecha: { texto: 'Desde la derecha', desde: Math.PI / 2 },
+  atras: { texto: 'Desde atrás', desde: Math.PI },
+  remolino: { texto: 'Cambiante, en remolino', desde: null },
+} as const
+type Viento = keyof typeof VIENTOS
 /** Por debajo de esto (m por cuadro, lo que más se mueve) la tela está quieta. */
 const QUIETA = 0.0005
 /** Tiempo máximo de caída antes de darla por asentada (s). */
@@ -48,16 +74,18 @@ export default function Escenario({ telas, prenda, talla, regla, caida }: Props)
   const ejecutar = useRef<(i: number) => void>(() => {})
   const fisica = useRef({
     soltar: () => {},
-    viento: (_: boolean) => {},
+    viento: (_: Viento | null) => {},
     pausar: (_: boolean) => {},
   })
   const [fallo, setFallo] = useState('')
   const [motor, setMotor] = useState<T.WebGLRenderer | null>(null)
   const [estado, setEstado] = useState<Estado>('preparando')
-  const [viento, setViento] = useState(false)
+  const [viento, setViento] = useState<Viento | null>(null)
   const [pausa, setPausa] = useState(false)
-  const opciones = useRef({ viento, pausa })
-  opciones.current = { viento, pausa }
+  const opciones = useRef({ viento: viento !== null, pausa })
+  opciones.current = { viento: viento !== null, pausa }
+  const direccion = useRef<Viento | null>(viento)
+  direccion.current = viento
   const sinWebGL = !motor
   const anunciar = useAnunciar()
   const vista = useRef<{ pos: T.Vector3; modo: boolean } | null>(null)
@@ -102,11 +130,18 @@ export default function Escenario({ telas, prenda, talla, regla, caida }: Props)
     control.enablePan = false
     control.minPolarAngle = 0.12
     control.maxPolarAngle = Math.PI * 0.83
+    const forma =
+      typeof prenda === 'string'
+        ? prenda
+        : ({ top: 'camiseta', full: 'vestido', bottom: 'pantalon' } as const)[prenda.colocar]
     const encuadre = caida
       ? { y: 0, d: 0 }
-      : { camiseta: { y: 12, d: 150 }, falda: { y: -12, d: 200 }, vestido: { y: -18, d: 245 } }[
-          prenda
-        ]
+      : {
+          camiseta: { y: 12, d: 150 },
+          falda: { y: -12, d: 200 },
+          vestido: { y: -18, d: 245 },
+          pantalon: { y: -40, d: 260 },
+        }[forma]
     control.target.set(0, encuadre.y, 0)
     const inicial = caida
       ? new T.Vector3(18, 28, 37)
@@ -186,7 +221,21 @@ export default function Escenario({ telas, prenda, talla, regla, caida }: Props)
         ...acabado(referencia),
       })
       escenas.push(escena)
-      if (tela.texture_url) {
+      const foto = typeof prenda === 'string' ? null : prenda.foto
+      if (foto) {
+        // La foto de la prenda encima (segundas coordenadas); la tela solo pone la física.
+        const tex = new T.TextureLoader().load(foto, (t) => {
+          if (!activo) return
+          t.colorSpace = T.SRGBColorSpace
+          t.channel = 1
+          t.anisotropy = renderer.capabilities.getMaxAnisotropy()
+          material.map = t
+          material.color.set(0xffffff)
+          material.needsUpdate = true
+          pintar()
+        })
+        texturas.push(tex)
+      } else if (tela.texture_url) {
         const tex = new T.TextureLoader().load(
           tela.texture_url,
           (t) => {
@@ -295,8 +344,17 @@ export default function Escenario({ telas, prenda, talla, regla, caida }: Props)
         }
         const m = maniquiDeTalla(talla)
         escena.add(m.malla())
-        const pieza = construirPrenda(prenda, talla, fisicaDe(telas[i]))
-        pieza.tela.viento = opciones.current.viento ? VIENTO : 0
+        const pieza =
+          typeof prenda === 'string'
+            ? construirPrenda(prenda, talla, fisicaDe(telas[i]))
+            : prendaDeSilueta(
+                prenda.silueta,
+                prenda.colocar,
+                talla,
+                fisicaDe(telas[i]),
+                Boolean(prenda.foto),
+              )
+        soplar(pieza)
         const malla = new T.Mesh(pieza.geometria, materiales[i])
         malla.castShadow = malla.receiveShadow = true
         escena.add(malla)
@@ -311,22 +369,26 @@ export default function Escenario({ telas, prenda, talla, regla, caida }: Props)
       if (!caida) despertar()
     }, 30)
 
+    function soplar(p: Pieza) {
+      const d = direccion.current
+      p.tela.viento = d ? VIENTO : 0
+      p.tela.vientoDesde = d ? VIENTOS[d].desde : 0
+    }
+
     fisica.current = {
       soltar: () => {
         if (!piezas.length) return
-        // Se vuelve a construir la prenda en su sitio de partida.
-        piezas.forEach((p, i) => {
-          const nueva = construirPrenda(prenda, talla, fisicaDe(telas[i]))
-          p.tela.x.set(nueva.tela.x)
-          p.tela.previa.set(nueva.tela.x)
+        // A su sitio de partida, guardado al construirla: no se vuelve a construir.
+        piezas.forEach((p) => {
+          p.tela.x.set(p.inicio)
+          p.tela.previa.set(p.inicio)
           p.tela.v.fill(0)
-          nueva.geometria.dispose()
         })
         dibujarTela()
         despertar()
       },
-      viento: (si) => {
-        piezas.forEach((p) => (p.tela.viento = si ? VIENTO : 0))
+      viento: () => {
+        piezas.forEach(soplar)
         // Al quitarlo, la cuenta hasta el reposo empieza de nuevo.
         if (piezas.length) despertar()
       },
@@ -407,7 +469,10 @@ export default function Escenario({ telas, prenda, talla, regla, caida }: Props)
           aria-label={
             (caida
               ? 'Caída de la tela sobre un disco'
-              : prenda + ' en talla ' + talla + ' sobre un maniquí de modista') +
+              : (typeof prenda === 'string' ? prenda : prenda.nombre) +
+                ' en talla ' +
+                talla +
+                ' sobre un maniquí de modista') +
             '. ' +
             telas.map((t) => t.name + '. ' + t.accessible_description).join('. ')
           }
@@ -451,7 +516,9 @@ export default function Escenario({ telas, prenda, talla, regla, caida }: Props)
             {
               {
                 preparando: 'Preparando la tela…',
-                cayendo: viento ? 'Con viento' : 'La tela está cayendo…',
+                cayendo: viento
+                  ? 'Viento: ' + VIENTOS[viento].texto.toLocaleLowerCase('es')
+                  : 'La tela está cayendo…',
                 reposo: 'En reposo',
                 pausa: 'En pausa',
               }[estado]
@@ -478,23 +545,39 @@ export default function Escenario({ telas, prenda, talla, regla, caida }: Props)
             type="button"
             className="btn-ghost"
             disabled={estado === 'preparando'}
-            onClick={() => fisica.current.soltar()}
+            onClick={() => {
+              // Soltarla es querer verla caer: si estaba en pausa, sigue.
+              if (pausa) {
+                opciones.current.pausa = false
+                setPausa(false)
+              }
+              fisica.current.soltar()
+            }}
           >
             Soltar la tela otra vez
           </button>
-          <button
-            type="button"
-            className="btn-ghost"
-            aria-pressed={viento}
-            disabled={estado === 'preparando'}
-            onClick={() => {
-              opciones.current.viento = !viento
-              setViento(!viento)
-              fisica.current.viento(!viento)
-            }}
-          >
+          <label className="flex items-center gap-2">
             Viento
-          </button>
+            <select
+              className="campo"
+              value={viento ?? ''}
+              disabled={estado === 'preparando'}
+              onChange={(e) => {
+                const nuevo = (e.target.value || null) as Viento | null
+                opciones.current.viento = nuevo !== null
+                direccion.current = nuevo
+                setViento(nuevo)
+                fisica.current.viento(nuevo)
+              }}
+            >
+              <option value="">Sin viento</option>
+              {(Object.keys(VIENTOS) as Viento[]).map((k) => (
+                <option key={k} value={k}>
+                  {VIENTOS[k].texto}
+                </option>
+              ))}
+            </select>
+          </label>
           <button
             type="button"
             className="btn-ghost"

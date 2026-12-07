@@ -3,7 +3,25 @@
 > Documento vivo. Se actualiza al cerrar cada etapa.
 
 **Etapa actual:** prueba virtual de telas, bocetos convertidos en prenda con IA, y el probador sobre la foto de una persona.
-**Última actualización:** 2026-12-06
+**Última actualización:** 2026-12-07
+
+---
+
+## Qué pasó el 2026-12-07: el 3D se asienta, mangas de verdad y el taller
+
+- **La tela ya no se queda «pausada»**: era el sesgo del orden de
+  Gauss-Seidel; dos pasadas (ida y vuelta) por subpaso, y todo se asienta
+  en 2–6 s. «Soltar» ya no reconstruye la prenda y reanuda si estaba en pausa.
+- **La camiseta se corta en piezas planas** (delantero y espalda en T,
+  `piezas.ts`), cosidas por hombros, costados y bajo la manga: las mangas
+  caen junto al costado o se abren según la tela.
+- **Viento con dirección**: de frente, izquierda, derecha, atrás o remolino.
+- **Prendas y bocetos del taller en 3D**: su máscara es el patrón
+  (`prendaDeSilueta`, `silueta.ts`), con «Se coloca como» y «Con la foto de
+  la prenda»; y «Mis telas» en la lista de telas. Las siete del usuario se
+  asientan; el vestido de noche del boceto es el caso difícil (columna con
+  pliegues, no sirena). Detalle en `docs/sprint14/informe-3d.md`.
+- Falta: verlo en un teléfono y subir el commit.
 
 ---
 

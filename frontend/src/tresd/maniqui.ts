@@ -216,7 +216,32 @@ export class Maniqui {
     const y = p[i * 3 + 1]
     const z = p[i * 3 + 2]
     const yCm = y * 100
-    if (yCm < Y_BAJO || yCm > Y_CUELLO) return false
+    if (yCm < Y_BAJO || yCm > Y_CUELLO) {
+      // Las tapas: el busto es un sólido cerrado, no un tubo. Sin ellas, una
+      // partícula en el canto de abajo entraba y salía sin fin (0,6 mm por
+      // cuadro, medido en una camiseta) y la prenda no llegaba a pararse.
+      const arriba = yCm > Y_CUELLO
+      const borde = (arriba ? Y_CUELLO : Y_BAJO) / 100
+      const hueco = arriba ? y - borde : borde - y
+      if (hueco >= grosor) return false
+      const rho = Math.hypot(x, z)
+      const theta = Math.atan2(x, z)
+      const R = this.tabla(arriba ? Y_CUELLO : Y_BAJO, theta) + grosor
+      if (rho >= R) return false
+      // Sale por donde menos haya que mover: por la tapa o por el lado.
+      if (grosor - hueco <= R - rho || rho < 1e-6) {
+        p[i * 3 + 1] = borde + (arriba ? grosor : -grosor)
+        normal[0] = normal[2] = 0
+        normal[1] = arriba ? 1 : -1
+      } else {
+        p[i * 3] *= R / rho
+        p[i * 3 + 2] *= R / rho
+        normal[0] = x / rho
+        normal[1] = 0
+        normal[2] = z / rho
+      }
+      return true
+    }
     const rho = Math.hypot(x, z)
     const fila = Math.min(Math.round((yCm - Y_BAJO) / PASO_Y), this.filas - 1)
     if (rho > this.maximo[fila] + grosor + 0.01) return false
