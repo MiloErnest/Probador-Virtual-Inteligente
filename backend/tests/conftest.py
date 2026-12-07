@@ -90,6 +90,12 @@ def sin_gastar_dinero(monkeypatch):
     # veces al día la agotaría antes de que nadie la usara.
     monkeypatch.setattr(settings, "VTO_PROVIDER", "none")
     monkeypatch.setattr(settings, "HF_TOKEN", "")
+    # Y el cliente de Google del `.env` no es de las pruebas: con él puesto
+    # (07/12/2026), «sin configurar no hay botón» fallaba. Las que lo
+    # necesitan ponen uno falso (`con_google`).
+    monkeypatch.setattr(settings, "GOOGLE_CLIENT_ID", "")
+    monkeypatch.setattr(settings, "GOOGLE_CLIENT_SECRET", "")
+    monkeypatch.setattr(settings, "GOOGLE_REDIRECT_URI", "")
 
 
 @pytest.fixture(autouse=True)

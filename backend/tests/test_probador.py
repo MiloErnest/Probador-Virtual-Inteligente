@@ -640,6 +640,38 @@ def test_una_prenda_de_arriba_se_encuadra_sin_las_piernas() -> None:
     assert V._encuadre_por_categoria(etiquetas, 2.0, tamano, GarmentCategory.TOP) == entera
 
 
+def test_una_prenda_de_abajo_se_encuadra_de_la_cintura_a_los_pies() -> None:
+    """Ep11-Hu16, medido el 07/12/2026 con el pantalón de la prueba 42.
+
+    Sin la cabeza, el modelo pone el pantalón igual de bien, y lo ve con
+    302 px de ancho en vez de 185.
+    """
+    etiquetas = np.full((400, 300), P.FONDO, dtype=np.uint8)
+    etiquetas[40:90, 130:170] = P.CARA
+    etiquetas[90:200, 110:190] = P.ROPA_ARRIBA
+    etiquetas[200:300, 115:185] = P.PANTALON
+    etiquetas[300:370, 120:180] = P.PIERNA_IZQ
+    etiquetas[370:380, 120:180] = P.ZAPATO_IZQ
+    tamano = (600, 800)
+
+    entera = V._encuadre_por_categoria(etiquetas, 2.0, tamano, GarmentCategory.FULL)
+    abajo = V._encuadre_por_categoria(etiquetas, 2.0, tamano, GarmentCategory.BOTTOM)
+    assert abajo[1] > 2 * 90, "la cabeza no entra"
+    assert abajo[1] < 2 * 200, "un poco de lo de encima de la cintura, sí"
+    assert abajo[3] >= 2 * 380, "y hasta los pies"
+    assert (abajo[3] - abajo[1]) < 0.75 * (entera[3] - entera[1])
+    assert abs((abajo[2] - abajo[0]) / (abajo[3] - abajo[1]) - V.PROPORCION) < 0.01
+
+    # Una falda o un cinturón también marcan la cintura.
+    etiquetas[etiquetas == P.PANTALON] = P.FALDA
+    assert V._encuadre_por_categoria(etiquetas, 2.0, tamano, GarmentCategory.BOTTOM) == abajo
+
+    # Sin prenda de abajo reconocible (un vestido no dice dónde está la
+    # cintura), el cuerpo entero, como antes.
+    etiquetas[etiquetas == P.FALDA] = P.VESTIDO
+    assert V._encuadre_por_categoria(etiquetas, 2.0, tamano, GarmentCategory.BOTTOM) == entera
+
+
 def test_la_prenda_que_llega_al_pie_del_cuadro_se_avisa() -> None:
     """Un abrigo probado como «parte de arriba» quedaría cortado en recto."""
     assert V._aviso() is None

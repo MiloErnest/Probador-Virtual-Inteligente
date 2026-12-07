@@ -29,8 +29,16 @@ abrigo probado como «parte de arriba»— y quede cortada en recto. Se detecta
 (la prenda llega al pie del cuadro, y el cuadro no es el final de la foto) y
 se avisa de que se pruebe como vestido, que encuadra el cuerpo entero.
 
-Solo la parte de arriba: en el taller no había ninguna prenda de abajo con
-la que medir si el modelo trabaja bien sin ver la cabeza.
+Para una prenda de abajo, de algo por encima de la cintura a los pies
+(Ep11-Hu16). Hasta el 07/12/2026 iba el cuerpo entero: en el taller no había
+ninguna prenda de abajo con la que medir si el modelo trabaja bien sin ver la
+cabeza. Medido con la primera (un pantalón floral, prueba 42, misma foto y
+misma semilla): sin la cabeza pone el pantalón igual de bien —las manos
+siguen en los bolsillos, las zapatillas como estaban, sin avisos— y el
+pantalón pasa de 185 a 302 px de ancho y de 368 a 598 de alto en lo que ve
+el modelo, así que el estampado sale con más detalle. En la cintura, las dos
+fallan a su manera: con el cuerpo entero el modelo alargó la camisa, y
+encuadrado subió algo la cinturilla sobre el bajo de la camisa.
 """
 
 from __future__ import annotations
@@ -62,6 +70,16 @@ AIRE = 0.06
 #: medio muslo: caben las manos con los brazos caídos y una prenda nueva algo
 #: más larga que la vieja.
 BAJO_LA_PRENDA = 0.35
+
+#: Para una prenda de abajo, cuánto por encima de la cintura de la que lleva
+#: puesta entra en el cuadro, en fracción de lo que hay de la cintura a los
+#: pies. Con 0,15 entran las manos en los bolsillos y el bajo de la camisa:
+#: el modelo ve dónde acaba la prenda de arriba.
+SOBRE_LA_CINTURA = 0.15
+
+#: Lo que el analizador reconoce como prenda de abajo puesta. El vestido no:
+#: empieza en los hombros, y no dice dónde está la cintura.
+ROPA_DE_ABAJO = (P.FALDA, P.PANTALON, P.CINTURON)
 
 #: Una fila cuenta como «con prenda» si tiene al menos esta parte de la
 #: anchura de la fila que más tiene: unas motas mal etiquetadas en los pies
@@ -315,9 +333,18 @@ def _encuadre_por_categoria(
     """La caja que se le manda al modelo: la persona, o la parte que la prenda viste.
 
     Ver la cabecera. Si la persona no lleva nada que el analizador reconozca
-    como prenda de arriba, no hay referencia para cortar y va el cuerpo entero.
+    como prenda de arriba (o de abajo, para una de abajo), no hay referencia
+    para cortar y va el cuerpo entero.
     """
     figura = etiquetas != P.FONDO
+    if categoria is GarmentCategory.BOTTOM:
+        con_prenda = np.nonzero(np.isin(etiquetas, ROPA_DE_ABAJO).any(axis=1))[0]
+        con_figura = np.nonzero(figura.any(axis=1))[0]
+        if len(con_prenda) and len(con_figura):
+            cintura, pies = int(con_prenda[0]), int(con_figura[-1])
+            corte = max(0, cintura - round(SOBRE_LA_CINTURA * max(0, pies - cintura)))
+            figura = figura.copy()
+            figura[:corte] = False
     if categoria is GarmentCategory.TOP:
         por_fila = np.isin(etiquetas, list(ROPA[GarmentCategory.TOP])).sum(axis=1)
         con_prenda = np.nonzero(por_fila >= max(1.0, FILA_CON_PRENDA * por_fila.max()))[0]

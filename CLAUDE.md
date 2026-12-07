@@ -133,7 +133,7 @@ $env:DB_PORT = "5433"; docker compose --profile full up -d --build
 ```
 
 Ejecutar pruebas: `pytest` desde `backend/` con el venv activo. Usan SQLite en
-memoria — **no necesitan PostgreSQL levantado**. Son 280: las del contrato de la
+memoria — **no necesitan PostgreSQL levantado**. Son 286: las del contrato de la
 API; en `tests/test_motor.py`, las propiedades medidas del motor — cada una
 es un caso que falló de verdad antes de arreglarse—; en `tests/test_mis_telas.py`,
 una por criterio de aceptación de Ep6-Hu7 a Hu11; y en
@@ -462,8 +462,13 @@ probar con la prenda en `ready`.
    «parte de arriba» va de la cabeza a medio muslo (`BAJO_LA_PRENDA`). Medido
    en las dos fotos de cuerpo entero: la persona pasa de 193 a 318 px de ancho
    en lo que ve el modelo, y de 220 a 338. Si la prenda llega al pie del
-   cuadro se avisa de que se pruebe como «Vestido o mono». Solo arriba: no
-   había ninguna prenda de abajo en el taller con la que medirlo.
+   cuadro se avisa de que se pruebe como «Vestido o mono». **Y desde el
+   07/12/2026, una «parte de abajo» va de algo por encima de la cintura a los
+   pies** (`SOBRE_LA_CINTURA`, Ep11-Hu16): medido con la primera prenda de
+   abajo del taller (prueba 42, misma semilla), el modelo la pone igual de
+   bien sin ver la cabeza y el pantalón pasa de 185 a 302 px de ancho. La
+   cintura la marca el pantalón, la falda o el cinturón que lleva puesto;
+   con un vestido no se sabe dónde está, y va el cuerpo entero.
 6. **Licencias**: FASHN y onnxruntime son libres; los pesos del analizador
    derivan de SegFormer de NVIDIA, de uso NO comercial. Vale para un proyecto
    universitario, no para venderlo.

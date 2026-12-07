@@ -7,6 +7,26 @@
 
 ---
 
+## Qué pasó el 2026-12-07 (tercera parte): encuadre para las prendas de abajo, Google y el teléfono
+
+- **Las prendas de abajo se encuadran de la cintura a los pies** (Ep11-Hu16,
+  `vestir.py::_encuadre_por_categoria`, `SOBRE_LA_CINTURA = 0.15`). Hasta hoy
+  iban con el cuerpo entero porque no había ninguna prenda de abajo con la que
+  medirlo; el usuario subió un pantalón floral (prueba 42). Medido con la
+  misma foto y la misma semilla, una sola llamada a FASHN (37,9 s): sin la
+  cabeza pone el pantalón igual de bien, y lo ve con 302 px de ancho en vez de
+  185 (598 de alto en vez de 368). En la cintura las dos fallan a su manera:
+  con el cuerpo entero el modelo alargó la camisa; encuadrado, subió algo la
+  cinturilla sobre su bajo. Medición y hoja en
+  `Trello-TRAMA\diagnostico-probador\medicion_abajo.py` y `compuestas\abajo-2026-12-07\`.
+- **Entrar con Google, de punta a punta** con un cliente OAuth real (ver más
+  abajo, Ep5-Hu5). Las pruebas ya no leen el cliente del `.env`: el fixture
+  `sin_gastar_dinero` vacía también `GOOGLE_*` (con las claves puestas,
+  «sin configurar no hay botón» fallaba).
+- **La página «Sin conexión» enseña su ícono** (`sw.js`, caché `probador-v2`):
+  se guardaba y no se servía. Visto en un Android real (Ep3-Hu11), cuya app
+  se había instalado el 14/11 desde un túnel temporal ya cerrado.
+
 ## Qué pasó el 2026-12-07 (segunda parte): un panel por pasos, y el 3D solo con prendas base
 
 - **El panel del visor, por pasos** (`Controles.tsx`): 1 La prenda (tarjetas
