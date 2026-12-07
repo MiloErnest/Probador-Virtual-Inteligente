@@ -896,8 +896,11 @@ tabla de qué modelo admite qué caducaría con el siguiente modelo.
 
 `frontend/src/tresd/` (Ep8-Hu9 a Hu12). Lo hizo Astra (commit `db7c849`); el
 06/12/2026 se le dio física a la tela y un maniquí de modista, y el 07/12
-la camiseta pasó a piezas planas cosidas y entraron las prendas y bocetos del
-taller (su máscara es el patrón) y el viento con dirección. Informe y
+la camiseta pasó a piezas planas cosidas, entró el viento con dirección y el
+panel por pasos. **Solo prendas BASE** (camiseta, falda, vestido): las del
+taller se probaron en 3D el 07/12 y el usuario las retiró el mismo día —ninguna
+historia lo pide (la nota de Ep8-Hu9 lo deja fuera) y no se crean más—. El
+código quedó en el commit `6bdd88a` (`relieve.ts`, `prendaDeSilueta`). Informe y
 mediciones en `docs/sprint14/informe-3d.md`. Todo en el navegador: el backend
 solo da el ancho del mosaico (`tile_width_cm`) y el ensayo de caída
 (`app/tresd/caida.py`).
@@ -906,11 +909,9 @@ solo da el ancho del mosaico (`tile_width_cm`) y el ensayo de caída
 |---|---|
 | `maniqui.ts` | El busto: secciones superelipse con el pecho, `radio(y,θ)` en cm. Lo que se dibuja ES lo que la tela toca (`empujar`). |
 | `tela.ts` | XPBD en pasos pequeños: masas por gramaje, flexión isométrica, calibración con el voladizo de Peirce, colisiones, viento. |
-| `modelos.ts` | El patrón de cada prenda (`Patron`), las tallas, la regla cosida y la malla fija del ensayo de caída. La camiseta y las prendas del taller (`prendaDeSilueta`) son delantero y espalda planos. |
+| `modelos.ts` | El patrón de cada prenda (`Patron`), las tallas, la regla cosida y la malla fija del ensayo de caída. La camiseta son delantero y espalda planos. |
 | `piezas.ts` | Piezas planas como en patronaje: mallado en cuadrícula hasta la línea de corte, colocación alrededor del maniquí (alas para las mangas, campana para el vuelo) y qué borde se cose, se prende o queda abierto. |
-| `silueta.ts` | Lee la máscara de una prenda del taller (la que se guardó al subirla) a 320 px. |
 | `Escenario.tsx` | three.js, el bucle (se duerme en reposo), los controles y el modo «reducir movimiento». |
-| `relieve.ts` | «Tal como es»: el relieve de una prenda del taller desde su silueta, sin simular. Y la tela tendida a escala con las sombras de la foto (`tenirConTela`). |
 | `Controles.tsx` | El panel por pasos: tarjetas, píldoras y botones de símbolo, todos botones de opción de verdad. |
 
 ### Lo que costó encontrar
@@ -954,38 +955,19 @@ solo da el ancho del mosaico (`tile_width_cm`) y el ensayo de caída
 13. **El mallado lleva cada nudo del borde a la línea de corte** (Newton
     sobre `dentro`), y entran también los de fuera a menos de 0,3 celdas. Sin
     ello, el escote y el puño salían en dientes de sierra.
-14. **La silueta es una PROYECCIÓN.** El ancho que se ve de un vuelo es el
-    diámetro de la campana: por debajo de la axila (`Y_AXILA`) se convierte
-    en el arco de un cuarto de elipse, y ese vuelo se coloca en campana, no
-    como alas (caía en dos columnas arrugadas). Solo en la tira central:
-    una manga suelta conserva la escala de base. En las partes de arriba no
-    (con los brazos abiertos del dibujo salía un ala de sombrero).
-15. **Un figurín tiene la cintura imposible**: la escala de un vestido la da
-    el cuerpo, no la cintura; la cintura se ensancha fila a fila hasta rodear
-    el maniquí. Ajustada a la cintura, el cuerpo salía el doble de ancho.
-16. **Delantero y espalda solo se cosen si quedaron juntos** (a menos de
+14. **Delantero y espalda solo se cosen si quedaron juntos** (a menos de
     3 cm): el escalón de un volante tiene la misma clave delante y detrás,
     y la costura atravesaba el maniquí.
-17. **El maniquí tiene tapas arriba y abajo** (`empujar`): con el tubo abierto,
+15. **El maniquí tiene tapas arriba y abajo** (`empujar`): con el tubo abierto,
     el bajo de la camiseta temblaba 0,6 mm por cuadro en el borde inferior y
     nunca se daba por quieta.
-18. **Con el panel del navegador sin foco, `requestAnimationFrame` baja a
+16. **Con el panel del navegador sin foco, `requestAnimationFrame` baja a
     0,5 cuadros/s**: para mirar el reposo ahí, la clase `a11y-sin-animaciones`
-    en `<html>` y «Soltar». El vestido de noche del boceto tarda 9,8 s en
-    quedarse quieto: lo corta el tope de 8 s, ya casi parado.
-19. **Las prendas creadas no se cosen por defecto: se ven «Tal como es»**
-    (`relieve.ts`). Coser una silueta obliga a adivinar lo que la foto no
-    dice, y un vestido de figurín salía como otra prenda. El relieve pone de
-    frente la foto (o la prueba, o la tela con las sombras de la foto), ciñe
-    el maniquí donde lo toca —profundidad MÍNIMA del casco + 1 cm, también
-    al cerrar los costados, o el maniquí asomaba por la cintura— y se
-    redondea lejos de él. La tela se tiende con la escala SUAVE de la base
-    (`cmTela`): con la de cada fila, las rayas ondulaban en la cadera.
-20. **Una prueba de tela se abre con `?pruebas=`** (una, o dos al comparar,
-    de la misma prenda). Cambiar prenda o tela la quita del enlace
-    (`sinPruebas`).
-21. **El panel va por pasos** (prenda, tela, cómo verla, medir). Al
-    comparar, `hueco` dice qué tela cambia la muestra que se toque.
+    en `<html>` y «Soltar».
+17. **El panel va por pasos** (prenda, tela, talla, medir). Al comparar,
+    `hueco` dice qué tela cambia la muestra que se toque. Desde la página de
+    pruebas, «Ver estas telas en 3D» abre las telas de las dos favoritas
+    sobre la prenda base de su forma (`?telas=`).
 
 ---
 

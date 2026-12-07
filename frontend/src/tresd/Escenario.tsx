@@ -10,16 +10,12 @@ import {
   caidaEstatica,
   maniquiDeTalla,
   prenda as construirPrenda,
-  prendaDeSilueta,
   reglaDelEnsayo,
-  type Colocar,
   type Pieza,
   type Prenda,
-  type Silueta,
   type Talla,
 } from './modelos'
 import { fisicaDe } from './tela'
-import { relieve, tenirConTela } from './relieve'
 import { BotonIcono, Opciones } from './Controles'
 
 const acciones = [
@@ -31,30 +27,14 @@ const acciones = [
   { texto: 'Alejar', simbolo: '−' },
   { texto: 'Restablecer la vista', simbolo: '⌂' },
 ]
-/**
- * Una prenda del taller: su silueta y dónde va. `fiel`: su forma sale de la
- * foto (`relieve.ts`) y no cae; si no, se corta y se cose como un patrón.
- * `imagen` es su foto; `fotos[i]`, si la hay, lo que se pone encima en el
- * panel i (la foto de la prenda o la imagen de una prueba de tela). Sin
- * ella, la tela elegida, tendida a escala con la luz de la foto.
- */
-export type PrendaDelTaller = {
-  id: number
-  nombre: string
-  silueta: Silueta
-  colocar: Colocar
-  fiel: boolean
-  imagen: string | null
-  fotos: (string | null)[]
-}
 type Props = {
   telas: Fabric[]
-  prenda: Prenda | PrendaDelTaller
+  prenda: Prenda
   talla: Talla
   regla: boolean
   caida?: Caida
 }
-type Estado = 'preparando' | 'cayendo' | 'reposo' | 'pausa' | 'fiel'
+type Estado = 'preparando' | 'cayendo' | 'reposo' | 'pausa'
 
 /** Velocidad del viento (m/s): una brisa. */
 const VIENTO = 2.5
@@ -140,21 +120,13 @@ export default function Escenario({ telas, prenda, talla, regla, caida }: Props)
     control.enablePan = false
     control.minPolarAngle = 0.12
     control.maxPolarAngle = Math.PI * 0.83
-    const fiel = typeof prenda !== 'string' && prenda.fiel
-    const forma =
-      typeof prenda === 'string'
-        ? prenda
-        : ({ top: 'camiseta', full: 'vestido', bottom: 'pantalon' } as const)[prenda.colocar]
     const encuadre = caida
       ? { y: 0, d: 0 }
-      : fiel && forma === 'vestido'
-        ? { y: -34, d: 290 }
-        : {
-            camiseta: { y: 12, d: 150 },
-            falda: { y: -12, d: 200 },
-            vestido: { y: -18, d: 245 },
-            pantalon: { y: -40, d: 260 },
-          }[forma]
+      : {
+          camiseta: { y: 12, d: 150 },
+          falda: { y: -12, d: 200 },
+          vestido: { y: -18, d: 245 },
+        }[prenda]
     control.target.set(0, encuadre.y, 0)
     const inicial = caida
       ? new T.Vector3(18, 28, 37)
@@ -234,26 +206,7 @@ export default function Escenario({ telas, prenda, talla, regla, caida }: Props)
         ...acabado(referencia),
       })
       escenas.push(escena)
-      const foto = typeof prenda === 'string' ? null : (prenda.fotos[escenas.length - 1] ?? null)
-      if (fiel) {
-        // La textura la pone `vestirFiel`, cuando la forma ya está hecha.
-        material.alphaTest = 0.5
-        material.emissive.set(0xffffff)
-        material.emissiveIntensity = 0
-      } else if (foto) {
-        // La foto de la prenda encima (segundas coordenadas); la tela solo pone la física.
-        const tex = new T.TextureLoader().load(foto, (t) => {
-          if (!activo) return
-          t.colorSpace = T.SRGBColorSpace
-          t.channel = 1
-          t.anisotropy = renderer.capabilities.getMaxAnisotropy()
-          material.map = t
-          material.color.set(0xffffff)
-          material.needsUpdate = true
-          pintar()
-        })
-        texturas.push(tex)
-      } else if (tela.texture_url) {
+      if (tela.texture_url) {
         const tex = new T.TextureLoader().load(
           tela.texture_url,
           (t) => {
@@ -362,20 +315,7 @@ export default function Escenario({ telas, prenda, talla, regla, caida }: Props)
         }
         const m = maniquiDeTalla(talla)
         escena.add(m.malla())
-        if (fiel) {
-          vestirFiel(escena, m, i)
-          return
-        }
-        const pieza =
-          typeof prenda === 'string'
-            ? construirPrenda(prenda, talla, fisicaDe(telas[i]))
-            : prendaDeSilueta(
-                prenda.silueta,
-                prenda.colocar,
-                talla,
-                fisicaDe(telas[i]),
-                Boolean(prenda.fotos[i]),
-              )
+        const pieza = construirPrenda(prenda, talla, fisicaDe(telas[i]))
         soplar(pieza)
         const malla = new T.Mesh(pieza.geometria, materiales[i])
         malla.castShadow = malla.receiveShadow = true
@@ -388,56 +328,8 @@ export default function Escenario({ telas, prenda, talla, regla, caida }: Props)
         }
       })
       dibujarTela()
-      if (fiel) setEstado('fiel')
-      else if (!caida) despertar()
+      if (!caida) despertar()
     }, 30)
-
-    /** La prenda del taller tal como es: su forma desde la foto, sin caída. */
-    function vestirFiel(escena: T.Scene, m: ReturnType<typeof maniquiDeTalla>, i: number) {
-      if (typeof prenda === 'string') return
-      const rel = relieve(prenda.silueta, prenda.colocar, m)
-      const material = materiales[i]
-      const alfa = rel.alfa()
-      texturas.push(alfa)
-      material.alphaMap = alfa
-      material.needsUpdate = true
-      const malla = new T.Mesh(rel.geometria, material)
-      malla.castShadow = malla.receiveShadow = true
-      escena.add(malla)
-      if (regla) escena.add(linea(rel.regla()))
-      const poner = (t: T.Texture) => {
-        if (!activo) return t.dispose()
-        t.colorSpace = T.SRGBColorSpace
-        t.anisotropy = renderer.capabilities.getMaxAnisotropy()
-        texturas.push(t)
-        // La foto ya trae su luz y sus sombras: se ilumina a medias, lo justo
-        // para que al girarla se lea el volumen.
-        material.map = material.emissiveMap = t
-        material.color.set(0xffffff)
-        material.emissiveIntensity = 0.45
-        material.needsUpdate = true
-        pintar()
-      }
-      const fallar = (msg: string) => {
-        if (!activo) return
-        setFallo(msg)
-        anunciar(msg, true)
-      }
-      const foto = prenda.fotos[i]
-      const tela = telas[i]
-      if (foto) {
-        new T.TextureLoader().load(foto, poner, undefined, () =>
-          fallar('No se pudo cargar la imagen de la prenda.'),
-        )
-      } else if (prenda.imagen && tela.texture_url) {
-        tenirConTela(prenda.imagen, tela.texture_url, tela.tile_width_cm || 8, prenda.silueta, rel)
-          .then((lienzo) => {
-            poner(new T.CanvasTexture(lienzo))
-            if (activo) anunciar('Prenda vestida con ' + tela.name)
-          })
-          .catch(() => fallar('No se pudo vestir la prenda con ' + tela.name))
-      }
-    }
 
     function soplar(p: Pieza) {
       const d = direccion.current
@@ -539,10 +431,7 @@ export default function Escenario({ telas, prenda, talla, regla, caida }: Props)
           aria-label={
             (caida
               ? 'Caída de la tela sobre un disco'
-              : (typeof prenda === 'string' ? prenda : prenda.nombre) +
-                ' en talla ' +
-                talla +
-                ' sobre un maniquí de modista') +
+              : prenda + ' en talla ' + talla + ' sobre un maniquí de modista') +
             '. ' +
             telas.map((t) => t.name + '. ' + t.accessible_description).join('. ')
           }
@@ -591,7 +480,6 @@ export default function Escenario({ telas, prenda, talla, regla, caida }: Props)
                   : 'La tela está cayendo…',
                 reposo: 'En reposo',
                 pausa: 'En pausa',
-                fiel: 'Tal como es la prenda: sin caída simulada',
               }[estado]
             }
           </p>
@@ -614,7 +502,7 @@ export default function Escenario({ telas, prenda, talla, regla, caida }: Props)
         </div>
         <p className="text-sm text-ink-60">Arrastra para girar · rueda o pellizco para acercar</p>
       </div>
-      {!caida && estado !== 'fiel' && (
+      {!caida && (
         <div
           hidden={sinWebGL}
           className={sinWebGL ? 'hidden' : 'space-y-3 rounded-xl border border-ink-10 bg-bone p-4'}

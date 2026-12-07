@@ -7,25 +7,22 @@
 
 ---
 
-## Qué pasó el 2026-12-07 (segunda parte): las prendas creadas, tal como son, y un panel por pasos
+## Qué pasó el 2026-12-07 (segunda parte): un panel por pasos, y el 3D solo con prendas base
 
-- **Las prendas del taller se ven como son** (`relieve.ts`): de frente, su
-  foto, la imagen de la prueba o la tela elegida tendida a su tamaño con las
-  sombras de la foto; el volumen sale de la silueta, ciñe el maniquí donde lo
-  toca y se redondea lejos de él. Sin simulación: «Forma: con caída simulada»
-  sigue disponible. Es el modo por defecto para las prendas del taller.
-- **Las pruebas de tela, en 3D con un clic**: «Verla en 3D» en cada prueba
-  terminada y «Ver estas telas en 3D» (las dos favoritas) en la página de
-  pruebas (`?pruebas=`).
 - **El panel del visor, por pasos** (`Controles.tsx`): 1 La prenda (tarjetas
-  con su dibujo o su foto), 2 La tela (muestras), 3 Cómo verla (píldoras con
-  una frase de lo que hace cada opción), 4 Medir. La vista se mueve con
-  botones de símbolo y el viento en píldoras. En el celular el visor va
-  primero. Lo técnico, plegado en «Qué estás viendo».
-- Verificado: ESLint, Prettier, TypeScript, la compilación, y en el
-  navegador el panel sin sesión (escritorio y celular). Las prendas del taller
-  y las pruebas se vieron con la sesión del usuario antes del panel nuevo; con
-  el panel nuevo, falta mirarlas con su sesión.
+  con su dibujo), 2 La tela (muestras; al comparar, se elige si se cambia la
+  Tela 1 o la 2), 3 La talla, 4 Medir. La vista se mueve con botones de
+  símbolo y el viento va en píldoras. En el celular el visor va primero. Lo
+  técnico, plegado en «Qué estás viendo».
+- **Las prendas del taller salen del 3D** (decisión del usuario): se llegó a
+  verlas «tal como son» (`relieve.ts`, commit `6bdd88a`), pero ninguna
+  historia lo pide —la nota de Ep8-Hu9 lo deja fuera— y no se crean más
+  historias. Quedan las tres prendas base; «Mis telas» sigue. La página de
+  pruebas vuelve a abrir la comparación con `?telas=` sobre la prenda base de
+  su forma. Las prendas del usuario NO se borraron: siguen en su taller.
+- Verificado: ESLint, Prettier, TypeScript, la compilación, y en el navegador
+  con la sesión del usuario: el panel, la comparación y el enlace desde las
+  pruebas de su vestido (palmeras y floral).
 
 ---
 
@@ -38,11 +35,8 @@
   `piezas.ts`), cosidas por hombros, costados y bajo la manga: las mangas
   caen junto al costado o se abren según la tela.
 - **Viento con dirección**: de frente, izquierda, derecha, atrás o remolino.
-- **Prendas y bocetos del taller en 3D**: su máscara es el patrón
-  (`prendaDeSilueta`, `silueta.ts`), con «Se coloca como» y «Con la foto de
-  la prenda»; y «Mis telas» en la lista de telas. Las siete del usuario se
-  asientan; el vestido de noche del boceto es el caso difícil (columna con
-  pliegues, no sirena). Detalle en `docs/sprint14/informe-3d.md`.
+- **Prendas y bocetos del taller en 3D** (retirado ese mismo día, ver arriba);
+  y «Mis telas» en la lista de telas, que sigue.
 - Subido (6130fef).
 
 ---

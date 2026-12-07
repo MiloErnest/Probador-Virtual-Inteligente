@@ -344,12 +344,6 @@ export class Colocacion {
     return t
   }
 
-  /** Media anchura (al costado) y media profundidad (al centro) del casco con holgura, cm. */
-  semiejes(y: number): [number, number] {
-    const t = this.tabla(y, 1)
-    return [t.x[t.x.length - 1], t.z[0]]
-  }
-
   /** Media vuelta (del centro al costado) a esa altura, en cm. */
   mitad(y: number, lado = 1) {
     const t = this.tabla(y, lado)
@@ -405,11 +399,6 @@ const suave = (t: number) => {
  * lado de u, si (u, v) es de ella. La tira central es la que pasa por u = 0:
  * una manga que cuelga separada del cuerpo no es de ella.
  */
-/** Un cuarto del perímetro de una elipse de semiejes a y b (Ramanujan). */
-export function cuartoDeElipse(a: number, b: number) {
-  return (Math.PI / 4) * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b)))
-}
-
 export function anchoCentral(plano: Plano) {
   const guardado = new Map<number, number>()
   return (u: number, v: number): number | undefined => {

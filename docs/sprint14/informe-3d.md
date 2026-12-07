@@ -121,9 +121,9 @@ Lo que se ve: en la comparación de una falda, la seda cae en pliegues estrechos
 
 Verificación: ESLint, Prettier, TypeScript y la compilación de Vite. Capturas con Edge sin ventana, emulando «reducir movimiento» para que cada captura muestre la tela ya en reposo. Las mismas comprobaciones probaron los tres controles y el ensayo de caída. Al probarlos apareció un fallo, ya corregido: con «reducir movimiento», al activar el viento, el cálculo oculto seguía sin fin, porque con viento la tela nunca se queda quieta. El backend no cambia.
 
-## Que no se quede parada, mangas de verdad, viento con dirección y el taller (07/12/2026)
+## Que no se quede parada, mangas de verdad y viento con dirección (07/12/2026)
 
-Lo que pidió el usuario al probarlo: «al decirle caer a la tela, a veces se queda pausado», «las mangas de las camisas se ven muy feo», viento en varias direcciones, y que funcione con las telas y los bocetos del taller.
+Lo que pidió el usuario al probarlo: «al decirle caer a la tela, a veces se queda pausado», «las mangas de las camisas se ven muy feo» y viento en varias direcciones.
 
 **Se quedaba parada.** No era el bucle: la tela seguía moviéndose y llegaba al tope de 8 s sin asentarse. Medido en Node, la falda de denim reptaba 3 mm por cuadro a los 30 s. La causa es el orden de Gauss-Seidel: resolver las restricciones siempre en el mismo orden deja un sesgo que empuja los pliegues sin fin. Ahora cada subpaso hace dos pasadas, una de ida y otra de vuelta. Las doce combinaciones de prenda base y tela se asientan entre 2,4 y 5,6 s con los mismos pliegues. Se descartaron dos alternativas medidas: alternar el orden entre subpasos (la seda y el popelín acababan en NaN) y bajar a seis subpasos (la falda de seda pasaba de 10 a 7 pliegues). «Soltar la tela otra vez» ya no reconstruye la prenda: vuelve a su posición inicial guardada y, si estaba en pausa, la reanuda.
 
@@ -131,42 +131,21 @@ Lo que pidió el usuario al probarlo: «al decirle caer a la tela, a veces se qu
 
 **Viento.** El control es ahora una lista: de frente, desde la izquierda, desde la derecha, desde atrás o cambiante en remolino, con ráfagas y un poco de sustentación. El aviso de estado dice de dónde sopla ([captura con viento desde la derecha](capturas/fisica-viento-derecha.png)).
 
-**Las prendas y bocetos del taller.** Con la sesión iniciada, la lista «Prenda» añade «Del taller» (fotos y bocetos ya generados, marcados «(boceto)») y la de telas añade «Mis telas». La máscara que se calculó al subir la prenda es su patrón: delantero y espalda salen de ella y se cosen igual que la camiseta. «Se coloca como» viene de la forma que se propuso al subirla (parte de arriba, vestido o mono, parte de abajo) y se puede cambiar. «Con la foto de la prenda» pone la foto en lugar de la tela. Tres cosas que hubo que resolver:
-
-- **Una silueta es una proyección.** El ancho del bajo de una falda con vuelo, visto de frente, es el diámetro de la campana, no la tela que la rodea. Por debajo de la axila, ese ancho se convierte en el arco de un cuarto de elipse, y el vuelo se coloca en campana alrededor del cuerpo. Tomado como ancho de patrón, el vuelo caía pegado a las piernas en dos columnas.
-- **Un figurín tiene la cintura imposible.** Ajustando la cintura del dibujo a la del maniquí, el cuerpo del vestido de noche salía el doble de ancho. Ahora la escala la da el cuerpo, y la cintura se ensancha fila a fila lo justo para rodear el maniquí.
-- **Delantero y espalda solo se cosen donde quedaron juntos.** El escalón de un volante tiene el mismo nudo delante y detrás, y coserlo atravesaba el maniquí.
-
-Medido en Node con las siete máscaras del taller del usuario, todas se asientan sin NaN. La camiseta fotografiada tarda 2,1 s, el vestido largo con mangas colgantes 3,4 s, el bolero 3,3 s, el saquito 3,1 s, el pantalón 2,4 s y el vestido de tirantes 5,1 s. El vestido de noche del boceto tarda 9,8 s, así que lo corta el tope de 8 s cuando ya casi no se mueve. Ese vestido es el caso difícil: sin colisión de la tela consigo misma, la sobrefalda acaba como una columna con pliegues en vez de una sirena abierta. Además, en un figurín de 7,9 cinturas de largo el maniquí no puede reproducir las proporciones. Se revisó también en el navegador con la sesión del usuario.
-
 **El maniquí** tiene ahora tapas arriba y abajo para el choque: con el tubo abierto, el bajo de la camiseta temblaba 0,6 mm por cuadro en el borde inferior y nunca se daba por quieto.
 
 Verificación: ESLint, Prettier, TypeScript y la compilación de Vite. Mediciones en Node con la misma física y capturas con Edge sin ventana. El backend no cambia.
 
-## Las prendas creadas, tal como son, y un panel por pasos (07/12/2026, segunda parte)
+## Un panel por pasos (07/12/2026, segunda parte)
 
-Lo que dijo el usuario: las prendas base «funcionan de maravilla», pero las que se crean en el taller —sobre todo las que hizo la IA desde un boceto— no se parecían a sí mismas, y ver en 3D una prueba de tela era «súper complicado».
+Lo que dijo el usuario: «solo estoy viendo texto y menús sencillos, realmente no me dan mucha intuición sobre lo que hay que hacer». Antes había cinco listas desplegables en fila y párrafos de texto debajo. Ahora el panel va en cuatro pasos numerados (`Controles.tsx`):
 
-**Por qué no se parecían.** Coser una silueta como si fuera un patrón obliga a adivinar todo lo que la foto no dice: cuánta tela hay en un vuelo, dónde se drapea, por dónde se sujeta. Con prendas sencillas sale bien; con un vestido de noche de figurín, la simulación lo convierte en otra prenda. Una foto, en cambio, sí dice cómo es la prenda vista de frente.
-
-**El modo «Tal como es» (`relieve.ts`), por defecto para las prendas del taller.** No simula nada: construye un relieve a partir de la silueta.
-
-- **De frente**: la foto de la prenda, sin cambiar nada; o la imagen de una prueba de tela, que tiene el mismo encuadre; o la tela elegida, tendida a su tamaño en centímetros y multiplicada por las sombras y los pliegues de la foto, como en las pruebas de tela.
-- **El volumen**: sale de la distancia al borde de la silueta. Donde la prenda toca el maniquí, lo ciñe con un centímetro de holgura; lejos de él, se redondea. Por los costados, delantero y espalda se cierran sin dejar ver el maniquí; escote y bajo quedan abiertos.
-- **La escala**: el ancho del cuerpo de la prenda se ajusta al del maniquí, y el largo se limita al cuello y al suelo.
-
-Medido en Node con las siete prendas del taller del usuario (vestido de noche, vestido largo, vestido de tirantes, camiseta, bolero, saquito y pantalón): se construyen en 72–169 ms con 11 000–23 000 vértices, y todas se parecen a su foto. Cuando se mira de lado o desde atrás, el volumen es una estimación: la foto solo enseña el frente. «Con caída simulada» sigue disponible para quien quiera ver la tela caer.
-
-**Las pruebas de tela, con un clic.** Cada prueba terminada tiene «Verla en 3D», y la página de pruebas tiene «Ver estas telas en 3D», que compara las dos favoritas (`/3d/comparar?pruebas=58,57`). Se pone la imagen que salió en la prueba sobre la forma de su prenda. Si se cambia la prenda o la tela, se deja de ver la prueba.
-
-**Un panel por pasos (`Controles.tsx`).** Antes eran seis listas desplegables en fila y párrafos de texto. Ahora:
-
-1. **La prenda**: tarjetas con el dibujo de las prendas base y la foto de las del taller, marcadas «Base», «Foto» o «Boceto».
-2. **La tela**: muestras con el mosaico de cada tela. Al comparar, primero se elige si se cambia la Tela 1 o la Tela 2, y las muestras en uso llevan su número.
-3. **Cómo verla**: opciones en píldoras, cada una con una frase de lo que hace («Su forma sale de la foto o del boceto…»).
+1. **La prenda**: tres tarjetas con el dibujo de la camiseta, la falda y el vestido.
+2. **La tela**: las muestras con el mosaico de cada tela, del catálogo y, con sesión, de «Mis telas». Al comparar, primero se elige si se cambia la Tela 1 o la Tela 2, y las muestras en uso llevan su número.
+3. **La talla del maniquí**: S, M o L en píldoras.
 4. **Medir (opcional)**: la regla de 10 cm y la estimación de caída.
 
 La vista se mueve con botones de símbolo (↺ ↻ ↑ ↓ + − ⌂) y una pista («Arrastra para girar»). El viento va en píldoras con una flecha que indica hacia dónde sopla. El visor queda fijo a la derecha mientras se elige; en el celular va primero ([escritorio](capturas/visor-3d-panel-por-pasos.jpg), [celular](capturas/visor-3d-celular.jpg)). Lo técnico (gramaje, rigidez de referencia, cómo se calcula) se pliega en «Qué estás viendo». Todas las opciones son botones de opción de verdad: se recorren con las flechas y el lector de pantalla dice cuál está elegida. Lo elegido se distingue por la forma (relleno de tinta y ✓), no por el color.
 
-Verificación: ESLint, Prettier, TypeScript y la compilación de Vite. En el navegador se probaron el panel sin sesión, en escritorio y en celular, y, con la sesión del usuario y antes del panel nuevo, el vestido de noche con una raya y las pruebas 58 y 57 comparadas. El backend no cambia.
+El visor trabaja solo con las prendas base, como dice la nota de Ep8-Hu9: reconstruir en 3D la prenda de una foto queda fuera de estas historias.
 
+Verificación: ESLint, Prettier, TypeScript y la compilación de Vite. En el navegador, con la sesión del usuario, se probaron el panel, la comparación y «Ver estas telas en 3D» desde las pruebas de su vestido, que abrió `/3d/comparar?telas=25,24&prenda=vestido`. El backend no cambia.
