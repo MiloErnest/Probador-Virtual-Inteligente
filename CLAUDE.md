@@ -910,6 +910,8 @@ solo da el ancho del mosaico (`tile_width_cm`) y el ensayo de caída
 | `piezas.ts` | Piezas planas como en patronaje: mallado en cuadrícula hasta la línea de corte, colocación alrededor del maniquí (alas para las mangas, campana para el vuelo) y qué borde se cose, se prende o queda abierto. |
 | `silueta.ts` | Lee la máscara de una prenda del taller (la que se guardó al subirla) a 320 px. |
 | `Escenario.tsx` | three.js, el bucle (se duerme en reposo), los controles y el modo «reducir movimiento». |
+| `relieve.ts` | «Tal como es»: el relieve de una prenda del taller desde su silueta, sin simular. Y la tela tendida a escala con las sombras de la foto (`tenirConTela`). |
+| `Controles.tsx` | El panel por pasos: tarjetas, píldoras y botones de símbolo, todos botones de opción de verdad. |
 
 ### Lo que costó encontrar
 
@@ -971,6 +973,19 @@ solo da el ancho del mosaico (`tile_width_cm`) y el ensayo de caída
     0,5 cuadros/s**: para mirar el reposo ahí, la clase `a11y-sin-animaciones`
     en `<html>` y «Soltar». El vestido de noche del boceto tarda 9,8 s en
     quedarse quieto: lo corta el tope de 8 s, ya casi parado.
+19. **Las prendas creadas no se cosen por defecto: se ven «Tal como es»**
+    (`relieve.ts`). Coser una silueta obliga a adivinar lo que la foto no
+    dice, y un vestido de figurín salía como otra prenda. El relieve pone de
+    frente la foto (o la prueba, o la tela con las sombras de la foto), ciñe
+    el maniquí donde lo toca —profundidad MÍNIMA del casco + 1 cm, también
+    al cerrar los costados, o el maniquí asomaba por la cintura— y se
+    redondea lejos de él. La tela se tiende con la escala SUAVE de la base
+    (`cmTela`): con la de cada fila, las rayas ondulaban en la cadera.
+20. **Una prueba de tela se abre con `?pruebas=`** (una, o dos al comparar,
+    de la misma prenda). Cambiar prenda o tela la quita del enlace
+    (`sinPruebas`).
+21. **El panel va por pasos** (prenda, tela, cómo verla, medir). Al
+    comparar, `hueco` dice qué tela cambia la muestra que se toque.
 
 ---
 

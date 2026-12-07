@@ -142,3 +142,31 @@ Medido en Node con las siete máscaras del taller del usuario, todas se asientan
 **El maniquí** tiene ahora tapas arriba y abajo para el choque: con el tubo abierto, el bajo de la camiseta temblaba 0,6 mm por cuadro en el borde inferior y nunca se daba por quieto.
 
 Verificación: ESLint, Prettier, TypeScript y la compilación de Vite. Mediciones en Node con la misma física y capturas con Edge sin ventana. El backend no cambia.
+
+## Las prendas creadas, tal como son, y un panel por pasos (07/12/2026, segunda parte)
+
+Lo que dijo el usuario: las prendas base «funcionan de maravilla», pero las que se crean en el taller —sobre todo las que hizo la IA desde un boceto— no se parecían a sí mismas, y ver en 3D una prueba de tela era «súper complicado».
+
+**Por qué no se parecían.** Coser una silueta como si fuera un patrón obliga a adivinar todo lo que la foto no dice: cuánta tela hay en un vuelo, dónde se drapea, por dónde se sujeta. Con prendas sencillas sale bien; con un vestido de noche de figurín, la simulación lo convierte en otra prenda. Una foto, en cambio, sí dice cómo es la prenda vista de frente.
+
+**El modo «Tal como es» (`relieve.ts`), por defecto para las prendas del taller.** No simula nada: construye un relieve a partir de la silueta.
+
+- **De frente**: la foto de la prenda, sin cambiar nada; o la imagen de una prueba de tela, que tiene el mismo encuadre; o la tela elegida, tendida a su tamaño en centímetros y multiplicada por las sombras y los pliegues de la foto, como en las pruebas de tela.
+- **El volumen**: sale de la distancia al borde de la silueta. Donde la prenda toca el maniquí, lo ciñe con un centímetro de holgura; lejos de él, se redondea. Por los costados, delantero y espalda se cierran sin dejar ver el maniquí; escote y bajo quedan abiertos.
+- **La escala**: el ancho del cuerpo de la prenda se ajusta al del maniquí, y el largo se limita al cuello y al suelo.
+
+Medido en Node con las siete prendas del taller del usuario (vestido de noche, vestido largo, vestido de tirantes, camiseta, bolero, saquito y pantalón): se construyen en 72–169 ms con 11 000–23 000 vértices, y todas se parecen a su foto. Cuando se mira de lado o desde atrás, el volumen es una estimación: la foto solo enseña el frente. «Con caída simulada» sigue disponible para quien quiera ver la tela caer.
+
+**Las pruebas de tela, con un clic.** Cada prueba terminada tiene «Verla en 3D», y la página de pruebas tiene «Ver estas telas en 3D», que compara las dos favoritas (`/3d/comparar?pruebas=58,57`). Se pone la imagen que salió en la prueba sobre la forma de su prenda. Si se cambia la prenda o la tela, se deja de ver la prueba.
+
+**Un panel por pasos (`Controles.tsx`).** Antes eran seis listas desplegables en fila y párrafos de texto. Ahora:
+
+1. **La prenda**: tarjetas con el dibujo de las prendas base y la foto de las del taller, marcadas «Base», «Foto» o «Boceto».
+2. **La tela**: muestras con el mosaico de cada tela. Al comparar, primero se elige si se cambia la Tela 1 o la Tela 2, y las muestras en uso llevan su número.
+3. **Cómo verla**: opciones en píldoras, cada una con una frase de lo que hace («Su forma sale de la foto o del boceto…»).
+4. **Medir (opcional)**: la regla de 10 cm y la estimación de caída.
+
+La vista se mueve con botones de símbolo (↺ ↻ ↑ ↓ + − ⌂) y una pista («Arrastra para girar»). El viento va en píldoras con una flecha que indica hacia dónde sopla. El visor queda fijo a la derecha mientras se elige; en el celular va primero ([escritorio](capturas/visor-3d-panel-por-pasos.jpg), [celular](capturas/visor-3d-celular.jpg)). Lo técnico (gramaje, rigidez de referencia, cómo se calcula) se pliega en «Qué estás viendo». Todas las opciones son botones de opción de verdad: se recorren con las flechas y el lector de pantalla dice cuál está elegida. Lo elegido se distingue por la forma (relleno de tinta y ✓), no por el color.
+
+Verificación: ESLint, Prettier, TypeScript y la compilación de Vite. En el navegador se probaron el panel sin sesión, en escritorio y en celular, y, con la sesión del usuario y antes del panel nuevo, el vestido de noche con una raya y las pruebas 58 y 57 comparadas. El backend no cambia.
+

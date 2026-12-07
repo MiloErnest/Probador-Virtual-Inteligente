@@ -19,23 +19,33 @@ import {
   type Talla,
 } from './modelos'
 import { fisicaDe } from './tela'
+import { relieve, tenirConTela } from './relieve'
+import { BotonIcono, Opciones } from './Controles'
 
 const acciones = [
-  'Girar a la izquierda',
-  'Girar a la derecha',
-  'Inclinar hacia arriba',
-  'Inclinar hacia abajo',
-  'Acercar',
-  'Alejar',
-  'Restablecer la vista',
+  { texto: 'Girar a la izquierda', simbolo: '↺' },
+  { texto: 'Girar a la derecha', simbolo: '↻' },
+  { texto: 'Inclinar hacia arriba', simbolo: '↑' },
+  { texto: 'Inclinar hacia abajo', simbolo: '↓' },
+  { texto: 'Acercar', simbolo: '+' },
+  { texto: 'Alejar', simbolo: '−' },
+  { texto: 'Restablecer la vista', simbolo: '⌂' },
 ]
-/** Una prenda del taller: su silueta, dónde va y, si se pide, su foto encima. */
+/**
+ * Una prenda del taller: su silueta y dónde va. `fiel`: su forma sale de la
+ * foto (`relieve.ts`) y no cae; si no, se corta y se cose como un patrón.
+ * `imagen` es su foto; `fotos[i]`, si la hay, lo que se pone encima en el
+ * panel i (la foto de la prenda o la imagen de una prueba de tela). Sin
+ * ella, la tela elegida, tendida a escala con la luz de la foto.
+ */
 export type PrendaDelTaller = {
   id: number
   nombre: string
   silueta: Silueta
   colocar: Colocar
-  foto: string | null
+  fiel: boolean
+  imagen: string | null
+  fotos: (string | null)[]
 }
 type Props = {
   telas: Fabric[]
@@ -44,17 +54,17 @@ type Props = {
   regla: boolean
   caida?: Caida
 }
-type Estado = 'preparando' | 'cayendo' | 'reposo' | 'pausa'
+type Estado = 'preparando' | 'cayendo' | 'reposo' | 'pausa' | 'fiel'
 
 /** Velocidad del viento (m/s): una brisa. */
 const VIENTO = 2.5
 /** De dónde sopla (radianes alrededor del eje vertical; ver `Tela.vientoDesde`). */
 export const VIENTOS = {
-  frente: { texto: 'De frente', desde: 0 },
-  izquierda: { texto: 'Desde la izquierda', desde: -Math.PI / 2 },
-  derecha: { texto: 'Desde la derecha', desde: Math.PI / 2 },
-  atras: { texto: 'Desde atrás', desde: Math.PI },
-  remolino: { texto: 'Cambiante, en remolino', desde: null },
+  frente: { texto: 'De frente', simbolo: '↑', desde: 0 },
+  izquierda: { texto: 'Desde la izquierda', simbolo: '→', desde: -Math.PI / 2 },
+  derecha: { texto: 'Desde la derecha', simbolo: '←', desde: Math.PI / 2 },
+  atras: { texto: 'Desde atrás', simbolo: '↓', desde: Math.PI },
+  remolino: { texto: 'En remolino', simbolo: '↻', desde: null },
 } as const
 type Viento = keyof typeof VIENTOS
 /** Por debajo de esto (m por cuadro, lo que más se mueve) la tela está quieta. */
@@ -130,18 +140,21 @@ export default function Escenario({ telas, prenda, talla, regla, caida }: Props)
     control.enablePan = false
     control.minPolarAngle = 0.12
     control.maxPolarAngle = Math.PI * 0.83
+    const fiel = typeof prenda !== 'string' && prenda.fiel
     const forma =
       typeof prenda === 'string'
         ? prenda
         : ({ top: 'camiseta', full: 'vestido', bottom: 'pantalon' } as const)[prenda.colocar]
     const encuadre = caida
       ? { y: 0, d: 0 }
-      : {
-          camiseta: { y: 12, d: 150 },
-          falda: { y: -12, d: 200 },
-          vestido: { y: -18, d: 245 },
-          pantalon: { y: -40, d: 260 },
-        }[forma]
+      : fiel && forma === 'vestido'
+        ? { y: -34, d: 290 }
+        : {
+            camiseta: { y: 12, d: 150 },
+            falda: { y: -12, d: 200 },
+            vestido: { y: -18, d: 245 },
+            pantalon: { y: -40, d: 260 },
+          }[forma]
     control.target.set(0, encuadre.y, 0)
     const inicial = caida
       ? new T.Vector3(18, 28, 37)
@@ -221,8 +234,13 @@ export default function Escenario({ telas, prenda, talla, regla, caida }: Props)
         ...acabado(referencia),
       })
       escenas.push(escena)
-      const foto = typeof prenda === 'string' ? null : prenda.foto
-      if (foto) {
+      const foto = typeof prenda === 'string' ? null : (prenda.fotos[escenas.length - 1] ?? null)
+      if (fiel) {
+        // La textura la pone `vestirFiel`, cuando la forma ya está hecha.
+        material.alphaTest = 0.5
+        material.emissive.set(0xffffff)
+        material.emissiveIntensity = 0
+      } else if (foto) {
         // La foto de la prenda encima (segundas coordenadas); la tela solo pone la física.
         const tex = new T.TextureLoader().load(foto, (t) => {
           if (!activo) return
@@ -344,6 +362,10 @@ export default function Escenario({ telas, prenda, talla, regla, caida }: Props)
         }
         const m = maniquiDeTalla(talla)
         escena.add(m.malla())
+        if (fiel) {
+          vestirFiel(escena, m, i)
+          return
+        }
         const pieza =
           typeof prenda === 'string'
             ? construirPrenda(prenda, talla, fisicaDe(telas[i]))
@@ -352,7 +374,7 @@ export default function Escenario({ telas, prenda, talla, regla, caida }: Props)
                 prenda.colocar,
                 talla,
                 fisicaDe(telas[i]),
-                Boolean(prenda.foto),
+                Boolean(prenda.fotos[i]),
               )
         soplar(pieza)
         const malla = new T.Mesh(pieza.geometria, materiales[i])
@@ -366,8 +388,56 @@ export default function Escenario({ telas, prenda, talla, regla, caida }: Props)
         }
       })
       dibujarTela()
-      if (!caida) despertar()
+      if (fiel) setEstado('fiel')
+      else if (!caida) despertar()
     }, 30)
+
+    /** La prenda del taller tal como es: su forma desde la foto, sin caída. */
+    function vestirFiel(escena: T.Scene, m: ReturnType<typeof maniquiDeTalla>, i: number) {
+      if (typeof prenda === 'string') return
+      const rel = relieve(prenda.silueta, prenda.colocar, m)
+      const material = materiales[i]
+      const alfa = rel.alfa()
+      texturas.push(alfa)
+      material.alphaMap = alfa
+      material.needsUpdate = true
+      const malla = new T.Mesh(rel.geometria, material)
+      malla.castShadow = malla.receiveShadow = true
+      escena.add(malla)
+      if (regla) escena.add(linea(rel.regla()))
+      const poner = (t: T.Texture) => {
+        if (!activo) return t.dispose()
+        t.colorSpace = T.SRGBColorSpace
+        t.anisotropy = renderer.capabilities.getMaxAnisotropy()
+        texturas.push(t)
+        // La foto ya trae su luz y sus sombras: se ilumina a medias, lo justo
+        // para que al girarla se lea el volumen.
+        material.map = material.emissiveMap = t
+        material.color.set(0xffffff)
+        material.emissiveIntensity = 0.45
+        material.needsUpdate = true
+        pintar()
+      }
+      const fallar = (msg: string) => {
+        if (!activo) return
+        setFallo(msg)
+        anunciar(msg, true)
+      }
+      const foto = prenda.fotos[i]
+      const tela = telas[i]
+      if (foto) {
+        new T.TextureLoader().load(foto, poner, undefined, () =>
+          fallar('No se pudo cargar la imagen de la prenda.'),
+        )
+      } else if (prenda.imagen && tela.texture_url) {
+        tenirConTela(prenda.imagen, tela.texture_url, tela.tile_width_cm || 8, prenda.silueta, rel)
+          .then((lienzo) => {
+            poner(new T.CanvasTexture(lienzo))
+            if (activo) anunciar('Prenda vestida con ' + tela.name)
+          })
+          .catch(() => fallar('No se pudo vestir la prenda con ' + tela.name))
+      }
+    }
 
     function soplar(p: Pieza) {
       const d = direccion.current
@@ -521,76 +591,85 @@ export default function Escenario({ telas, prenda, talla, regla, caida }: Props)
                   : 'La tela está cayendo…',
                 reposo: 'En reposo',
                 pausa: 'En pausa',
+                fiel: 'Tal como es la prenda: sin caída simulada',
               }[estado]
             }
           </p>
         )}
       </div>
       {fallo && <p role="alert">{fallo}</p>}
-      <div hidden={sinWebGL} className={sinWebGL ? 'hidden' : 'flex flex-wrap gap-2'}>
-        {acciones.map((accion, i) => (
-          <button
-            key={accion}
-            type="button"
-            className="btn-ghost"
-            onClick={() => ejecutar.current(i)}
-          >
-            {accion}
-          </button>
-        ))}
+      <div
+        hidden={sinWebGL}
+        className={sinWebGL ? 'hidden' : 'flex flex-wrap items-center justify-between gap-3'}
+      >
+        <div role="group" aria-label="Mover la vista" className="flex flex-wrap gap-1.5">
+          {acciones.map((accion, i) => (
+            <BotonIcono
+              key={accion.texto}
+              texto={accion.texto}
+              simbolo={accion.simbolo}
+              onClick={() => ejecutar.current(i)}
+            />
+          ))}
+        </div>
+        <p className="text-sm text-ink-60">Arrastra para girar · rueda o pellizco para acercar</p>
       </div>
-      {!caida && (
-        <div hidden={sinWebGL} className={sinWebGL ? 'hidden' : 'flex flex-wrap gap-2'}>
-          <button
-            type="button"
-            className="btn-ghost"
-            disabled={estado === 'preparando'}
-            onClick={() => {
-              // Soltarla es querer verla caer: si estaba en pausa, sigue.
-              if (pausa) {
-                opciones.current.pausa = false
-                setPausa(false)
-              }
-              fisica.current.soltar()
-            }}
-          >
-            Soltar la tela otra vez
-          </button>
-          <label className="flex items-center gap-2">
-            Viento
-            <select
-              className="campo"
-              value={viento ?? ''}
+      {!caida && estado !== 'fiel' && (
+        <div
+          hidden={sinWebGL}
+          className={sinWebGL ? 'hidden' : 'space-y-3 rounded-xl border border-ink-10 bg-bone p-4'}
+        >
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              className="btn-primary"
               disabled={estado === 'preparando'}
-              onChange={(e) => {
-                const nuevo = (e.target.value || null) as Viento | null
-                opciones.current.viento = nuevo !== null
-                direccion.current = nuevo
-                setViento(nuevo)
-                fisica.current.viento(nuevo)
+              onClick={() => {
+                // Soltarla es querer verla caer: si estaba en pausa, sigue.
+                if (pausa) {
+                  opciones.current.pausa = false
+                  setPausa(false)
+                }
+                fisica.current.soltar()
               }}
             >
-              <option value="">Sin viento</option>
-              {(Object.keys(VIENTOS) as Viento[]).map((k) => (
-                <option key={k} value={k}>
-                  {VIENTOS[k].texto}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button
-            type="button"
-            className="btn-ghost"
-            aria-pressed={pausa}
-            disabled={estado === 'preparando'}
-            onClick={() => {
-              opciones.current.pausa = !pausa
-              setPausa(!pausa)
-              fisica.current.pausar(!pausa)
+              <span aria-hidden="true">⤓</span> Soltar la tela otra vez
+            </button>
+            <button
+              type="button"
+              className="btn-ghost bg-paper"
+              aria-pressed={pausa}
+              disabled={estado === 'preparando'}
+              onClick={() => {
+                opciones.current.pausa = !pausa
+                setPausa(!pausa)
+                fisica.current.pausar(!pausa)
+              }}
+            >
+              <span aria-hidden="true">{pausa ? '▶' : '❚❚'}</span> {pausa ? 'Reanudar' : 'Pausar'}
+            </button>
+          </div>
+          <Opciones
+            leyenda="Viento"
+            nombre="viento"
+            valor={viento ?? 'ninguno'}
+            opciones={[
+              { valor: 'ninguno', texto: 'Sin viento' },
+              ...(Object.keys(VIENTOS) as Viento[]).map((k) => ({
+                valor: k,
+                texto: VIENTOS[k].texto,
+                simbolo: VIENTOS[k].simbolo,
+              })),
+            ]}
+            onCambiar={(v) => {
+              if (estado === 'preparando') return
+              const nuevo = v === 'ninguno' ? null : (v as Viento)
+              opciones.current.viento = nuevo !== null
+              direccion.current = nuevo
+              setViento(nuevo)
+              fisica.current.viento(nuevo)
             }}
-          >
-            {pausa ? 'Reanudar' : 'Pausar'}
-          </button>
+          />
         </div>
       )}
     </div>

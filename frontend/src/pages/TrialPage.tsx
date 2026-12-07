@@ -236,14 +236,14 @@ export default function TrialPage() {
   }, [])
   const elegidas = pruebas.filter((p) => p.is_favorite).length
   const pruebasVisibles = soloElegidas ? pruebas.filter((p) => p.is_favorite) : pruebas
-  const telas3D = [
-    ...new Set(
-      pruebasVisibles
-        .filter((p) => p.status === 'completed' && telasVisibles.some((t) => t.id === p.fabric_id))
-        .sort((a, b) => Number(b.is_favorite) - Number(a.is_favorite))
-        .map((p) => p.fabric_id),
-    ),
-  ].slice(0, 2)
+  // Las dos primeras pruebas hechas, de telas distintas, las elegidas antes:
+  // en 3D se ven sobre la forma de ESTA prenda, con la imagen que salió.
+  const pruebas3D = pruebasVisibles
+    .filter((p) => p.status === 'completed' && p.output_image_url)
+    .sort((a, b) => Number(b.is_favorite) - Number(a.is_favorite))
+    .filter((p, i, todas) => todas.findIndex((q) => q.fabric_id === p.fabric_id) === i)
+    .slice(0, 2)
+    .map((p) => p.id)
   // Ep9-Hu9: la lámina admite hasta seis pruebas y prioriza las elegidas.
   const paraLaLamina = [...pruebasVisibles]
     .filter((p) => p.status === 'completed')
@@ -395,11 +395,8 @@ export default function TrialPage() {
                 {soloElegidas ? 'Ver todas' : `Solo las elegidas (${elegidas})`}
               </button>
             )}
-            {telas3D.length === 2 && (
-              <Link
-                className="btn-ghost"
-                to={`/3d/comparar?telas=${telas3D.join(',')}&prenda=${prenda.shape_category === 'full' ? 'vestido' : prenda.shape_category === 'bottom' ? 'falda' : 'camiseta'}`}
-              >
+            {pruebas3D.length === 2 && (
+              <Link className="btn-ghost" to={`/3d/comparar?pruebas=${pruebas3D.join(',')}`}>
                 Ver estas telas en 3D
               </Link>
             )}
@@ -772,6 +769,14 @@ function ResultadoDePrueba({
         <div className="flex flex-wrap gap-x-3 gap-y-1">
           {/* A la persona va ESTA imagen, la que se está viendo: el probador
               recorta la prenda de ella en vez de volver a generarla. */}
+          {prueba.status === 'completed' && prueba.output_image_url && (
+            <Link
+              to={`/3d?pruebas=${prueba.id}`}
+              className="accion text-[11px] text-ink underline underline-offset-4"
+            >
+              Verla en 3D
+            </Link>
+          )}
           {prueba.status === 'completed' && (
             <Link
               to={`/probador?prueba=${prueba.id}`}

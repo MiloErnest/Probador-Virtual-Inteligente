@@ -7,6 +7,28 @@
 
 ---
 
+## Qué pasó el 2026-12-07 (segunda parte): las prendas creadas, tal como son, y un panel por pasos
+
+- **Las prendas del taller se ven como son** (`relieve.ts`): de frente, su
+  foto, la imagen de la prueba o la tela elegida tendida a su tamaño con las
+  sombras de la foto; el volumen sale de la silueta, ciñe el maniquí donde lo
+  toca y se redondea lejos de él. Sin simulación: «Forma: con caída simulada»
+  sigue disponible. Es el modo por defecto para las prendas del taller.
+- **Las pruebas de tela, en 3D con un clic**: «Verla en 3D» en cada prueba
+  terminada y «Ver estas telas en 3D» (las dos favoritas) en la página de
+  pruebas (`?pruebas=`).
+- **El panel del visor, por pasos** (`Controles.tsx`): 1 La prenda (tarjetas
+  con su dibujo o su foto), 2 La tela (muestras), 3 Cómo verla (píldoras con
+  una frase de lo que hace cada opción), 4 Medir. La vista se mueve con
+  botones de símbolo y el viento en píldoras. En el celular el visor va
+  primero. Lo técnico, plegado en «Qué estás viendo».
+- Verificado: ESLint, Prettier, TypeScript, la compilación, y en el
+  navegador el panel sin sesión (escritorio y celular). Las prendas del taller
+  y las pruebas se vieron con la sesión del usuario antes del panel nuevo; con
+  el panel nuevo, falta mirarlas con su sesión.
+
+---
+
 ## Qué pasó el 2026-12-07: el 3D se asienta, mangas de verdad y el taller
 
 - **La tela ya no se queda «pausada»**: era el sesgo del orden de
@@ -21,7 +43,7 @@
   la prenda»; y «Mis telas» en la lista de telas. Las siete del usuario se
   asientan; el vestido de noche del boceto es el caso difícil (columna con
   pliegues, no sirena). Detalle en `docs/sprint14/informe-3d.md`.
-- Falta: verlo en un teléfono y subir el commit.
+- Subido (6130fef).
 
 ---
 
