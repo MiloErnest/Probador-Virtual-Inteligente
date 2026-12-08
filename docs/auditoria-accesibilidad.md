@@ -94,3 +94,42 @@ en la página.
 Una cosa que se oyó y no es un fallo de los avisos: las fotos de persona del
 probador son botones que NVDA lee todos igual, «Tu foto, botón». Se distinguen
 por el orden, no por el nombre.
+
+## 4. Auditoría de todas las pantallas, con el 3D — 07/12/2026
+
+Misma herramienta (axe-core 4.14.0) y reglas de WCAG 2.0, 2.1 y 2.2 A y AA más
+buenas prácticas, en el servidor de desarrollo sin IA (puerto 5174), con la
+sesión del usuario abierta en el panel del navegador:
+
+| Pantalla | Reglas que pasan | Fallos |
+|---|---|---|
+| Inicio `/` | 38 | 0 |
+| Telas `/telas` | 47 | 0 |
+| Visor 3D `/3d` y `/3d?prenda=vestido&tela=12` | 45 | 0 |
+| Comparar en 3D `/3d/comparar` | 45 | 0 |
+| Mi taller `/taller` | 40 | 0 |
+| Una prenda `/taller/13` | 38 | 0 |
+| Bocetos `/bocetos` | 40 | 0 |
+| Probador `/probador` | 46 | 0 |
+| Perfil `/perfil` | 35 | 0 |
+
+Ningún error crítico, grave, moderado ni leve. Lo único «incompleto» es el
+contraste sobre el lienzo del 3D, que axe no puede medir sobre WebGL.
+
+**Un fallo que la herramienta no ve, corregido:** las dos pantallas del 3D se
+anunciaban con el título «Probador Virtual · Probador Virtual», sin nombre
+propio (Ep14-Hu2 pide un título por pantalla). Ahora son «Visor de telas en 3D»
+y «Comparar telas en 3D» (`layouts/MainLayout.tsx`).
+
+**Subir una prenda con el teclado:** el campo Nombre, Tab hasta «Subir» y
+Enter subieron la prenda «Camiseta NVDA», que quedó lista (se borró después).
+El archivo se eligió por programa: el diálogo de archivos del sistema queda
+fuera del alcance del asistente.
+
+**El recorrido con NVDA, limitación:** se arrancó NVDA 2026.3.2 con su registro
+de voz, pero el panel del navegador donde está la sesión no recibe el foco del
+sistema, y NVDA leyó la ventana de la aplicación de escritorio, no la página.
+El recorrido entero —subir, probar, comparar— con el lector de pantalla tiene
+que hacerlo una persona, con la plantilla de la sección 2. Lo que sí quedó
+oído con NVDA son los avisos de la sección 3 (05/12): una prueba de tela en
+marcha y lista en la pantalla de comparación.

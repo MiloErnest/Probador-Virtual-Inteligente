@@ -7,6 +7,30 @@
 
 ---
 
+## Qué pasó el 2026-12-07 (cuarta parte): la encuesta con datos, la auditoría y el cierre del tablero
+
+- **La encuesta tiene respuestas reales.** Se publicó el 05/12 en Google Forms
+  una versión corta (15 preguntas; sin A2, B3, C3 ni la escala D2) y el 07/12
+  llegaron 5 respuestas. CSV, conteo (`analizar.py`), gráficas y los tres
+  documentos de Word (Ep1-Hu3 distribución, Ep1-Hu4 análisis, Ep1-Hu7
+  propuesta) en `Trello-TRAMA\encuesta\`, fuera del repositorio. Resumen y
+  veredicto por hipótesis en `docs/encuesta.md` §6-7: H1 en parte, H2 y H4
+  descartadas (el freno es la dificultad de uso, no la copia), H3 confirmada en
+  lo de la herramienta, H5 sin comprobar (la versión corta quitó D2). El
+  piloto con 3 personas no quedó registrado.
+- **Auditoría de todas las pantallas con el 3D** (Ep14-Hu9): axe-core 4.14.0
+  sin fallos en las diez. Un fallo que axe no ve, corregido: las pantallas del
+  3D no tenían título propio (`MainLayout.tsx`). El recorrido completo con
+  NVDA queda como limitación: NVDA no lee el panel del navegador del
+  asistente; lo tiene que hacer una persona (`docs/auditoria-accesibilidad.md` §4).
+- **Tablero:** Ep1-Hu2, Hu3, Hu4 y Hu7, Ep13-Hu9, Hu11 y Hu15 y Ep14-Hu9 a
+  Done, cada una con lo que no cumple escrito en su comentario. Ep12-Hu11 a
+  In Progress: el código para conservar datos está, pero el Space sigue con
+  la versión del 02/12 y faltan las cuentas de Neon y del bucket.
+- **El documento se cierra con el Sprint 14** (Ep13-Hu8, `parche_v23.py`): el
+  JSON del tablero pasa al corte del 07/12 (32 aceptadas en el Sprint 14, con
+  su nota) y el generador gana el Sprint 14 y su captura del tablero.
+
 ## Qué pasó el 2026-12-07 (tercera parte): encuadre para las prendas de abajo, Google y el teléfono
 
 - **Las prendas de abajo se encuadran de la cintura a los pies** (Ep11-Hu16,

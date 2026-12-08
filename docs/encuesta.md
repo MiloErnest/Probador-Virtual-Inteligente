@@ -216,3 +216,36 @@ análisis.
 - **Ep1-Hu4** grafica B1, B2, C1, C2, D1, D2, D3 y E2 (las que deciden una
   hipótesis), confirma o tumba H1 a H5 con su dato y anota lo que no salió
   como se esperaba.
+
+## 6. La versión que se publicó — 05/12/2026
+
+Se publicó en Google Forms una **versión corta**, «Encuesta: Cómo se elige la
+tela de una prenda (versión corta)», de 15 preguntas (14 cerradas y F2,
+abierta y opcional). Respecto al cuestionario de arriba, salieron cuatro:
+**A2** (años en el oficio), **B3** (si las muestras cuestan), **C3** (qué pasa
+con la prueba que no convence) y **D2** (la escala de cuánto pesa cada
+atributo). Las demás se renumeraron: A3 → A2, A4 → A3, D3 → D2, D4 → D3. El
+texto de entrada dice «3 a 4 minutos».
+
+Sin D2, **H5 pierde su prueba principal**: se lee solo con D1 y F1.
+
+**El piloto con 3 personas no quedó registrado.** La tabla de la sección 4
+sigue vacía; el formulario se revisó con sus vistas previas antes de
+publicarlo, pero eso no es el piloto en voz alta que pedía la historia.
+
+## 7. Las respuestas — 07/12/2026
+
+5 respuestas, el 7 de diciembre entre las 5:17 y las 5:32 p. m. El CSV, el
+programa que las cuenta (`analizar.py`) y los documentos de Ep1-Hu3, Ep1-Hu4 y
+Ep1-Hu7 están fuera del repositorio, en `Trello-TRAMA/encuesta/`: son las
+respuestas de personas, aunque anónimas.
+
+| Hipótesis | Dato | Veredicto |
+|---|---|---|
+| H1 · varias muestras y días | 4 de 5 miran de 2 a 5 muestras; 3 de 5 esperan 1 o 2 días, nadie más | Confirmada en parte: la espera es corta |
+| H2 · metraje en pruebas | 3 de 5 nunca o rara vez cortan prueba; los que cortan gastan de ½ a más de 2 m | Descartada como regla general |
+| H3 · sin herramienta | 4 de 5 nunca la han usado; deciden tocando (4) y sobre el cuerpo (4), nadie cortando | Confirmada en lo de la herramienta |
+| H4 · freno: la copia | copia 2, pagar 3, difícil de usar 4; 3 de 5 piden que solo ellos vean lo suyo | Descartada |
+| H5 · tacto y caída en físico | 4 de 5 tocan para decidir; 5 de 5 pedirían menos muestras | Sin comprobar del todo (falta D2) |
+
+Con cinco respuestas, cada una pesa un 20 %: orientan, no prueban.

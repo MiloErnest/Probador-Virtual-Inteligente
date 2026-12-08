@@ -21,6 +21,10 @@ function tituloDe(ruta: string): string {
     '/bocetos': 'Bocetos',
     '/probador': 'Probador',
     '/perfil': 'Perfil',
+    // Las dos del visor 3D salían «Probador Virtual · Probador Virtual»: sin
+    // título propio, el lector de pantalla no distingue una de otra (Ep14-Hu9).
+    '/3d': 'Visor de telas en 3D',
+    '/3d/comparar': 'Comparar telas en 3D',
   }
   return titulos[ruta] ?? 'Probador Virtual'
 }
