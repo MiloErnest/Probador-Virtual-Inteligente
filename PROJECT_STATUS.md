@@ -19,6 +19,9 @@
   conserva con lo suyo». Detalle en `docs/sprint14/publicacion-persistente.md`.
 - **Sin hacer:** entrar con Google en la demo (no tiene cliente OAuth propio) y
   medir la primera petición con Neon dormido.
+- **Tablero: 154 de 154 en Done.** Documento: la versión que vale es la **v26**
+  (489 páginas, en Talleres), con Ep12-Hu11 y sus tres capturas; la v25 tenía
+  mal la nota de las dos capturas del navegador.
 
 ## Qué pasó el 2026-12-07 (cuarta parte): la encuesta con datos, la auditoría y el cierre del tablero
 
