@@ -989,13 +989,17 @@ siembra y sirve la aplicación en el 7860. Todo dentro, un solo puerto:
 2. **El backend sirve el frontend** solo con `FRONTEND_DIST_DIR`
    (`app/core/frontend.py`). Bajo `/api/` una ruta inexistente sigue siendo un
    404 en JSON, nunca la página.
-3. **El disco se borra al reiniciar el Space**: cada arranque migra y siembra
+3. **El disco del Space se borra al reiniciar**: cada arranque migra y siembra
    (`python -m scripts.demo sembrar`). La cuenta sale de `DEMO_EMAIL` y
    `DEMO_PASSWORD` (secreto del Space); sin contraseña, no se crea y lo dice.
    **Para conservar los datos** (Ep12-Hu11, `docs/sprint14/publicacion-persistente.md`):
    secreto `DATABASE_URL` de Neon (gratis) y un Storage Bucket montado en
    `/data`; entonces la siembra CONSERVA la cuenta que ya existe
-   (`DEMO_REHACER=true` la rehace).
+   (`DEMO_REHACER=true` la rehace). **Así está desde el 07/12/2026**: Neon
+   gratuito (proyecto `TRAMA`, conexión directa, sin pooler) y el bucket
+   privado `Dmilo21/trama-imagenes`, que Hugging Face montó en este Space
+   ZeroGPU sin pedir pago. Se comprobó con un reinicio: la prenda, su prueba y
+   la sesión sobreviven. Los secretos los pegó el usuario; no pasan por el chat.
 4. **Bocetos con IA de pago, acotada** (decisión del usuario, 30/11/2026: «el
    profesor quería algo perfectamente funcional»). `AI_PROVIDER=openai` solo si
    el Space tiene el secreto `OPENAI_API_KEY`; tope `AI_TRIALS_PER_USER_PER_DAY=5`;

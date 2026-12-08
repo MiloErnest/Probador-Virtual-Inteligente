@@ -7,6 +7,19 @@
 
 ---
 
+## Qué pasó el 2026-12-07 (quinta parte): la demostración conserva sus datos (Ep12-Hu11)
+
+- **Las cuentas, gratis:** Neon (proyecto `TRAMA`, AWS US East 1, conexión
+  directa) y el Storage Bucket privado `Dmilo21/trama-imagenes` montado en
+  `/data`. Hugging Face lo aceptó sin suscripción: el riesgo del 402 no se dio.
+  Secretos `DATABASE_URL` y `SECRET_KEY` puestos por el usuario.
+- **Versión nueva en el Space** (commit del Space `f91d5b6`).
+- **Comprobado con un reinicio** a las 23:10: la prenda 8 y su prueba 18 siguen
+  con sus imágenes, y la sesión sigue abierta. El arranque dice «ya existía, se
+  conserva con lo suyo». Detalle en `docs/sprint14/publicacion-persistente.md`.
+- **Sin hacer:** entrar con Google en la demo (no tiene cliente OAuth propio) y
+  medir la primera petición con Neon dormido.
+
 ## Qué pasó el 2026-12-07 (cuarta parte): la encuesta con datos, la auditoría y el cierre del tablero
 
 - **La encuesta tiene respuestas reales.** Se publicó el 05/12 en Google Forms
@@ -25,8 +38,7 @@
   asistente; lo tiene que hacer una persona (`docs/auditoria-accesibilidad.md` §4).
 - **Tablero:** Ep1-Hu2, Hu3, Hu4 y Hu7, Ep13-Hu9, Hu11 y Hu15 y Ep14-Hu9 a
   Done, cada una con lo que no cumple escrito en su comentario. Ep12-Hu11 a
-  In Progress: el código para conservar datos está, pero el Space sigue con
-  la versión del 02/12 y faltan las cuentas de Neon y del bucket.
+  In Progress, y más tarde a Done (quinta parte).
 - **El documento se cierra con el Sprint 14** (Ep13-Hu8, `parche_v23.py`): el
   JSON del tablero pasa al corte del 07/12 (32 aceptadas en el Sprint 14, con
   su nota) y el generador gana el Sprint 14 y su captura del tablero.
@@ -113,7 +125,8 @@ Detalle y evidencia de cada una en `docs/sprint14/evidencias.md`.
 
 - **Ep12-Hu11** — la demostración puede conservar sus datos: base en Neon
   (`DATABASE_URL`) e imágenes en un volumen en `/data`; la siembra conserva la
-  cuenta. Faltan las cuentas del usuario. `docs/sprint14/publicacion-persistente.md`.
+  cuenta. Las cuentas se crearon y se comprobó el 07/12 (quinta parte).
+  `docs/sprint14/publicacion-persistente.md`.
 - **Ep6-Hu12** — cinco mosaicos con la trama exagerada, atenuados sin IA
   (`scripts/suavizar_trama.py`).
 - **Ep10-Hu7** — bocetos medidos con más tipos: dos planos técnicos y uno a

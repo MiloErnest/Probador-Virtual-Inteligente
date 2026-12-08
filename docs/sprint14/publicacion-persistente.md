@@ -82,3 +82,47 @@ Space no admite volúmenes sin suscripción. Entonces hay dos salidas, y la
 decide el equipo: la cuenta PRO (9 USD al mes, opción D), o guardar también las
 imágenes en la base de Neon, que no cuesta nada pero se come su único GB y
 obliga a escribir un `Storage` nuevo.
+
+## Hecho y comprobado — 07/12/2026
+
+Las horas van en hora de Colombia; el registro del Space las da en UTC (+5).
+
+**Las cuentas, gratis las dos:**
+
+- **Neon**, plan gratuito: proyecto `TRAMA`, rama `production`, base `neondb`,
+  región AWS US East 1. Conexión directa, sin el *pooler*.
+- **Bucket** privado `Dmilo21/trama-imagenes`, montado en `/data` en lectura y
+  escritura. **El riesgo de arriba no se cumplió**: Hugging Face aceptó el
+  volumen en este Space ZeroGPU sin pedir suscripción.
+- **Secretos** `DATABASE_URL` y `SECRET_KEY`, puestos por el usuario en los
+  ajustes del Space. No pasaron por el chat ni por el repositorio.
+
+**La versión nueva** se subió con `publicar-demo.ps1` (commit del Space
+`f91d5b6`, 23:01).
+
+**La prueba del criterio 3:**
+
+1. 23:10, con la cuenta de demostración: subir la prenda «Prueba de
+   persistencia 07-12-2026» (id 8) y probarle el lino lavado terracota
+   (prueba 18, 428 ms).
+2. 23:10:39: reiniciar el Space.
+3. Al volver, la prenda, su máscara y la imagen de la prueba siguen ahí (las
+   tres responden 200, con 318.579, 11.422 y 53.254 bytes). La sesión también
+   sigue abierta: con `SECRET_KEY` fijo, el reinicio ya no la cierra.
+
+El registro del arranque tras el reinicio:
+
+```
+Imágenes en el volumen persistente /data.
+Catálogo: 26 telas (0 nuevas).
+Cuenta de demostración demo@example.com: ya existía, se conserva con lo suyo.
+INFO app: Base de datos en la revisión c71dd64310ab.
+```
+
+Antes del cambio, el registro decía «server started» (el PostgreSQL de dentro
+del Space) y la siembra creaba la cuenta desde cero en cada arranque.
+
+**Lo que no se midió:** cuánto tarda la primera petición cuando Neon se ha
+dormido (pasa tras 5 minutos sin uso). Y entrar con Google en la demo no está
+configurado: necesita su propio cliente OAuth con la dirección del Space como
+retorno, y no lo pide esta historia.
