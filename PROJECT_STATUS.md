@@ -30,6 +30,9 @@
 - **El documento se cierra con el Sprint 14** (Ep13-Hu8, `parche_v23.py`): el
   JSON del tablero pasa al corte del 07/12 (32 aceptadas en el Sprint 14, con
   su nota) y el generador gana el Sprint 14 y su captura del tablero.
+  La versión que vale es la **v24** (485 páginas, en Talleres): la v23 aún
+  decía que diez historias ya terminadas «permanecen en el Product Backlog»,
+  y dejaba una página casi vacía antes de la Tabla 15.
 
 ## Qué pasó el 2026-12-07 (tercera parte): encuadre para las prendas de abajo, Google y el teléfono
 
